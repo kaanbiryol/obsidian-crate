@@ -1,5 +1,6 @@
 import { corsResponse } from '../../http/cors';
-import { COMMIT_CONTEXT_COLUMNS, commitFileDeletes, parseCommitContext, type CommitContextRow, type CommitResult, type FileDeleteInput } from '../mutations';
+import { commitFileDeletes, type CommitResult, type FileDeleteInput } from '../mutations';
+import { COMMIT_CONTEXT_COLUMNS, parseCommitContext, type CommitContextRow } from '../staging/commit-context';
 import { parseJsonObject, parseOptionalString, sanitizePath } from '../../http/request-validation';
 import {
 	formatMetadataCommitFailure,

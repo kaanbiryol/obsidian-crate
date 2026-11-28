@@ -6,7 +6,7 @@ import type { Env } from '../types';
 import { drainNotificationProjections } from './projection';
 import { revalidateReminderSources, SCAN_KEY, type VerifiedSourceBytes } from '../reminders/source-migration';
 import { REMINDER_CACHE_PARSER_VERSION } from '../reminders/cache/types';
-import { completeReadingIndex } from '../reading/library-index';
+import { completeReadingIndex } from '../reading/library-index-rebuild';
 import { ENCRYPTION_STATE_SQL, parseEncryptionState } from '../encryption/state';
 import { serverStateValue } from '../d1/server-state';
 

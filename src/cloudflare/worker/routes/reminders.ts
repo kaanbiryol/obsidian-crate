@@ -4,7 +4,7 @@ import { handleDeleteReminder, handleSetReminderCompleted, handleUpdateReminder 
 import { handleListReminders } from '../reminders/handlers/list';
 import { handleReorderReminders } from '../reminders/handlers/reorder';
 import { handleEncryptedFolderFiles } from '../encryption/encrypted-folder-files';
-import { featureEnabled, parseStoredFeaturePolicy } from '../server/feature-policy';
+import { resolveFeaturePolicy } from '../server/feature-policy';
 import { MAX_ENCRYPTED_REMINDER_REQUEST_BYTES } from '../../../encryption/receipt-format';
 import { parseJsonObject } from '../http/request-validation';
 import { corsResponse } from '../http/cors';
@@ -20,7 +20,7 @@ export async function handleRemindersRoute(
 ): Promise<Response | null> {
 	if (!path.startsWith('/reminders/')) return null;
 	const db = env.DB;
-	const enabled = featurePolicyValue === undefined ? await featureEnabled(db, 'reminders') : parseStoredFeaturePolicy(featurePolicyValue).reminders;
+	const enabled = (await resolveFeaturePolicy(db, featurePolicyValue)).reminders;
 	if (!enabled) return corsResponse({ error: 'Reminders are paused. Enable them in Crate settings.', code: 'feature_paused' }, 423);
 	if (principal.scope === 'reminders') {
 		let folder: unknown = new URL(request.url).searchParams.get('folderPath');

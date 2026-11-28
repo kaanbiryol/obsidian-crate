@@ -1,5 +1,5 @@
 import { handleEncryptionPairing } from '../encryption/pairing';
-import { readEncryptionState } from '../encryption/state';
+import { knownOrReadEncryptionState } from '../encryption/state';
 import { handleDeletionPrecondition } from '../encryption/receipts';
 import { handleEncryptionMetadata } from '../encryption/metadata';
 import { handleEncryptionReset } from '../encryption/reset';
@@ -18,7 +18,7 @@ export async function handleEncryptionRoute(
 ): Promise<Response | null> {
 	const db = env.DB;
 	// Authentication already read and validated this public configuration.
-	const state = async () => encryption === undefined ? await readEncryptionState(db) : encryption;
+	const state = () => knownOrReadEncryptionState(db, encryption);
 	if (path === '/encryption/reset') return handleEncryptionReset(request, env, principal);
 	if (path === '/encryption/pairing' && ['GET', 'POST'].includes(method)) return handleEncryptionPairing(request, db, principal, await state());
 	if (path === '/encryption/deletion-precondition' && method === 'GET') return handleDeletionPrecondition(request, db);

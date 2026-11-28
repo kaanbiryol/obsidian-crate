@@ -6,7 +6,7 @@ import { finishUploadLeases, uploadLeaseGuard } from './staging/upload-leases';
 import { enqueueFileProjection } from '../notifications/projection-queue';
 import { readingIndexStatements } from '../reading/library-index';
 import type { CommitEffects } from './commit-effects';
-import type { CommitContext } from './mutations';
+import type { CommitContext } from './staging/commit-context';
 import { changedRows } from '../d1/db';
 import { portablePathKey } from '../../../protocol/portable-path';
 import { stageMarkdownFile } from './markdown-file-staging';

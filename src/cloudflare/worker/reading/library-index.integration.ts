@@ -8,7 +8,7 @@ import { createReadingNote, updateReadingNote } from '@/reading/core/notes';
 import { writeCommittedMarkdownMove } from '../sync/atomic-markdown-move';
 import { commitFileDelete } from '../sync/mutations';
 import { createReminderOperationId } from '@/protocol/reminder-operation';
-import { ensureReadingIndex, READING_REBUILD_DAILY_ROWS } from './library-index';
+import { ensureReadingIndex, READING_REBUILD_DAILY_ROWS } from './library-index-rebuild';
 import { meterD1Usage } from '../d1/d1-usage';
 import { readStoredNote } from './common';
 import { handleReadingRoute } from '../test-support/reading-route-test-harness';

@@ -1,12 +1,10 @@
 import { commitNewFiles } from './staging/bulk-new-file-commit';
 import { commitStagedFile } from './mutations';
 import { describe, expect, it } from 'vitest';
-import {
-	handleBatchDownload,
-	handleBatchDelete,
-	handleBatchUpload,
-	handleUpload,
-} from './index';
+import { handleBatchDownload } from './batch/download';
+import { handleBatchDelete } from './batch/delete';
+import { handleBatchUpload } from './batch/upload';
+import { handleUpload } from './file-handlers';
 import { createMockD1Database, createMockR2Bucket, createTestUploadOperationId } from '@/test/factories/cloudflare';
 import { countD1Queries } from '../test-support/d1-query-test-harness';
 import { D1_QUERIES_PER_INVOCATION } from '../d1/platform-limits';

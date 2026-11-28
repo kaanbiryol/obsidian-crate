@@ -3,7 +3,7 @@ import { parseJsonObject, parseOptionalString, sanitizePath } from '../../http/r
 import { portablePathKey } from '../../../../protocol/portable-path';
 import { BATCH_MOVE_MAX_FILES } from '../../../../protocol/sync-limits';
 import type { BatchMoveResponse } from '../../../../protocol/sync-types';
-import { COMMIT_CONTEXT_COLUMNS, parseCommitContext, type CommitContextRow } from '../mutations';
+import { COMMIT_CONTEXT_COLUMNS, parseCommitContext, type CommitContextRow } from '../staging/commit-context';
 import { createsNotificationWork } from '../staging/commit-context';
 import { commitFileMoves, type FileMoveInput } from '../file-move';
 import { formatMetadataCommitFailure, formatMutationError, loadStoredFileRows, parseExpectedFileHash, type FileStorageRow } from '../storage';

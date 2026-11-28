@@ -2,7 +2,7 @@ import { corsResponse } from '../http/cors';
 import { parseJsonObject } from '../http/request-validation';
 import { saveServerState } from '../d1/server-state';
 import { wakeReminderDispatcher } from '../notifications/dispatcher';
-import { featurePolicy, parseStoredFeaturePolicy } from './feature-policy';
+import { featurePolicy, resolveFeaturePolicy } from './feature-policy';
 import type { Env } from '../types';
 
 /** Requests run under the projection coordinator's mutation lock. A read answers with the
@@ -10,7 +10,7 @@ import type { Env } from '../types';
 export async function handleFeaturePolicy(request: Request, env: Env, loaded?: string | null): Promise<Response> {
 	const db = env.DB;
 	if (request.method === 'GET') {
-		const current = loaded === undefined ? await featurePolicy(db) : parseStoredFeaturePolicy(loaded);
+		const current = await resolveFeaturePolicy(db, loaded);
 		return corsResponse(current, 200, { 'Cache-Control': 'no-store' });
 	}
 	const current = await featurePolicy(db);

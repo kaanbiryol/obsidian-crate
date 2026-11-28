@@ -5,7 +5,7 @@ import { reset } from 'cloudflare:test';
 import { applySchema } from '../test-support/schema-test-harness';
 import worker from '../index';
 import { handleReadingRoute } from '../test-support/reading-route-test-harness';
-import { ensureReadingIndex } from './library-index';
+import { ensureReadingIndex } from './library-index-rebuild';
 import { policy, readStoredNote } from './common';
 import { writeCommittedMarkdownFile } from '../sync/markdown-files';
 import { getStoredFileRow } from '../sync/storage';

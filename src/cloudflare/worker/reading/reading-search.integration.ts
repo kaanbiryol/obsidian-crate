@@ -10,7 +10,7 @@ import { handleReadingRoute } from '../test-support/reading-route-test-harness';
 import { getStoredFileRow } from '../sync/storage';
 import type { ReadingItem } from '@/reading/core/model';
 import type { EncryptionServerState } from '@/encryption/server-state';
-import { ensureReadingIndex } from './library-index';
+import { ensureReadingIndex } from './library-index-rebuild';
 import { createVaultKeyBundle } from '@/encryption/key-bundle';
 import { importEncryptionSecret } from '@/encryption/envelope';
 import { deriveReadingSearchKey } from '@/encryption/reading-search';

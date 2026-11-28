@@ -2,7 +2,7 @@ import { armNotificationCoordinator } from '../notifications/lifecycle';
 import type { Env } from '../types';
 import { readingResponse, ReadingError, readStoredNote, policyStatement, readingItemId } from './common';
 import { parseReadingItemsQuery, readingChanges, readingItem, readingItemStatements, readingItems, readingTags, parseReadingTagsSection, type ReadingItemRows } from './queries';
-import { completeReadingIndex, ensureReadingIndex, readingIndexStatement, readingRevision, type ReadingIndexRow } from './library-index';
+import { completeReadingIndex, ensureReadingIndex, readingIndexStatement, readingRevision, type ReadingIndexRow } from './library-index-rebuild';
 import type { ReadingPolicy } from '@/protocol/reading-policy';
 import { MAX_ENCRYPTED_NOTE_DOWNLOAD_BYTES } from '@/encryption/file-inventory';
 

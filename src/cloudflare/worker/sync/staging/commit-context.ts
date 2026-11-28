@@ -1,6 +1,8 @@
 import { isReminderPath } from '../../reminders/scope';
 import { isReadingNotePath } from '../../reading/library-index';
 import { MAX_REMINDER_NOTE_BYTES } from '../../../../reminders/core/constants';
+import { ENCRYPTION_STATE_SQL, parseEncryptionState } from '../../encryption/state';
+import type { StagedFileCommitInput } from '../mutations';
 
 /** The reminder policy fence and the folders that decide projection and Reading index work. */
 export interface CommitFolders {
@@ -40,4 +42,18 @@ export function createsNotificationWork(paths: readonly string[], folders: Pick<
  * rejected by its size, so its bytes stay in R2. */
 export function needsStagedReminderBytes(file: { path: string; size: number }, reminderFolder: string | null): boolean {
 	return isReminderPath(file.path, reminderFolder) && file.size <= MAX_REMINDER_NOTE_BYTES;
+}
+
+/** Columns for `parseCommitContext`: the server state `commitStagedFile` otherwise
+ * reads in three statements. Read them under the coordinator lock, which serializes
+ * the writers of these rows. */
+export const COMMIT_CONTEXT_COLUMNS = `${ENCRYPTION_STATE_SQL} AS encryption,
+    (SELECT folder_path FROM notification_policy WHERE id = 1) AS reminderFolder,
+    (SELECT folder_path FROM reading_policy WHERE id = 1) AS readingFolder`;
+export interface CommitContextRow { encryption: string | null; reminderFolder: string | null; readingFolder: string | null }
+/** Server state a Markdown writer otherwise reads for each file it commits. */
+export type CommitContext = Pick<StagedFileCommitInput, 'encryptionState' | 'reminderFolder' | 'readingPolicy'>;
+export function parseCommitContext(row: CommitContextRow | null): CommitContext {
+	return { encryptionState: parseEncryptionState(row?.encryption ?? null), reminderFolder: row?.reminderFolder ?? null,
+		readingPolicy: row?.readingFolder ? { folder_path: row.readingFolder } : null };
 }

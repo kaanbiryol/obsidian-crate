@@ -9,7 +9,8 @@ import type { ReadingSection } from '@/reading/core/reading-presentation';
 import { MAX_QUERY_WORDS, normalizedTag, searchWords, wordTerm } from '@/reading/core/search-terms';
 import { isHashedReadingTerm } from '@/encryption/reading-search';
 import { sha256Hex } from '@/platform/sha256';
-import { ARTICLE_EDITED_ERROR, isReadingNotePath, readingIndexScope, readingRevision, type ReadingIndexRow } from './library-index';
+import { ARTICLE_EDITED_ERROR, isReadingNotePath, readingIndexScope } from './library-index';
+import { readingRevision, type ReadingIndexRow } from './library-index-rebuild';
 import { portablePathKey } from '@/protocol/portable-path';
 
 /** A queued capture with this ID and the index rows that name it, read together. */

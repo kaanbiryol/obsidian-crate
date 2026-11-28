@@ -1,9 +1,7 @@
 import { commitStagedFile } from './mutations';
 import { commitNewFiles } from './staging/bulk-new-file-commit';
 import { describe, expect, it, vi } from 'vitest';
-import {
-	handleUpload,
-} from './index';
+import { handleUpload } from './file-handlers';
 import { createMockD1Database, createMockR2Bucket, createTestUploadOperationId } from '@/test/factories/cloudflare';
 
 async function responseJson(response: Response): Promise<unknown> {

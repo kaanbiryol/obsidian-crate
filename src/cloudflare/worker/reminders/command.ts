@@ -7,7 +7,7 @@ import { corsResponse } from '../http/cors';
 import { parseStringArray } from '../http/request-validation';
 import { readCommittedMarkdownFileVersion, writeCommittedMarkdownFile } from '../sync/markdown-files';
 import { writeCommittedMarkdownFilePair } from '../sync/atomic-markdown-write';
-import { COMMIT_CONTEXT_COLUMNS, parseCommitContext, type CommitContextRow } from '../sync/mutations';
+import { COMMIT_CONTEXT_COLUMNS, parseCommitContext, type CommitContextRow } from '../sync/staging/commit-context';
 import { portablePathKey } from '@/protocol/portable-path';
 import type { Env } from '../types';
 import { assertUniqueReminderSources, duplicateReminderSourcesSql, ReminderIdentityConflictError } from './source-identity';

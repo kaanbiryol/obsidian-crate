@@ -5,7 +5,7 @@ import { changedRows } from '../d1/db';
 import { corsResponse } from '../http/cors';
 import { parseJsonObject } from '../http/request-validation';
 import { parseFolderPath } from '../reminders/requests';
-import { readEncryptionState } from '../encryption/state';
+import { knownOrReadEncryptionState, readEncryptionState } from '../encryption/state';
 import { folderLabelIssue, readFolderLabel, saveFolderLabel } from '../encryption/folder-labels';
 import type { EncryptionServerState } from '../../../encryption/server-state';
 import { REMINDER_CACHE_PARSER_VERSION } from '../reminders/cache/types';
@@ -35,7 +35,7 @@ async function labelledNotificationPolicy(db: D1Database, encryption: Encryption
 
 /** `loaded` is the encryption state authentication returned; a change reads it again. */
 export async function handleNotificationPolicy(request: Request, db: D1Database, loaded?: EncryptionServerState | null): Promise<Response> {
-	if (request.method === 'GET') return corsResponse({ policy: await labelledNotificationPolicy(db, loaded === undefined ? await readEncryptionState(db) : loaded) });
+	if (request.method === 'GET') return corsResponse({ policy: await labelledNotificationPolicy(db, await knownOrReadEncryptionState(db, loaded)) });
 	const parsed = await parseJsonObject(request);
 	if (!parsed.ok) return parsed.response;
 	const { timezone, allDayTime, expectedRevision, enabled = true } = parsed.value;

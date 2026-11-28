@@ -24,6 +24,11 @@ export async function readEncryptionState(db: D1Database): Promise<EncryptionSer
 	return parseEncryptionState(await readServerState(db, 'encryption'));
 }
 
+/** The state a caller already loaded (`null` is a vault without encryption), else a fresh read. */
+export async function knownOrReadEncryptionState(db: D1Database, known: EncryptionServerState | null | undefined): Promise<EncryptionServerState | null> {
+	return known === undefined ? await readEncryptionState(db) : known;
+}
+
 /** Parses a value read with `ENCRYPTION_STATE_SQL`. */
 export function parseEncryptionState(value: string | null): EncryptionServerState | null {
 	if (value === null) return null;
@@ -55,7 +60,7 @@ export async function prepareEncryptedFileCommit(db: D1Database, path: string, c
 	state: EncryptionServerState | null;
 	descriptor?: EncryptedFileDescriptor;
 }> {
-	const state = knownState === undefined ? await readEncryptionState(db) : knownState;
+	const state = await knownOrReadEncryptionState(db, knownState);
 	if (!state) return { state };
 	if (state.mode !== 'active') throw new EncryptionStateError('An encryption reset is in progress. Resume it on the device that started it.');
 	return { state, descriptor: validateEncryptedContent(state, path, content) };
@@ -66,7 +71,7 @@ export async function prepareEncryptedFileCommit(db: D1Database, path: string, c
 export async function validateUploadEncryption(db: D1Database, files: Array<{
 	path: string; content: Uint8Array | ArrayBuffer; contentType: string;
 }>, knownState?: EncryptionServerState | null): Promise<EncryptionServerState | null> {
-	const state = knownState === undefined ? await readEncryptionState(db) : knownState;
+	const state = await knownOrReadEncryptionState(db, knownState);
 	if (!state) return null;
 	if (state.mode !== 'active') throw new EncryptionStateError('An encryption reset is in progress. Resume it on the device that started it.');
 	for (const file of files) {

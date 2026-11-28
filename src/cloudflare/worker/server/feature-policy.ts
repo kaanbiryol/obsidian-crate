@@ -12,6 +12,10 @@ export function parseStoredFeaturePolicy(stored: string | null): FeaturePolicy {
 	if (!value || value.revision === null) throw new Error('Invalid feature policy');
 	return value;
 }
+/** The policy value authentication loaded with the token, else a fresh read. */
+export async function resolveFeaturePolicy(db: D1Database, stored: string | null | undefined): Promise<FeaturePolicy> {
+	return stored === undefined ? await featurePolicy(db) : parseStoredFeaturePolicy(stored);
+}
 export async function featureEnabled(db: D1Database, feature: 'reading' | 'reminders'): Promise<boolean> {
 	return (await featurePolicy(db))[feature];
 }

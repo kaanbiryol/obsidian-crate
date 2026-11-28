@@ -14,7 +14,7 @@ import type { AuthPrincipal } from '../auth/authenticate';
 import { beginOperation, operationEffects, operationReceiptStatement, operationStatement, type ReadingReceiptRow } from './operations';
 import { ReadingError, readingResponse, readSourceRow, readStoredNote, readingItemId, sourceById, sourceRowsStatement, uniqueSourceRow, type ReadingSourceRow } from './common';
 import type { ReadingPolicy } from '@/protocol/reading-policy';
-import { ensureReadingIndex, readingIndexStatement, type ReadingIndexRow } from './library-index';
+import { ensureReadingIndex, readingIndexStatement, type ReadingIndexRow } from './library-index-rebuild';
 import { readingItemEtag } from './queries';
 
 /** What a mutation reads before it changes anything, read in one round trip by `loadReadingMutation`. */

@@ -4,7 +4,8 @@ import type { CommitEffects } from './commit-effects';
 import { queryRows } from '../d1/db';
 import { compareCodePoints, portablePathKey } from '../../../protocol/portable-path';
 import { stageMarkdownFile } from './markdown-file-staging';
-import { commitStagedFile, type CommitContext } from './mutations';
+import { commitStagedFile } from './mutations';
+import type { CommitContext } from './staging/commit-context';
 import {
 	getStoredFileRow,
 	MAX_FILE_BYTES,

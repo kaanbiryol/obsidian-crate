@@ -1,12 +1,10 @@
 import { commitStagedFile } from './mutations';
 import { commitNewFiles } from './staging/bulk-new-file-commit';
 import { describe, expect, it, vi } from 'vitest';
-import {
-	handleBatchDownload,
-	handleBatchDelete,
-	handleBatchUpload,
-	handleDownload,
-} from './index';
+import { handleBatchDownload } from './batch/download';
+import { handleBatchDelete } from './batch/delete';
+import { handleBatchUpload } from './batch/upload';
+import { handleDownload } from './file-handlers';
 import { createMockD1Database, createMockR2Bucket, createTestUploadOperationId } from '@/test/factories/cloudflare';
 import { SIMULTANEOUS_OPEN_CONNECTIONS } from '../d1/platform-limits';
 

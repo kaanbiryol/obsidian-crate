@@ -1,19 +1,12 @@
 import { listSharedCheckpoints, createSharedCheckpoint } from '../sync/history-checkpoints';
 import { handleFileVersionPreview } from '../sync/file-versions/preview';
-import {
-	handleBatchDelete,
-	handleBatchMove,
-	handleBatchUpload,
-	handleCheckChanges,
-	handleDownload,
-	handleGetChanges,
-	handleGetFileMetadata,
-	handleGetManifest,
-	handleSharedSettings,
-	handleUpload,
-} from '../sync/index';
+import { handleBatchDelete } from '../sync/batch/delete';
+import { handleBatchMove } from '../sync/batch/move';
+import { handleBatchUpload } from '../sync/batch/upload';
+import { handleDownload, handleUpload } from '../sync/file-handlers';
+import { handleCheckChanges, handleGetChanges, handleGetFileMetadata, handleGetManifest, handleSharedSettings } from '../sync/metadata-handlers';
 import { handleListFileVersions, handleRestoreFileVersion } from '../sync/file-versions/handlers';
-import { readEncryptionState } from '../encryption/state';
+import { knownOrReadEncryptionState } from '../encryption/state';
 import type { Env } from '../types';
 import { maxFileBytes } from '../server/file-limit';
 import { handleUploadSession } from '../sync/upload-sessions';
@@ -53,7 +46,7 @@ export async function handleSyncRoute(
 		return await handleCheckChanges(request, db);
 	}
 	if (path === '/sync/changes' && method === 'GET') {
-		return await handleGetChanges(request, db, (encryption === undefined ? await readEncryptionState(db) : encryption) !== null);
+		return await handleGetChanges(request, db, await knownOrReadEncryptionState(db, encryption) !== null);
 	}
 	if (path === '/sync/manifest' && method === 'GET') {
 		return await handleGetManifest(request, db);
@@ -65,7 +58,7 @@ export async function handleSyncRoute(
 		return await handleUpload(request, bucket, db, uploadCommitters, encryption, resetGeneration, maxFileBytes(env));
 	}
 	if (__CRATE_SELF_HOSTED__ && path === '/sync/upload-session' && (method === 'POST' || method === 'PUT')) {
-		return await handleUploadSession(request, bucket, db, uploadCommitters, maxFileBytes(env), encryption === undefined ? await readEncryptionState(db) : encryption, resetGeneration);
+		return await handleUploadSession(request, bucket, db, uploadCommitters, maxFileBytes(env), await knownOrReadEncryptionState(db, encryption), resetGeneration);
 	}
 	if (path === '/sync/download' && method === 'GET') {
 		return await handleDownload(request, bucket, db);
@@ -92,7 +85,7 @@ export async function handleSyncRoute(
 		return await handleRestoreFileVersion(request, bucket, db);
 	}
 	if (path === '/settings' && (method === 'GET' || method === 'PUT')) {
-		return await handleSharedSettings(request, db, encryption === undefined ? await readEncryptionState(db) : encryption);
+		return await handleSharedSettings(request, db, await knownOrReadEncryptionState(db, encryption));
 	}
 
 	return null;

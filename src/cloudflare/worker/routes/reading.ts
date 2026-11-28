@@ -20,7 +20,7 @@ import { isLibraryRead, loadLibraryRead, readLibrary } from '../reading/library-
 import { PLAINTEXT_ONLY_PATHS } from './policy';
 import { takenReadingPaths } from '../reading/taken-names';
 import { readReadingImage } from '../reading/image-file';
-import { featurePolicy, parseStoredFeaturePolicy } from '../server/feature-policy';
+import { resolveFeaturePolicy } from '../server/feature-policy';
 
 export interface ReadingRouteOptions {
 	/** The coordinator's state, when the request runs under its lock. */
@@ -78,7 +78,7 @@ async function handleEncryptedLibraryRoute(request: Request, env: Env, path: str
 		if (!encryption) throw new ReadingError('Article downloads here are only for encrypted Reading folders.', 409);
 		// As in unencrypted vaults, the web app then saves the link as a bookmark.
 		if (!current.enabled) throw new ReadingError('Allow article fetching in Reading settings before downloading articles.', 403, 'reading_fetching_off');
-		const images = (featurePolicyValue === undefined ? await featurePolicy(env.DB) : parseStoredFeaturePolicy(featurePolicyValue)).readingImages !== 'remote';
+		const images = (await resolveFeaturePolicy(env.DB, featurePolicyValue)).readingImages !== 'remote';
 		return await forwardEncryptedExtract(request, env, images);
 	}
 	return await handleEncryptedFolderFiles(request, env, path, 'reading', current.folder_path, encryption) ?? readingResponse({ error: 'Not found' }, 404);

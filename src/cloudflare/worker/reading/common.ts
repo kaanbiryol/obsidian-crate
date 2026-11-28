@@ -1,4 +1,4 @@
-import { featureEnabled, parseStoredFeaturePolicy } from '../server/feature-policy';
+import { resolveFeaturePolicy } from '../server/feature-policy';
 import type { Env } from '../types';
 import type { AuthPrincipal } from '../auth/authenticate';
 import { corsHeaders, corsResponse } from '../http/cors';
@@ -6,7 +6,8 @@ import { getStoredFileRow, readVerifiedBytes, type FileStorageRow } from '../syn
 import { MAX_READING_BYTES } from '@/reading/core/model';
 import { parseReadingNote } from '@/reading/core/notes';
 import { READING_DUPLICATE_ID_ISSUE } from '@/reading/core/inventory';
-import { decodeReadingNote, READING_ENCODING_ERROR, READING_SIZE_ERROR, type StoredReadingFile } from './library-index';
+import { decodeReadingNote, READING_ENCODING_ERROR, READING_SIZE_ERROR } from './library-index';
+import { type StoredReadingFile } from './library-index-rebuild';
 import { apiRoutePolicy } from '../routes/policy';
 import { READING_SHORTCUT_CONTRACT as shortcut } from '@/reading/shortcut';
 import type { ReadingPolicy } from '@/protocol/reading-policy';
@@ -31,7 +32,7 @@ export async function policy(db: D1Database): Promise<ReadingPolicy | null> {
 /** `loaded` is the policy row when the caller already read it in a batch. */
 export async function authority(db: D1Database, principal: AuthPrincipal, featurePolicyValue?: string | null, loaded?: ReadingPolicy | null): Promise<ReadingPolicy> {
 	// Authentication loads the feature policy with the token.
-	const enabled = featurePolicyValue === undefined ? await featureEnabled(db, 'reading') : parseStoredFeaturePolicy(featurePolicyValue).reading;
+	const enabled = (await resolveFeaturePolicy(db, featurePolicyValue)).reading;
 	if (!enabled) throw new ReadingError('Reading is paused. Enable it in Crate settings.', 423, 'feature_paused');
 	const current = loaded !== undefined ? loaded : await policy(db);
 	if (!current) throw new ReadingError('Choose a Reading folder in Obsidian’s Crate settings first.', 403, 'reading_not_configured');

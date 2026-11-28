@@ -2,7 +2,7 @@ import type { ObjectReference } from '../d1/storage-references';
 import { deleteBucketObjectsOrQueue } from '../maintenance/object-cleanup';
 import { checkpointStatement, deletedFileStatements, fileCountStatement, keepReplacedVersionSql, publishedChangelogStatement } from './file-publication-statements';
 import { FILE_PATH_MATCH, filePathArgs } from './file-identity';
-import { descriptorColumn, ENCRYPTION_STATE_SQL, encryptionWriteGuard, parseEncryptionState, prepareEncryptedFileCommit } from '../encryption/state';
+import { descriptorColumn, encryptionWriteGuard, prepareEncryptedFileCommit } from '../encryption/state';
 import type { EncryptionServerState } from '../../../encryption/server-state';
 import { syncResetGenerationGuard } from './reset-generation';
 import { finishUploadLeases, uploadLeaseGuard } from './staging/upload-leases';
@@ -140,20 +140,6 @@ export interface StagedFileCommitInput {
 	expectedRevision?: string;
 	/** Keep the replaced copy without coalescing, so an explicit restore can be undone. */
 	keepReplacedVersion?: boolean;
-}
-
-/** Columns for `parseCommitContext`: the server state `commitStagedFile` otherwise
- * reads in three statements. Read them under the coordinator lock, which serializes
- * the writers of these rows. */
-export const COMMIT_CONTEXT_COLUMNS = `${ENCRYPTION_STATE_SQL} AS encryption,
-    (SELECT folder_path FROM notification_policy WHERE id = 1) AS reminderFolder,
-    (SELECT folder_path FROM reading_policy WHERE id = 1) AS readingFolder`;
-export interface CommitContextRow { encryption: string | null; reminderFolder: string | null; readingFolder: string | null }
-/** Server state a Markdown writer otherwise reads for each file it commits. */
-export type CommitContext = Pick<StagedFileCommitInput, 'encryptionState' | 'reminderFolder' | 'readingPolicy'>;
-export function parseCommitContext(row: CommitContextRow | null): CommitContext {
-	return { encryptionState: parseEncryptionState(row?.encryption ?? null), reminderFolder: row?.reminderFolder ?? null,
-		readingPolicy: row?.readingFolder ? { folder_path: row.readingFolder } : null };
 }
 
 /** One upload's statements, in the order they keep within a batch. `mutationIndex` is
