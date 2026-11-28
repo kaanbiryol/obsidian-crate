@@ -16,14 +16,17 @@ function pairingTransport(http: WorkerApiHttpClient): PairingTransport {
 	};
 }
 
+/** Approves a waiting web app or new device: sends it this vault's keys once both screens
+ * show the same code. `current` rejects once the connection, the dialog or the vault keys
+ * change. Used by both **Connect web app** and **Approve new device**, so its errors name neither. */
 export async function openKeyApproval(plugin: CratePlugin, signal: AbortSignal) {
 	const connection = captureServerConnection(plugin);
 	const keys = loadEncryptionKeys(plugin.secretStorage);
-	if (!keys || !connection.origin || !connection.token) throw new Error('Unlock this Obsidian vault before connecting an app.');
+	if (!keys || !connection.origin || !connection.token) throw new Error('Unlock this Obsidian vault before approving a device or app.');
 	const current = () => {
 		connection.assertCurrent(); signal.throwIfAborted();
 		const latest = loadEncryptionKeys(plugin.secretStorage);
-		if (!latest || !sameVaultKeyBundle(keys, latest)) throw new Error('The vault changed. Reopen Connect web app.');
+		if (!latest || !sameVaultKeyBundle(keys, latest)) throw new Error('The vault changed. Close this dialog and try again.');
 	};
 	const http = guardedServerClient(connection.origin, connection.token, current);
 	http.setAbortSignal(AbortSignal.any([signal, connection.signal]));
@@ -31,7 +34,7 @@ export async function openKeyApproval(plugin: CratePlugin, signal: AbortSignal) 
 	const transport = pairingTransport(http);
 	const validate = (context: PairingContext) => {
 		current();
-		if (context.origin !== new URL(connection.origin).origin || context.vaultId !== keys.vaultId || context.generation !== keys.generation) throw new Error('This app request does not match the unlocked vault.');
+		if (context.origin !== new URL(connection.origin).origin || context.vaultId !== keys.vaultId || context.generation !== keys.generation) throw new Error('This request does not match the unlocked vault.');
 	};
 	return { transport, current, validate, async cancel(id: string) {
 		connection.assertCurrent();
@@ -42,7 +45,7 @@ export async function openKeyApproval(plugin: CratePlugin, signal: AbortSignal) 
 		validate(context);
 		const state = await readServerEncryption(http, 10_000);
 		current();
-		if (!state || state.mode !== 'active') throw new Error('Finish encryption setup before approving this app.');
+		if (!state || state.mode !== 'active') throw new Error('Finish encryption setup before approving this request.');
 		assertEncryptionKeys(state, keys);
 		return { bundle: keys };
 	} };
