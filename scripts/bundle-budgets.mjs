@@ -19,8 +19,10 @@ export const bundleBudgets = {
 		// R2 billing warnings bring it to 5.3525 MB raw / 2.4521 MB gzip. Server moves for renamed
 		// files, focus sync checks, encrypted reminder deltas, the larger embedded Worker and the
 		// sync, reminder and Reading performance work bring it to 5.3729 MB raw / 2.4618 MB gzip.
-		maxBytes: 5373000,
-		maxGzipBytes: 2461900,
+		// Narrower plugin dependencies and the key approval wording at 7e3f2ad19 measure
+		// 5.3742 MB raw / 2.4620 MB gzip.
+		maxBytes: 5374300,
+		maxGzipBytes: 2462100,
 	},
 	{
 		path: 'dist/styles.css',
@@ -48,8 +50,8 @@ export const bundleBudgets = {
 		// downloads, 4.107 MB raw / 1.313 MB gzip after the Lexical, Motion, Marked and Defuddle updates.
 		// Linkedom 0.18.15 and web-push 4 bring it to 4.2861 MB raw / 1.3584 MB gzip. The PWA's
 		// offline indicator fix brings it to 4.2863 MB raw / 1.3586 MB gzip. The same changes as the
-		// deployable Worker bring it to 4.3008 MB raw / 1.3633 MB gzip.
-		maxBytes: 4300800,
+		// deployable Worker bring it to 4.3008 MB raw / 1.3633 MB gzip, and 4.3008 MB raw at 7e3f2ad19.
+		maxBytes: 4300900,
 		maxGzipBytes: 1363400,
 	}],
 	pwa: [{
@@ -80,8 +82,8 @@ export const bundleBudgets = {
 		// searches, measure 1.9474 MB raw / 643.0 KB gzip. Lexical 0.53, Motion 14.14 and Marked 18.3
 		// bring it to 1.9769 MB raw / 654.6 KB gzip; Lucide 1.81 adds a few bytes of gzip. The
 		// offline indicator fix brings it to 1.9770 MB raw. The same changes as the app entry bring
-		// it to 1.9810 MB raw / 655.9 KB gzip.
-		maxBytes: 1981000,
-		maxGzipBytes: 656000,
+		// it to 1.9810 MB raw / 655.9 KB gzip, and 1.9812 MB raw / 656.0 KB gzip at 7e3f2ad19.
+		maxBytes: 1981200,
+		maxGzipBytes: 656100,
 	}],
 };
