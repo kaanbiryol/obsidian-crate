@@ -42,6 +42,25 @@ it('sends a large file in ordered parts, retrying a part after a server error, t
 	]);
 });
 
+it('retries a part after a rate limit, waiting as asked, and refuses an unimplemented method at once', async () => {
+	const delays: number[] = [];
+	const statuses = [429, 501];
+	const requestJson = vi.fn(async (url: string) => {
+		if (url.includes('action=begin')) return { session: { partBytes: UPLOAD_PART_BYTES } };
+		if (url.includes('part=1') && statuses.length) {
+			const status = statuses.shift()!;
+			throw new HttpError('Server refused', status, status === 429 ? 2500 : null);
+		}
+		return { etag: 'etag' };
+	});
+	const sync = api({ requestJson: requestJson as never });
+	vi.stubGlobal('window', { setTimeout: (run: () => void, delay: number) => { delays.push(delay); return setTimeout(run, 0); }, clearTimeout });
+	await expect(sync.uploadChunked('video.bin', file().buffer, 'a'.repeat(64), size, 'application/octet-stream', null, operationId))
+		.rejects.toMatchObject({ status: 501 });
+	expect(delays).toEqual([2500]);
+	expect(requestJson.mock.calls.filter(([url]) => url.includes('part=1'))).toHaveLength(2);
+});
+
 it('returns a stored receipt from begin without sending parts', async () => {
 	const requestJson = vi.fn(async () => ({ success: true, path: 'video.bin', hash: 'a'.repeat(64), revision: `__crate__/files/${'a'.repeat(64)}/00000000-0000-4000-8000-000000000000` }));
 	expect((await api({ requestJson: requestJson as never }).uploadChunked('video.bin', file().buffer, 'a'.repeat(64), size, 'application/octet-stream', null, operationId)).success).toBe(true);

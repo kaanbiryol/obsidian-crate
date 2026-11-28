@@ -15,8 +15,8 @@ import { readRawChanges, readRawManifest } from './manifest-read';
 import { parseBatchDelete, parseBatchDownload, parseBatchMove, parseBatchUpload, parseUploadResult } from './mutation-contracts';
 import { errorMessage } from '../../platform/logger';
 import { HOST_STATUS_PATH, parseHostStatusResponse, type HostStatus } from '../../protocol/host-status';
-import { refusedUploadResult } from '../failures';
-import { runConcurrentTasks } from '../concurrency';
+import { isRetryableSyncError, refusedUploadResult } from '../failures';
+import { MAX_SERVER_RETRY_DELAY_MS, runConcurrentTasks } from '../concurrency';
 import type {
 	BatchDeleteResponse,
 	BatchDeleteFile,
@@ -76,14 +76,17 @@ function createUploadOperationId(info: CrateServerInfo): string {
 	return createReminderOperationId(info.reminderOperationDay);
 }
 
-/** Retries one part of a large transfer after a network failure or server error, so a single
- * failed request does not restart the whole file. Refusals are returned at once. */
+/** Retries one part of a large transfer after a network failure or a retryable server status
+ * (the same rule as other sync requests), so a single failed request does not restart the whole
+ * file. A server's `Retry-After` sets the wait. Refusals are returned at once. */
 async function retryTransientRequest<T>(request: () => Promise<T>, attempts = 3): Promise<T> {
 	for (let attempt = 1; ; attempt++) {
 		try { return await request(); } catch (error) {
-			const transient = !(error instanceof HttpError) || error.status === 0 || error.status >= 500;
-			if (!transient || attempt >= attempts || isAbortError(error)) throw error;
-			await new Promise(resolve => window.setTimeout(resolve, 1000 * attempt));
+			if (!isRetryableSyncError(error) || attempt >= attempts || isAbortError(error)) throw error;
+			const delay = error instanceof HttpError && error.retryAfter !== null
+				? Math.min(error.retryAfter, MAX_SERVER_RETRY_DELAY_MS)
+				: 1000 * attempt;
+			await new Promise(resolve => window.setTimeout(resolve, delay));
 		}
 	}
 }
