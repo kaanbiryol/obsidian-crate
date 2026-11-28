@@ -4,7 +4,7 @@ import { HttpError } from './worker-api/http';
 import { isRetryableSyncError } from './failures';
 
 const logger = createLogger('SyncEngine');
-export const MAX_SERVER_RETRY_DELAY_MS = 60_000;
+const MAX_SERVER_RETRY_DELAY_MS = 60_000;
 
 export async function runConcurrentTasks<T>(
 	tasks: Array<() => Promise<T>>,

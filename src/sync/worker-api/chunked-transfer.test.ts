@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { SyncWorkerApi } from './sync';
 import { HttpError, type WorkerApiHttpClient } from './http';
 import { MAX_FILE_SIZE_BYTES, UPLOAD_PART_BYTES } from '../../protocol/sync-limits';
@@ -9,8 +9,10 @@ const operationId = 'e1_00020000_11111111-1111-4111-8111-111111111111';
 
 function api(http: Partial<WorkerApiHttpClient>) {
 	vi.stubGlobal('window', { setTimeout: (run: () => void) => setTimeout(run, 0), clearTimeout });
-	return new SyncWorkerApi({ supportsChunkedUploads: () => true, ...http } as WorkerApiHttpClient);
+	return new SyncWorkerApi({ supportsChunkedUploads: () => true, abortSignal: () => undefined, ...http } as WorkerApiHttpClient);
 }
+
+afterEach(() => { vi.useRealTimers(); });
 
 it('chooses parts only for large plaintext attachments on a server that takes them', () => {
 	const sync = api({});
@@ -31,7 +33,10 @@ it('sends a large file in ordered parts, retrying a part after a server error, t
 		expect(JSON.parse(options.body as string)).toMatchObject({ parts: [{ partNumber: 1, etag: 'etag-1' }, { partNumber: 2, etag: 'etag-2' }] });
 		return { success: true, path: 'video.bin', hash: 'a'.repeat(64), revision: `__crate__/files/${'a'.repeat(64)}/00000000-0000-4000-8000-000000000000` };
 	});
-	const receipt = await api({ requestJson: requestJson as never }).uploadChunked('video.bin', file().buffer, 'a'.repeat(64), size, 'application/octet-stream', null, operationId);
+	vi.useFakeTimers();
+	const upload = api({ requestJson: requestJson as never }).uploadChunked('video.bin', file().buffer, 'a'.repeat(64), size, 'application/octet-stream', null, operationId);
+	await vi.advanceTimersByTimeAsync(2000);
+	const receipt = await upload;
 	expect(receipt.success).toBe(true);
 	expect(calls).toEqual([
 		{ url: '/sync/upload-session?action=begin' },
@@ -43,7 +48,7 @@ it('sends a large file in ordered parts, retrying a part after a server error, t
 });
 
 it('retries a part after a rate limit, waiting as asked, and refuses an unimplemented method at once', async () => {
-	const delays: number[] = [];
+	vi.useFakeTimers();
 	const statuses = [429, 501];
 	const requestJson = vi.fn(async (url: string) => {
 		if (url.includes('action=begin')) return { session: { partBytes: UPLOAD_PART_BYTES } };
@@ -53,12 +58,31 @@ it('retries a part after a rate limit, waiting as asked, and refuses an unimplem
 		}
 		return { etag: 'etag' };
 	});
-	const sync = api({ requestJson: requestJson as never });
-	vi.stubGlobal('window', { setTimeout: (run: () => void, delay: number) => { delays.push(delay); return setTimeout(run, 0); }, clearTimeout });
-	await expect(sync.uploadChunked('video.bin', file().buffer, 'a'.repeat(64), size, 'application/octet-stream', null, operationId))
-		.rejects.toMatchObject({ status: 501 });
-	expect(delays).toEqual([2500]);
-	expect(requestJson.mock.calls.filter(([url]) => url.includes('part=1'))).toHaveLength(2);
+	const parts = () => requestJson.mock.calls.filter(([url]) => url.includes('part=1')).length;
+	const upload = api({ requestJson: requestJson as never }).uploadChunked('video.bin', file().buffer, 'a'.repeat(64), size, 'application/octet-stream', null, operationId);
+	const settled = expect(upload).rejects.toMatchObject({ status: 501 });
+	await vi.advanceTimersByTimeAsync(2499);
+	expect(parts()).toBe(1);
+	await vi.advanceTimersByTimeAsync(1);
+	await settled;
+	expect(parts()).toBe(2);
+});
+
+it('stops waiting to retry a part as soon as sync stops', async () => {
+	vi.useFakeTimers();
+	const controller = new AbortController();
+	const requestJson = vi.fn(async (url: string) => {
+		if (url.includes('action=begin')) return { session: { partBytes: UPLOAD_PART_BYTES } };
+		throw new HttpError('Slow down', 429, 60_000);
+	});
+	const upload = api({ requestJson: requestJson as never, abortSignal: () => controller.signal })
+		.uploadChunked('video.bin', file().buffer, 'a'.repeat(64), size, 'application/octet-stream', null, operationId);
+	const settled = expect(upload).rejects.toMatchObject({ name: 'AbortError' });
+	await vi.advanceTimersByTimeAsync(1000);
+	controller.abort();
+	await vi.advanceTimersByTimeAsync(250);
+	await settled;
+	expect(requestJson).toHaveBeenCalledTimes(2);
 });
 
 it('returns a stored receipt from begin without sending parts', async () => {

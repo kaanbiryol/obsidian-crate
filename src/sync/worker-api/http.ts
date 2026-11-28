@@ -262,6 +262,11 @@ export class WorkerApiHttpClient {
 		this.externalSignal = signal;
 	}
 
+	/** The signal that stops this connection's requests, once sync sets one. */
+	abortSignal(): AbortSignal | undefined {
+		return this.externalSignal;
+	}
+
 	isConfigured(): boolean {
 		return this.workerUrl.length > 0 && this.authToken.length > 0;
 	}

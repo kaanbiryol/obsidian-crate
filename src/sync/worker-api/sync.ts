@@ -14,8 +14,8 @@ import { parseManifestPage, readRawChanges, readRawManifest, requestChangesCheck
 import { parseBatchDelete, parseBatchDownload, parseBatchMove, parseBatchUpload, parseUploadResult } from './mutation-contracts';
 import { errorMessage } from '../../platform/logger';
 import { HOST_STATUS_PATH, parseHostStatusResponse, type HostStatus } from '../../protocol/host-status';
-import { isRetryableSyncError, refusedUploadResult } from '../failures';
-import { MAX_SERVER_RETRY_DELAY_MS, runConcurrentTasks } from '../concurrency';
+import { refusedUploadResult } from '../failures';
+import { retryWithBackoff, runConcurrentTasks } from '../concurrency';
 import type {
 	BatchDeleteResponse,
 	BatchDeleteFile,
@@ -53,7 +53,6 @@ import {
 } from './http';
 import { sha256Hex } from '@/platform/sha256';
 import { isRecord } from '@/platform/validation';
-import { isAbortError } from '../abort';
 
 // Bounds decrypted plaintext held at once while overlapping batch decryption.
 const DECRYPT_CONCURRENCY = 4;
@@ -75,19 +74,13 @@ function createUploadOperationId(info: CrateServerInfo): string {
 	return createReminderOperationId(info.reminderOperationDay);
 }
 
-/** Retries one part of a large transfer after a network failure or a retryable server status
- * (the same rule as other sync requests), so a single failed request does not restart the whole
- * file. A server's `Retry-After` sets the wait. Refusals are returned at once. */
-async function retryTransientRequest<T>(request: () => Promise<T>, attempts = 3): Promise<T> {
-	for (let attempt = 1; ; attempt++) {
-		try { return await request(); } catch (error) {
-			if (!isRetryableSyncError(error) || attempt >= attempts || isAbortError(error)) throw error;
-			const delay = error instanceof HttpError && error.retryAfter !== null
-				? Math.min(error.retryAfter, MAX_SERVER_RETRY_DELAY_MS)
-				: 1000 * attempt;
-			await new Promise(resolve => window.setTimeout(resolve, delay));
-		}
-	}
+const NEVER_ABORTED = new AbortController().signal;
+
+/** Retries one part of a large transfer with the same rule and waits as other sync requests,
+ * so a single failed request does not restart the whole file. Stopping sync ends a wait at
+ * once, including a long `Retry-After`. Refusals are returned at once. */
+function retryTransientRequest<T>(request: () => Promise<T>, signal: AbortSignal | undefined): Promise<T> {
+	return retryWithBackoff(request, { maxRetries: 2, baseDelayMs: 1000, signal: signal ?? NEVER_ABORTED });
 }
 
 export class SyncWorkerApi {
@@ -267,7 +260,7 @@ export class SyncWorkerApi {
 			const body = content.slice(offset, Math.min(size, offset + partBytes));
 			const response = await retryTransientRequest(() => this.http.requestJson<unknown>(`/sync/upload-session?part=${partNumber}`, {
 				method: 'PUT', body, headers: { ...headers, 'Content-Type': 'application/octet-stream' },
-			}, transferTimeout(body.byteLength)));
+			}, transferTimeout(body.byteLength)), this.http.abortSignal());
 			if (!isRecord(response) || typeof response.etag !== 'string') throw new Error('Server returned an invalid upload part receipt');
 			parts.push({ partNumber, etag: response.etag });
 		}
@@ -311,7 +304,7 @@ export class SyncWorkerApi {
 	 * the same stored revision; the caller still checks the whole file's hash. */
 	private async downloadRanges(url: string, path: string): Promise<{ body: ArrayBuffer; headers: Record<string, string> }> {
 		const range = (offset: number) => retryTransientRequest(() => this.http.requestBinary(url,
-			{ headers: { Range: `bytes=${offset}-${offset + UPLOAD_PART_BYTES - 1}` } }, transferTimeout(UPLOAD_PART_BYTES)));
+			{ headers: { Range: `bytes=${offset}-${offset + UPLOAD_PART_BYTES - 1}` } }, transferTimeout(UPLOAD_PART_BYTES)), this.http.abortSignal());
 		const first = await range(0);
 		// A reply without Content-Range holds the whole file, as for an empty one.
 		const total = Number(/\/(\d+)$/.exec(getHeader(first.headers, 'Content-Range') ?? '')?.[1] ?? first.body.byteLength);
