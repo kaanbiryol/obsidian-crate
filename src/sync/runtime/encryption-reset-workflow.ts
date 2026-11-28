@@ -7,7 +7,7 @@ import type { SecretStorageService } from '../secret-storage';
 import { createEncryptionReset, createEncryptionSetup, loadEncryptionReset, saveEncryptionReset, resetRemoteEncryption, EncryptionResetRejectedError } from '../encryption/reset';
 import type { SyncEngine } from '../engine/engine';
 import type { SyncApiClient } from '../worker-api/client';
-import type { RuntimeConfigurationTransition } from './runtime';
+import type { RuntimeConfigurationTransition } from './configuration-queue';
 import { resetStoredSyncState } from './sync-activity';
 import { WorkerApiHttpClient } from '../worker-api/http';
 import { SECRET_KEYS } from '../../platform/secret-keys';

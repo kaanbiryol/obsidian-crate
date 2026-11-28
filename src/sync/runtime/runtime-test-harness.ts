@@ -1,6 +1,7 @@
 import { afterEach, expect, vi } from 'vitest';
 import { TFolder } from 'obsidian';
 import { SyncEngine, type SyncEngineHooks } from '../engine/engine';
+import { createObservedEngine } from '../engine/engine-test-harness';
 import type { SyncApiClient } from '../worker-api/client';
 import { SyncRuntime, type SyncRuntimeOptions } from './runtime';
 import type { CrateSettings } from '../../plugin/settings-types';
@@ -98,7 +99,7 @@ export function createRuntimeHarness(settingsOverrides: Partial<CrateSettings> =
 		...options,
 		createEngine: (host, api, engineSettings, hooks) => {
 			engineHooks.push(hooks);
-			return new SyncEngine(host, api, engineSettings, hooks);
+			return createObservedEngine(host, api, engineSettings, hooks);
 		},
 	});
 	runtimes.add(runtime);

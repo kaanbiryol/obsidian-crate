@@ -10,6 +10,7 @@ import { decodePendingChange, type PendingKey } from '../pending/pending-change'
 import { recordResolvedRace } from '../sync-result';
 import { isAbortError } from '../abort';
 import type { LocalManifest } from '../manifest/manifest';
+import { createPathRecord } from '../../protocol/path-record';
 
 export interface FullSyncUploadContext {
 	reportWork?(work: SyncWork): void;
@@ -74,4 +75,17 @@ export async function uploadFullSyncPlan(context: FullSyncUploadContext, diffs: 
 		if (diff.cause === 'remote-deleted') recordResolvedRace(result, diff.path, 'kept-local-edit');
 	}
 	return failures;
+}
+
+/** Uploads a targeted reconciliation's edits together. Paths that lost a version race are
+ * returned for a fresh reconciliation pass instead of being reconciled here. */
+export async function uploadForReconciliation(context: Omit<FullSyncUploadContext, 'reconcileVersionConflicts'>, diffs: UploadDiff[], result: SyncResult,
+	onFailure?: (failure: MutationFailure) => void): Promise<string[]> {
+	const retryPaths: string[] = [];
+	const failures = await uploadFullSyncPlan({
+		...context,
+		reconcileVersionConflicts: async keys => { retryPaths.push(...keys); },
+	}, diffs, createPathRecord<FileEntry>(), result, () => {});
+	for (const failure of failures) onFailure?.(failure);
+	return retryPaths;
 }

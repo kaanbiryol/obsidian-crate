@@ -3,7 +3,7 @@ import { saveEncryptionKeys } from '../encryption/key-storage';
 import { createLogger } from '../logger';
 import type { SecretStorageService } from '../secret-storage';
 import type { SyncApiClient } from '../worker-api/client';
-import type { RuntimeConfigurationTransition } from './runtime';
+import type { RuntimeConfigurationTransition } from './configuration-queue';
 import { applyInfrastructureConfigState, clearSyncConfigurationState, type ApplyInfrastructureConfigInput } from './config';
 import { resetStoredSyncState } from './sync-activity';
 import { normalizeWorkerUrl, requireNormalizedWorkerUrl } from '../connection/worker-url';

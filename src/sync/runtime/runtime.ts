@@ -33,6 +33,8 @@ import { VaultEventGate } from './vault-event-gate';
 import { SECRET_KEYS } from '../../platform/secret-keys';
 import type { SyncRuntimeSettings, SyncSettings } from '../settings';
 import { buildSharedSettings } from '../connection/shared-settings';
+import { ConfigurationQueue, type RuntimeConfigurationTransition } from './configuration-queue';
+import { guarded } from './current-engine-guard';
 
 const logger = createLogger('SyncRuntime');
 const NOT_CONFIGURED = 'Sync is not configured.';
@@ -53,14 +55,6 @@ export interface SyncRuntimeOptions {
 	createEngine?: (plugin: Plugin, api: SyncApiClient, settings: SyncRuntimeSettings, hooks: SyncEngineHooks) => SyncEngine;
 }
 
-/** Transition authority stays with the runtime across stopping and initialization. */
-export interface RuntimeConfigurationTransition {
-	verify: () => void;
-	stop: () => void;
-	waitForIdle: () => Promise<void>;
-	initialize: (resumeEncryptionReset?: boolean) => Promise<void>;
-}
-
 export class SyncRuntime {
 	private syncEngine: SyncEngine | null = null;
 	private apiClient: SyncApiClient | null = null;
@@ -74,7 +68,12 @@ export class SyncRuntime {
 	private initializationRevision = 0;
 	private stoppingWork: Promise<void> = Promise.resolve();
 	private stopSyncTask: Promise<void> | null = null;
-	private configurationChain: Promise<void> = Promise.resolve();
+	private readonly configuration = new ConfigurationQueue({
+		getRevision: () => this.initializationRevision,
+		destroy: () => this.destroy(),
+		initialize: options => this.initialize(options),
+		stoppingWork: () => this.stoppingWork,
+	});
 	private startupSyncTask: Promise<boolean> = Promise.resolve(false);
 	private readonly foregroundSync = new ForegroundSyncScheduler({
 		canSync: () => this.settings.automaticSync && this.vaultEvents.isOpen && this.isConfigured()
@@ -137,9 +136,8 @@ export class SyncRuntime {
 	 * the client they used. */
 	async withCurrentApi<T>(read: (api: SyncApiClient, isCurrent: () => boolean) => Promise<T>, staleMessage: string): Promise<T> {
 		const api = this.requireApi();
-		const result = await read(api, () => api === this.apiClient);
-		if (api !== this.apiClient) throw new Error(staleMessage);
-		return result;
+		const isCurrent = () => api === this.apiClient;
+		return guarded(() => { if (!isCurrent()) throw new Error(staleMessage); }, () => read(api, isCurrent));
 	}
 
 	loadCurrentSyncedPreview(path: string) {
@@ -165,11 +163,9 @@ export class SyncRuntime {
 
 	async restoreRecentFileVersion(version: RemoteFileVersion): Promise<SyncResult> {
 		const engine = this.requireEngine();
-		const stale = () => createAbortError('Sync configuration changed during restore');
-		await engine.restoreFileVersion(version);
-		this.assertCurrentEngine(engine, stale);
-		const result = await this.sync();
-		this.assertCurrentEngine(engine, stale);
+		const verify = () => this.assertCurrentEngine(engine, () => createAbortError('Sync configuration changed during restore'));
+		await guarded(verify, () => engine.restoreFileVersion(version));
+		const result = await guarded(verify, () => this.sync());
 		if (result.success) await engine.finishRestore(version.storage_key);
 		return result;
 	}
@@ -219,10 +215,7 @@ export class SyncRuntime {
 				throw new Error('Pending changes were updated. Reopen the file to refresh its preview.');
 			}
 		};
-		verify();
-		const preview = await engine.loadPendingDiff(path, deleted, options);
-		verify();
-		return preview;
+		return guarded(verify, () => engine.loadPendingDiff(path, deleted, options));
 	}
 
 	getCachedVersionInfo(): CrateServerInfo | undefined {
@@ -240,14 +233,8 @@ export class SyncRuntime {
 	async createExclusionCleanupReview() {
 		const engine = this.requireEngine();
 		const verify = () => this.assertCurrentEngine(engine, () => createAbortError('Sync connection changed. Review the excluded server files again.'));
-		const review = await engine.createExclusionCleanupReview();
-		verify();
-		return { ...review, execute: async () => {
-			verify();
-			const result = await review.execute();
-			verify();
-			return result;
-		} };
+		const review = await guarded(verify, () => engine.createExclusionCleanupReview());
+		return { ...review, execute: () => guarded(verify, () => review.execute()) };
 	}
 
 	async createConflictReview(record: ConflictRecord) {
@@ -424,11 +411,11 @@ export class SyncRuntime {
 		this.destroy();
 		const revision = this.initializationRevision;
 		this.activityProgress = null;
-		this.stopSyncTask = this.changeConfiguration(async () => {
+		this.stopSyncTask = this.configuration.run(async () => {
 			await this.stoppingWork;
-			this.assertTransitionActive(revision);
+			this.configuration.assertActive(revision);
 			await this.persistSettings({ automaticSync: false });
-			this.assertTransitionActive(revision);
+			this.configuration.assertActive(revision);
 			if (this.isConfigured()) await this.initialize({ skipStartupSync: true });
 		}).finally(() => {
 			this.stopSyncTask = null;
@@ -446,22 +433,10 @@ export class SyncRuntime {
 		this.stoppingWork = Promise.allSettled([this.stoppingWork, engine?.waitForIdle()]).then(() => {});
 	}
 
-	private changeConfiguration(operation: (transition: RuntimeConfigurationTransition) => Promise<void>, signal?: AbortSignal): Promise<void> {
-		// Every queued operation belongs to the runtime that accepted it, even
-		// when its caller has no signal or shutdown happens before dispatch.
-		const transition = this.configurationTransition(signal);
-		const task = this.configurationChain.then(() => {
-			transition.verify();
-			return operation(transition);
-		});
-		this.configurationChain = task.catch(() => {});
-		return task;
-	}
-
 	/** Keep the current connection stable and wait for local journal I/O while
 	 * this device's encryption keys change, then start sync again. */
 	runEncryptionSetup(operation: () => Promise<void>): Promise<void> {
-		return this.changeConfiguration(async transition => {
+		return this.configuration.run(async transition => {
 			transition.stop();
 			await transition.waitForIdle();
 			transition.verify();
@@ -484,7 +459,7 @@ export class SyncRuntime {
 
 	private resetEncryption(request: EncryptionResetRequest, progress: (message: string) => void,
 		expected: { workerUrl: string; authToken: string }, signal?: AbortSignal): Promise<void> {
-		return this.changeConfiguration(transition => runEncryptionReset({
+		return this.configuration.run(transition => runEncryptionReset({
 			...this.configurationWorkflowContext(transition, signal),
 			pauseEventsAndGetResetEngine: () => {
 				this.vaultEvents.pause();
@@ -501,30 +476,6 @@ export class SyncRuntime {
 			resumeEvents: () => { this.vaultEvents.open(); },
 			reportError: message => { this.initializationError = message; this.emitCurrentState(); },
 		}, request, progress, expected, signal), signal);
-	}
-
-	private configurationTransition(signal?: AbortSignal): RuntimeConfigurationTransition {
-		let revision = this.initializationRevision;
-		const verify = () => this.assertTransitionActive(revision, signal);
-		return {
-			verify,
-			stop: () => { this.destroy(); revision = this.initializationRevision; },
-			waitForIdle: () => this.stoppingWork,
-			initialize: async (resumeEncryptionReset = false) => {
-				verify();
-				const initializing = this.initialize({ skipStartupSync: true, resumeEncryptionReset });
-				// initialize establishes its generation synchronously before yielding.
-				// Capture that authority here; workflows never predict its revision.
-				revision = this.initializationRevision;
-				await initializing;
-				verify();
-			},
-		};
-	}
-
-	private assertTransitionActive(revision: number, signal?: AbortSignal): void {
-		signal?.throwIfAborted();
-		if (this.initializationRevision !== revision) throw createAbortError('Sync configuration changed during reset');
 	}
 
 	onRawFileChange(path: string): void { this.vaultEvents.onRawFileChange(path); }
@@ -554,12 +505,12 @@ export class SyncRuntime {
 
 	/** Authenticate a changed transport address without losing pending disk work. */
 	updateEncryptedServerAddress(address: string, signal: AbortSignal, expected: { workerUrl: string; authToken: string }): Promise<void> {
-		return this.changeConfiguration(transition => changeEncryptedServerAddress(this.addressWorkflowContext(transition, signal), address, signal, expected), signal);
+		return this.configuration.run(transition => changeEncryptedServerAddress(this.addressWorkflowContext(transition, signal), address, signal, expected), signal);
 	}
 
 	/** Relocate only the same self-hosted reset, retaining both scopes until settings save. */
 	updateEncryptionResetAddress(address: string, signal?: AbortSignal): Promise<void> {
-		return this.changeConfiguration(transition => changeEncryptionResetAddress(this.addressWorkflowContext(transition, signal), address, signal), signal);
+		return this.configuration.run(transition => changeEncryptionResetAddress(this.addressWorkflowContext(transition, signal), address, signal), signal);
 	}
 
 	/** Members every configuration workflow shares. */
@@ -579,11 +530,11 @@ export class SyncRuntime {
 	}
 
 	async applyInfrastructureConfig(config: ApplyInfrastructureConfigInput, signal?: AbortSignal, expected?: ApplyInfrastructureConfigInput): Promise<void> {
-		return this.changeConfiguration(transition => changeServerConnection(this.connectionWorkflowContext(transition, signal), config, expected), signal);
+		return this.configuration.run(transition => changeServerConnection(this.connectionWorkflowContext(transition, signal), config, expected), signal);
 	}
 
 	async clearSyncConfiguration(signal?: AbortSignal): Promise<void> {
-		return this.changeConfiguration(transition => disconnectServerConnection(this.connectionWorkflowContext(transition, signal), signal), signal);
+		return this.configuration.run(transition => disconnectServerConnection(this.connectionWorkflowContext(transition, signal), signal), signal);
 	}
 
 	private connectionWorkflowContext(transition: RuntimeConfigurationTransition, signal?: AbortSignal) {

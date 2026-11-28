@@ -1,5 +1,5 @@
 import { deleteRemoteFiles, type DeleteRemoteFiles } from '../transfer/delete';
-import { moveRemoteFiles, recoverRemoteMoves, type MoveContext, type MoveRemoteFiles } from '../transfer/move';
+import { moveRemoteFiles, type MoveContext, type MoveRemoteFiles } from '../transfer/move';
 import { assertLocalFileAbsent } from '../local/local-absence';
 import type { EngineFileOperations } from './file-operations';
 import { PlannedContent } from '../planner/planned-content';
@@ -27,7 +27,7 @@ import type { SyncResult, SyncState, SyncWork } from '../types';
 import type { FileDiff } from '../planner/types';
 import type { PreparedUpload } from '../transfer/types';
 import type { FileEntry, MutationFailure } from '../../protocol/sync-types';
-import { assertNoOpenInitialImport, runInitialImport } from './initial-import';
+import { runInitialImport } from './initial-import';
 import { finishInitialSetup } from './initial-setup';
 import type { InitialConfigPull } from '../manifest/initial-config-pull';
 import { MAX_DEBOUNCE_WAIT_MS, updateSyncProgress, type SyncSettings } from '../settings';
@@ -36,16 +36,14 @@ import { runSyncWorkflow, type SyncWorkflowContext } from './standard-sync-workf
 import { reconcileServerIdentity } from './server-identity';
 import type { ForceSyncWorkflowContext } from './force-sync-workflow';
 import { reconcileQueuePaths } from './reconcile-paths';
-import { uploadFullSyncPlan } from './full-sync-upload';
-import { createPathRecord } from '../../protocol/path-record';
+import { uploadForReconciliation } from './full-sync-upload';
+import { createTransferPreflight, type TransferPreflight } from './transfer-preflight';
 import { replaceVaultBeforeFirstSync } from '../local/vault-replacement';
 import { mergeSyncResults } from '../sync-result';
 import { createAbortError } from '../abort';
 import type { SyncQueueControllerContext } from '../queue/controller';
 
-const VAULT_REPLACEMENT_UNFINISHED = 'Select Sync now to finish replacing this vault with your Crate server’s contents.';
-
-interface SyncEngineContextDependencies {
+export interface SyncEngineContextDependencies {
 	prepareReminderScope?: () => Promise<void>;
 	/** Lets local writers finish before a first upload lists vault files. */
 	prepareInitialUpload?: () => Promise<void>;
@@ -92,6 +90,7 @@ export class SyncEngineContexts {
 	 * pending queue's, never see them, so their pending changes stay. */
 	private readonly skipPath = (path: string): boolean => this.isHeld(path) || this.dependencies.shouldIgnore(path);
 	private readonly transfer: TransferContext;
+	private readonly preflight: TransferPreflight;
 	private readonly localDiffPlanner: LocalDiffPlannerContext;
 	/** Publishes a finished sync's outcome. */
 	readonly completion: WorkflowCompletionContext;
@@ -101,6 +100,15 @@ export class SyncEngineContexts {
 
 	constructor(private readonly dependencies: SyncEngineContextDependencies) {
 		const d = dependencies;
+		this.preflight = createTransferPreflight({
+			api: d.api,
+			files: d.files,
+			localManifest: d.localManifest,
+			getSettings: d.getSettings,
+			moveContext: () => this.moveContext(),
+			canMoveRemoteFiles: this.canMoveRemoteFiles,
+			reportWork: this.reportWork,
+		});
 		this.transfer = {
 			vault: d.vault,
 			plannedContent: this.plannedContent,
@@ -132,7 +140,7 @@ export class SyncEngineContexts {
 			finishInitialSetup: this.finishInitialSetup,
 			apiConfigured: () => d.api.isConfigured(),
 			reportWork: this.reportWork,
-			recoverUploads: this.recoverUploads,
+			recoverUploads: this.preflight.recoverUploads,
 			getStatus: d.getStatus,
 			...this.completion,
 			signal: d.signal,
@@ -160,8 +168,7 @@ export class SyncEngineContexts {
 				setImportToken: token => d.localManifest.setInitialImportToken(token),
 				heldPaths: this.held,
 			}, result, progress),
-			// Resolved per call so tests can replace the incremental planner.
-			incrementalSync: (progressCallback, onFailure) => this.incrementalSync(progressCallback, onFailure),
+			incrementalSync: this.incrementalSync,
 			pendingFullSyncRequest: d.pendingFullSyncRequest,
 			hasSyncCursor: () => d.getSettings().lastSeq > 0,
 			createFullSyncPlan: (remoteFiles, concurrency, options) => createFullSyncPlan({
@@ -201,7 +208,7 @@ export class SyncEngineContexts {
 			automaticSyncEnabled: () => d.getSettings().automaticSync,
 			recoverUploads: async () => {
 				void d.retryReminderScope();
-				await this.beforeTargetedTransfer({ recover: true });
+				await this.preflight.beforeTargetedTransfer({ recover: true });
 				this.reportWork({ phase: 'applying' });
 			},
 			apiConfigured: base.apiConfigured,
@@ -275,21 +282,14 @@ export class SyncEngineContexts {
 			getRemoteEntries: async (paths) => (await d.api.getFileMetadata(paths)).files,
 			deleteRemoteFiles: this.deleteRemoteFiles,
 			shouldIgnore: d.shouldIgnore,
-			uploadDiffs: async (diffs, result) => {
-				const retryPaths: string[] = [];
-				const failures = await uploadFullSyncPlan({
-					reportWork: this.reportWork,
-					prepareFullSyncUpload: diff => this.syncWorkflow.prepareFullSyncUpload(diff),
-					uploadPreparedFiles: this.uploadPreparedFiles,
-					// Conflicted paths return to the queue pass for a fresh reconciliation.
-					reconcileVersionConflicts: async keys => { retryPaths.push(...keys); },
-					localManifest: d.localManifest,
-					signal: d.signal,
-					maxFileBytes: this.maxFileBytes,
-				}, diffs, createPathRecord<FileEntry>(), result, () => {});
-				for (const failure of failures) onFailure?.(failure);
-				return retryPaths;
-			},
+			uploadDiffs: (diffs, result) => uploadForReconciliation({
+				reportWork: this.reportWork,
+				prepareFullSyncUpload: diff => this.syncWorkflow.prepareFullSyncUpload(diff),
+				uploadPreparedFiles: this.uploadPreparedFiles,
+				localManifest: d.localManifest,
+				signal: d.signal,
+				maxFileBytes: this.maxFileBytes,
+			}, diffs, result, onFailure),
 			processDiff: this.processDiff,
 			onFailure,
 			maxFileBytes: this.maxFileBytes,
@@ -324,16 +324,9 @@ export class SyncEngineContexts {
 	/** Read from the server info each sync refreshes before it plans anything. */
 	readonly maxFileBytes = (): number => this.dependencies.api.fileLimit();
 
-	/** Replays interrupted uploads before any path is planned, reporting recovery progress.
-	 * Every upload path recovers first, so none runs before a confirmed replacement. */
-	readonly recoverUploads = (): Promise<void> => {
-		this.assertNoVaultReplacement();
-		return this.replayUploads();
-	};
-
 	/** Reconciles queued paths after the checks every targeted transfer runs first. */
 	readonly reconcilePaths = async (queueKeys: PendingKey[], recover = true, onFailure?: (failure: MutationFailure) => void): Promise<SyncResult> => {
-		await this.beforeTargetedTransfer({ recover });
+		await this.preflight.beforeTargetedTransfer({ recover });
 		this.dependencies.signal.throwIfAborted();
 		return this.reconcileQueuePaths(queueKeys, onFailure);
 	};
@@ -344,24 +337,6 @@ export class SyncEngineContexts {
 		mergeSyncResults(result, reconciliation);
 		if (reconciliation.outcome === 'cancelled') throw createAbortError('Sync reconciliation aborted');
 	};
-
-	/** Runs before a queue flush or a targeted reconciliation transfers anything. The local
-	 * replacement check comes first, so no server request runs before it passes. */
-	readonly beforeTargetedTransfer = async ({ recover }: { recover: boolean }): Promise<void> => {
-		this.assertNoVaultReplacement();
-		await assertNoOpenInitialImport(this.dependencies.api, this.dependencies.localManifest);
-		if (recover) await this.replayUploads();
-	};
-
-	private async replayUploads(): Promise<void> {
-		await this.dependencies.api.refreshFileLimit();
-		await this.dependencies.files.recoverUploads((current, total) => this.dependencies.updateState({ work: { phase: 'recovering', current, total } }));
-		await recoverRemoteMoves(this.moveContext(), this.canMoveRemoteFiles());
-	}
-
-	private assertNoVaultReplacement(): void {
-		if (this.dependencies.getSettings().replaceVault) throw new Error(VAULT_REPLACEMENT_UNFINISHED);
-	}
 
 	/** Runs before anything else in a standard sync. */
 	readonly replaceLocalVault = (): Promise<void> => {
@@ -382,7 +357,7 @@ export class SyncEngineContexts {
 	};
 
 	/** The planner reads the settings object current when the sync starts. */
-	async incrementalSync(progressCallback?: (current: number, total: number) => void, onFailure?: (failure: MutationFailure) => void): Promise<SyncResult | null> {
+	private readonly incrementalSync = (progressCallback?: (current: number, total: number) => void, onFailure?: (failure: MutationFailure) => void): Promise<SyncResult | null> => {
 		const d = this.dependencies;
 		return runIncrementalSync({
 			settings: d.getSettings(),
@@ -416,5 +391,5 @@ export class SyncEngineContexts {
 			progressCallback,
 			onFailure,
 		});
-	}
+	};
 }

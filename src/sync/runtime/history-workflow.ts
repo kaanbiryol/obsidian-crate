@@ -3,6 +3,7 @@ import { createAbortError } from '../abort';
 import type { SyncEngine } from '../engine/engine';
 import type { SyncHistoryEntry, SyncResult } from '../types';
 import { mergeSyncResults } from '../sync-result';
+import { guarded } from './current-engine-guard';
 import type { SyncSettings } from '../settings';
 
 type HistoryEngine = Pick<SyncEngine, 'createHistoryRestore' | 'updateSettings' | 'getPendingKeys' | 'syncSelected' | 'sync'>;
@@ -19,15 +20,8 @@ export async function loadRuntimeHistoryComparison(engine: Pick<SyncEngine, 'loa
 		entry: SyncHistoryEntry) {
 		const id = entry.sharedCheckpoint;
 		if (!id) throw new Error('This sync has no saved state to preview.');
-		verify();
-		const comparison = await engine.loadHistoryComparison(id);
-		verify();
-		return { ...comparison, preview: async (path: string) => {
-				verify();
-				const preview = await comparison.preview(path);
-				verify();
-				return preview;
-		} };
+		const comparison = await guarded(verify, () => engine.loadHistoryComparison(id));
+		return { ...comparison, preview: (path: string) => guarded(verify, () => comparison.preview(path)) };
 }
 
 /** Preserve pause/persist/apply/sync/verify/resume ordering as one workflow. */
@@ -47,15 +41,8 @@ export async function createRuntimeHistoryRestore({ engine, settings, verify, cl
 				verify();
 		});
 		verify();
-		return { items: review.items, unchangedCount: review.unchangedCount, preview: async (path: string) => {
-				verify();
-				const preview = await review.preview(path);
-				verify();
-				return preview;
-		}, restore: async () => {
-				verify();
-				const unavailable = await review.restore();
-				verify();
+		return { items: review.items, unchangedCount: review.unchangedCount, preview: (path: string) => guarded(verify, () => review.preview(path)), restore: async () => {
+				const unavailable = await guarded(verify, () => review.restore());
 				if (!review.items.length) return unavailable;
 				const result = await runSyncOperation(async (current, progress) => {
 						const removed = new Set(review.items.filter(item => item.action === 'remove').map(item => item.path));

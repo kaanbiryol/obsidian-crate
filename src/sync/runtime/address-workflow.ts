@@ -2,7 +2,7 @@ import { ConnectionSetupError } from '../connection/connection-errors';
 import type { SecretStorageService } from '../secret-storage';
 import { prepareEncryptedAddressChange } from '../encryption/encrypted-connection';
 import { loadEncryptionReset, saveEncryptionReset, verifyEncryptionResetAddress } from '../encryption/reset';
-import type { RuntimeConfigurationTransition } from './runtime';
+import type { RuntimeConfigurationTransition } from './configuration-queue';
 import { resetStoredSyncState } from './sync-activity';
 import { getCheckpointAuthority, requireNormalizedWorkerUrl } from '../connection/worker-url';
 import { WorkerApiHttpClient } from '../worker-api/http';

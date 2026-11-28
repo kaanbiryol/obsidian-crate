@@ -1,4 +1,4 @@
-import { decodePendingChange, pendingChangeKey } from '../pending/pending-change';
+import { pendingChangeKey } from '../pending/pending-change';
 import type { RemoteFileVersion } from '../../protocol/sync-types';
 import { createEngineFileOperations, type EngineFileOperations } from './file-operations';
 import { createEngineHistory } from './history';
@@ -28,9 +28,9 @@ import { createExclusionCleanupReview } from './exclusion-cleanup';
 import { createRawConfigEventHandler } from './raw-config-events';
 import { runForceFullSyncWorkflow } from './force-sync-workflow';
 import { AUTH_ERROR_MESSAGE, ReconnectNotice } from '../sync-outcome';
-import { SyncEngineContexts } from './contexts';
+import { SyncEngineContexts, type SyncEngineContextDependencies } from './contexts';
 import { runReconcileWorkflow } from './reconcile-workflow';
-import { SyncEngineLifecycle } from './lifecycle';
+import { SyncEngineLifecycle, type SyncEngineLifecycleDependencies } from './lifecycle';
 import { createEmptySyncResult, SYNC_ERROR_MESSAGES } from '../sync-result';
 import { getCheckpointAuthority } from '../connection/worker-url';
 import { LocalChangeDetection } from './local-changes';
@@ -38,11 +38,9 @@ import { hasRemoteChanges, type RemoteChangesProgress } from './remote-changes';
 import type { SyncSettings } from '../settings';
 import { syncStoragePaths } from '../manifest/storage-paths';
 import { isMarkdownNoteInFolder } from '../../protocol/note-paths';
+import { HeldRecheck, resolveHeldPaths } from './held-recheck';
 
 const logger = createLogger('SyncEngine');
-/** Held paths a later sync rechecks one by one, in metadata requests of 50; beyond this
- * a full comparison with the server is cheaper. */
-const MAX_HELD_RECHECK_PATHS = 500;
 
 /** What the engine needs from its owner. Read at call time, so the owner may replace one. */
 export interface SyncEngineHooks {
@@ -79,8 +77,7 @@ export class SyncEngine {
 	private shutdownTask: Promise<void> | null = null;
 	private readonly localChanges: LocalChangeDetection;
 	private periodicCheckFailed = false;
-	/** Counts full-sync requests, so a sync clears only the requests made before it read them. */
-	private fullSyncRequestGeneration = 0;
+	private readonly heldRecheck: HeldRecheck;
 	private readonly rawConfigEvents: (path: string) => Promise<void>;
 	private readonly ignore: SyncIgnoreMatcher;
 	private syncActivityRevision = 0;
@@ -100,12 +97,16 @@ export class SyncEngine {
 			createFiles?: typeof createEngineFileOperations;
 			/** Receives the callback that publishes the active conflict count. */
 			createConflictStore?: (onActiveCountChange: (count: number) => void) => ConflictStore;
+			/** Let tests drive periodic checks or replace a planner without reaching into the engine. */
+			createLifecycle?: (dependencies: SyncEngineLifecycleDependencies) => SyncEngineLifecycle;
+			createContexts?: (dependencies: SyncEngineContextDependencies) => SyncEngineContexts;
 		} = {},
 	) {
 		this.plugin = plugin;
 		this.vault = plugin.app.vault;
 		this.api = api;
 		this.settings = settings;
+		this.heldRecheck = new HeldRecheck(() => this.settings, () => this.hooks.persistSettings());
 		// Plugin files keep the folder as Obsidian reports it, as the manifest and conflict
 		// stores do; matching vault paths needs it without a trailing slash.
 		this.storage = syncStoragePaths(`${plugin.manifest.dir}`);
@@ -135,14 +136,14 @@ export class SyncEngine {
 			() => [...(pluginFolder ? [`${pluginFolder}/`] : []), this.markdownBaseCache.getIgnoredPrefix()],
 			() => this.settings.ignorePatterns,
 		);
-		this.lifecycle = new SyncEngineLifecycle({
+		this.lifecycle = (stores.createLifecycle ?? (dependencies => new SyncEngineLifecycle(dependencies)))({
 			apiConfigured: () => this.api.isConfigured(),
 			getStatus: () => this.state.status,
 			automaticSyncEnabled: () => this.settings.automaticSync,
 			getSyncIntervalSeconds: () => this.settings.automaticSync ? this.settings.syncInterval : 0,
 			getLastSeq: () => this.settings.lastSeq,
 			getQueuedKeyCount: () => this.queueController.getQueuedKeyCount(),
-			fullSyncRequested: () => this.settings.fullSyncRequested === true || !!this.settings.heldRecheckPaths?.length,
+			fullSyncRequested: () => this.heldRecheck.recheckDue(),
 			hasLocalFileChanges: async (verifyContent = true) => this.localManifest.uploadJournal.pending().length > 0 || await this.hasUnsyncedLocalChanges(verifyContent),
 			verifyLocalContent: () => this.localChanges.verifyTracked(),
 			getManualCheckSeconds: () => this.settings.syncInterval,
@@ -188,7 +189,7 @@ export class SyncEngine {
 			trackWork: operation => this.trackWork(operation),
 			lifecycle: this.lifecycle,
 		});
-		this.contexts = new SyncEngineContexts({
+		this.contexts = (stores.createContexts ?? (dependencies => new SyncEngineContexts(dependencies)))({
 			prepareReminderScope: async () => { await this.hooks.prepareReminderScope?.(); },
 			prepareInitialUpload: async () => { await this.hooks.prepareInitialUpload?.(); },
 			vault: this.vault,
@@ -201,7 +202,7 @@ export class SyncEngine {
 			conflictStore: this.conflictStore,
 			getSettings: () => this.settings,
 			persistSettings: () => this.hooks.persistSettings(),
-			pendingFullSyncRequest: () => this.pendingFullSyncRequest(),
+			pendingFullSyncRequest: () => this.heldRecheck.pendingFullSyncRequest(),
 			getStatus: () => this.state.status,
 			shouldIgnore: this.ignore.shouldIgnore,
 			runConcurrent: (tasks, concurrency) => this.lifecycle.runConcurrent(tasks, concurrency),
@@ -288,23 +289,8 @@ export class SyncEngine {
 		// Files a removed exclusion now includes fire no vault events; list them like the startup scan does.
 		if (removedPattern && this.state.initializing === false && !settings.automaticSync) this.localChanges.restorePending();
 		if (removedPattern) {
-			void this.requestFullSync().catch(error => logger.warn('Could not save the full sync request:', errorMessage(error)));
+			void this.heldRecheck.requestFullSync().catch(error => logger.warn('Could not save the full sync request:', errorMessage(error)));
 		}
-	}
-
-	/** Server files under a removed exclusion are already behind the changelog cursor, so
-	 * only a full sync finds them. Saved at once, so a restart still runs it. */
-	private async requestFullSync(): Promise<void> {
-		this.fullSyncRequestGeneration++;
-		this.settings.fullSyncRequested = true;
-		await this.hooks.persistSettings();
-	}
-
-	/** The pending full-sync request. `complete` clears it unless a newer one arrived. */
-	private pendingFullSyncRequest(): { complete(): void } | null {
-		if (!this.settings.fullSyncRequested) return null;
-		const requests = this.fullSyncRequestGeneration;
-		return { complete: () => { if (requests === this.fullSyncRequestGeneration) delete this.settings.fullSyncRequested; } };
 	}
 
 	private async retryReminderScope(): Promise<void> {
@@ -585,33 +571,13 @@ export class SyncEngine {
 	/** Syncs every local and remote change. Paths of `held` pending keys, the files left
 	 * unchecked in Sync activity, are left alone in both directions and stay pending. */
 	async sync(progressCallback?: (current: number, total: number) => void, options: { held?: readonly string[] } = {}): Promise<SyncResult> {
-		const held = new Set((options.held ?? []).map(key => decodePendingChange(key).path));
-		// A rename's old name is deleted only after its new name uploads, so it waits with it.
-		for (const [source, destination] of Object.entries(this.localManifest.getRenameDependencies())) if (held.has(destination)) held.add(source);
+		const held = resolveHeldPaths(options.held ?? [], this.localManifest.getRenameDependencies());
 		const result = await this.runTrackedWorkflow(() => this.contexts.runStandardSync(held, progressCallback));
 		if (!this.lifecycle.abortSignal.aborted) {
-			await this.rememberHeldPaths(held, result.success).catch(error => logger.warn('Could not save the held files to recheck:', errorMessage(error)));
+			await this.heldRecheck.rememberHeldPaths(held, result.success).catch(error => logger.warn('Could not save the held files to recheck:', errorMessage(error)));
 		}
 		return result;
 	}
-
-	/** The cursor may now be past a remote change to a held file. If that file's local change
-	 * is later discarded, nothing else brings the change back, so a later sync rechecks the
-	 * file against the server. A successful sync rechecked every earlier path it did not
-	 * hold; a failed one may not have. Too many paths fall back to one full comparison. */
-	private async rememberHeldPaths(held: ReadonlySet<string>, succeeded: boolean): Promise<void> {
-		const previous = this.settings.heldRecheckPaths ?? [];
-		const next = [...new Set([...held, ...succeeded ? [] : previous])].sort();
-		if (next.length > MAX_HELD_RECHECK_PATHS) {
-			delete this.settings.heldRecheckPaths;
-			await this.requestFullSync();
-			return;
-		}
-		if (next.length === previous.length && next.every((path, index) => path === previous[index])) return;
-		if (next.length) this.settings.heldRecheckPaths = next; else delete this.settings.heldRecheckPaths;
-		await this.hooks.persistSettings();
-	}
-
 
 	private async reconcileFromQueue(queueKeys: string[], selectedOnly = false): Promise<SyncResult> {
 		return this.trackWork(() => runReconcileWorkflow({

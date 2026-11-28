@@ -1,4 +1,5 @@
-import type { SyncEngineContexts } from './contexts';
+import { SyncEngineContexts } from './contexts';
+import { SyncEngineLifecycle } from './lifecycle';
 import { vi } from 'vitest';
 import { SyncEngine, type SyncEngineHooks } from './engine';
 import { ConflictStore } from '../conflict/store';
@@ -27,8 +28,30 @@ type MockAdapter = {
 	list: ReturnType<typeof vi.fn<(path: string) => Promise<{ files: string[]; folders: string[] }>>>;
 };
 
+/** The parts each harness engine was built with, so tests reach them without casts. */
+const internals = new WeakMap<SyncEngine, { lifecycle: SyncEngineLifecycle; contexts: SyncEngineContexts }>();
+
+function internalsOf(engine: SyncEngine) {
+	const parts = internals.get(engine);
+	if (!parts) throw new Error('Create the engine with createObservedEngine');
+	return parts;
+}
+
+/** Builds an engine whose lifecycle and contexts the helpers below can reach. */
+export function createObservedEngine(...[host, api, settings, hooks, stores = {}]: ConstructorParameters<typeof SyncEngine>): SyncEngine {
+	let lifecycle!: SyncEngineLifecycle;
+	let contexts!: SyncEngineContexts;
+	const engine = new SyncEngine(host, api, settings, hooks, {
+		...stores,
+		createLifecycle: dependencies => lifecycle = new SyncEngineLifecycle(dependencies),
+		createContexts: dependencies => contexts = new SyncEngineContexts(dependencies),
+	});
+	internals.set(engine, { lifecycle, contexts });
+	return engine;
+}
+
 export async function runPeriodicCheck(engine: SyncEngine): Promise<void> {
-	await (engine as unknown as { lifecycle: { periodicCheck(): Promise<void> } }).lifecycle.periodicCheck();
+	await internalsOf(engine).lifecycle.periodicCheck();
 }
 
 export function spyOnConflictRecovery(harness: { conflictStore: ConflictStore }) {
@@ -40,10 +63,7 @@ export function createSyncResult(): SyncResult {
 }
 
 export function spyOnIncrementalSync(engine: SyncEngine, result: SyncResult | null) {
-	return vi.spyOn(
-		(engine as unknown as { contexts: SyncEngineContexts }).contexts,
-		'incrementalSync',
-	).mockResolvedValue(result);
+	return vi.spyOn(internalsOf(engine).contexts.syncWorkflow, 'incrementalSync').mockResolvedValue(result);
 }
 
 export function toArrayBuffer(text: string): ArrayBuffer {
@@ -157,7 +177,7 @@ export function createHarness(settingsOverrides: Partial<SyncSettings> = {}) {
 	let conflictStore!: ConflictStore;
 	// Tests replace a hook by assigning it; the engine reads hooks when it calls them.
 	const hooks: SyncEngineHooks = { persistSettings: async () => {} };
-	const engine = new SyncEngine(plugin as never, api as never, settings, hooks, {
+	const engine = createObservedEngine(plugin as never, api as never, settings, hooks, {
 		localManifest: manifest,
 		createFiles: createFiles as never,
 		createConflictStore: onActiveCountChange => conflictStore = new ConflictStore(plugin.app as never, plugin.manifest, onActiveCountChange),
