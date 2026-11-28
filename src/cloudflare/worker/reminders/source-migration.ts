@@ -12,7 +12,7 @@ import { REMINDER_CACHE_PARSER_VERSION } from './cache/types';
 import type { Env } from '../types';
 import { getReminderFolder } from './scope';
 import { retireOutOfScopeSources } from './scope-cleanup';
-import { readEncryptionState } from '../encryption/state';
+import { knownOrReadEncryptionState } from '../encryption/state';
 import type { EncryptionServerState } from '../../../encryption/server-state';
 
 /** Prefix of `reminderSourceScanKey`, for SQL that joins it with a folder. */
@@ -78,7 +78,7 @@ export async function revalidateReminderSources(env: Env, limit: number, scope?:
       ORDER BY r.available_at, r.path) s`).bind(`${folder}/`, `${folder}0`, count - sources.length, REMINDER_CACHE_PARSER_VERSION)));
 	const stored = await loadStoredFileRows(env.DB, sources.map(file => file.path));
 	const encrypted = sources.length > 0
-		&& (scope?.encryption !== undefined ? scope.encryption : await readEncryptionState(env.DB))?.mode === 'active';
+		&& (await knownOrReadEncryptionState(env.DB, scope?.encryption))?.mode === 'active';
 	const sourceLimit = reminderSourceByteLimit(encrypted);
 	const reparseBudget = reparseByteBudget(encrypted);
 	let bytes = 0;

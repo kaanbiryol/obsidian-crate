@@ -1,4 +1,4 @@
-import { readEncryptionState } from '../encryption/state';
+import { knownOrReadEncryptionState } from '../encryption/state';
 import { handleEncryptedFolderFiles } from '../encryption/encrypted-folder-files';
 import { issueShortcutPairing, exchangeShortcutPairing } from '../reading/shortcut-pairing';
 import { shortcutTransport, validateShortcutBody } from '../reading/shortcut-transport';
@@ -41,7 +41,7 @@ export interface ReadingRouteOptions {
 export async function handleReadingRoute(request: Request, env: Env, principal?: AuthPrincipal, { state, encryption: authenticatedEncryption, featurePolicy: featurePolicyValue, forward }: ReadingRouteOptions = {}): Promise<Response> {
 	const url = new URL(request.url), path = url.pathname;
 	// Authentication loads the encryption state with the token.
-	const encryption = authenticatedEncryption !== undefined ? authenticatedEncryption : await readEncryptionState(env.DB);
+	const encryption = await knownOrReadEncryptionState(env.DB, authenticatedEncryption);
 	const shortcut = shortcutTransport(request);
 	if (path.startsWith('/reading/encrypted-')) return await handleEncryptedLibraryRoute(request, env, path, principal, featurePolicyValue, encryption);
 	// Save to Crate cannot hash search terms or encrypt, so encrypted vaults do not offer it.

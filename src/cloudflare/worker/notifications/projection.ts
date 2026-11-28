@@ -19,7 +19,7 @@ import type { Env } from '../types';
 import type { RemoteReminderRecord } from '../reminders/types';
 import type { NotificationPolicy } from '../../../protocol/notification-policy';
 import { isReminderPath } from '../reminders/scope';
-import { readEncryptionState } from '../encryption/state';
+import { knownOrReadEncryptionState } from '../encryption/state';
 import type { EncryptionServerState } from '../../../encryption/server-state';
 
 export { notificationDatetime };
@@ -78,7 +78,7 @@ export async function drainNotificationProjections(env: Env, limit = 4, loaded?:
 	const jobs = await queryRows<{ path: string; job_token: string }>(env.DB.prepare(
 		READY_PROJECTION_JOBS_SQL).bind(JSON.stringify([...loaded?.verified?.keys() ?? []]), limit, limit, limit));
 	if (!jobs.length) return false;
-	const encrypted = (loaded ? loaded.encryption : await readEncryptionState(env.DB))?.mode === 'active';
+	const encrypted = (await knownOrReadEncryptionState(env.DB, loaded?.encryption))?.mode === 'active';
 	// Projection commits write only projection rows and their own snapshot; a change to any
 	// other row read in this pass replaces the job token each commit checks.
 	const [files, states] = await Promise.all([

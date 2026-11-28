@@ -6,7 +6,7 @@ import { ENCRYPTED_FILE_CONTENT_TYPE, MAX_ENCRYPTED_FILE_BYTES } from '../../../
 import { fileFolderArgs } from '../sync/file-identity';
 import { corsHeaders, corsResponse } from '../http/cors';
 import { parseJsonObject, sanitizePath } from '../http/request-validation';
-import { readEncryptionState, prepareEncryptedFileCommit, EncryptionStateError } from './state';
+import { knownOrReadEncryptionState, prepareEncryptedFileCommit, EncryptionStateError } from './state';
 import type { EncryptionServerState } from '../../../encryption/server-state';
 import { getStoredFileRow, loadStoredFileRows, MAX_BATCH_DOWNLOAD_BYTES, MAX_BATCH_DOWNLOAD_FILES, storedObjectMatchesMetadata } from '../sync/storage';
 import { changedPathsSince, deltaBase, parseDeltaBase, readVaultChangeState, vaultChangeToken } from '../sync/change-token';
@@ -44,7 +44,7 @@ export async function handleEncryptedFolderFiles(request: Request, env: Env, pat
 	const prefix = `/${feature}`;
 	const label = FEATURE_LABELS[feature];
 	if (![`${prefix}/encrypted-files`, `${prefix}/encrypted-files/download`, `${prefix}/encrypted-file`, `${prefix}/encrypted-commit`].includes(path)) return null;
-	const state = authenticated !== undefined ? authenticated : await readEncryptionState(env.DB);
+	const state = await knownOrReadEncryptionState(env.DB, authenticated);
 	if (!state || state.mode !== 'active') throw new EncryptionStateError(`Finish setting up encryption before using encrypted ${label}`);
 	if (path === `${prefix}/encrypted-commit` && request.method === 'POST') return commitEncryptedFiles(request, env, state, expectedFolder, feature === 'reading');
 	if (path === `${prefix}/encrypted-files/download` && request.method === 'POST') return downloadEncryptedFiles(request, env, label, expectedFolder);

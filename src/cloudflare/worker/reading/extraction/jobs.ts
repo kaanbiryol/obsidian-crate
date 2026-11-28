@@ -1,4 +1,4 @@
-import { readEncryptionState } from '../../encryption/state';
+import { knownOrReadEncryptionState, readEncryptionState } from '../../encryption/state';
 import { capturePath, MAX_FETCH_ATTEMPTS, publishCapture, runCapture, stageImages, type CapturePublication } from '../captures';
 import { featureEnabled, featurePolicy } from '../../server/feature-policy';
 import type { StagedReadingImage } from './images';
@@ -140,7 +140,7 @@ export async function runReadingExtraction(state: DurableObjectState, env: Env):
 
 /** Return the next projection deadline, distinguishing a backlog from an outage. */
 export async function scheduleReading(env: Env, loaded?: { encryption: EncryptionServerState | null; features: FeaturePolicy }): Promise<number | null> {
-	const encrypted = !!(loaded ? loaded.encryption : await readEncryptionState(env.DB));
+	const encrypted = !!await knownOrReadEncryptionState(env.DB, loaded?.encryption);
 	if (!(loaded ? loaded.features.reading : await featureEnabled(env.DB, 'reading'))) return null;
 	const current = await policy(env.DB);
 	if (!current) return null;
