@@ -91,7 +91,7 @@ it.each([false, true])('keeps %s upload receipts for 30 days, apart from the 180
 	expect(committed.success).toBe(true);
 	await pruneOperationReceipts(env.DB);
 	const floors = await env.DB.prepare("SELECT key, CAST(value AS INTEGER) AS value FROM maintenance_state WHERE key LIKE '%operation_floor' ORDER BY key").all();
-	expect(floors.results).toEqual([{ key: 'reminder_operation_floor', value: day() - 179 }, { key: 'upload_operation_floor', value: day() - 29 }]);
+	expect(floors.results).toEqual([{ key: 'operation_floor', value: day() - 179 }, { key: 'upload_operation_floor', value: day() - 29 }]);
 	// The day-29 receipt is still inside the window and answers its replay.
 	expect(await upload(kept, batch)).toEqual(committed);
 	// The floor never moves back, so a later prune cannot reopen an expired day.

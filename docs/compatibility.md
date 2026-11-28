@@ -77,12 +77,12 @@ Wire protocol 1 is the current contract, with oldest compatible version 1. Serve
 
 A self-hosted server adds `limits` to `/.well-known/crate`: `maxFileBytes`, the largest file it accepts, and `batch`, its batch sizes. Clients read it before each sync. A Cloudflare server is built without self-hosted features and sends no `limits`, so clients keep the 25 MB default. On mobile the client limit stays 25 MB, so larger server files are reported as skipped. A self-hosted server may also keep history for 180 or 365 days. Capability `chunked-uploads-v1`, advertised only by a self-hosted server with a raised limit, adds `/sync/upload-session` and `Range` on `/sync/download`; clients send attachments over 25 MB in parts only to a server that advertises it. Native Shortcuts use an independent capture contract. Use matching plugin, Worker and PWA builds.
 
-`protocol/rolling-upgrade.test.ts` exercises plugin writes against frozen
-protocol-1 metadata and preserves saved operation bodies. The PWA is served by
-its own Worker and requires that matching server; it has no older-server fallbacks. The Worker compatibility
-suite verifies duplicate receipts and rejects unsupported headers and restores
-without durable operations before changing data. Future compatible protocol
-increments should retain this baseline while its writers remain safe.
+The PWA is served by its own Worker and requires that matching server; it has
+no older-server fallbacks. The Worker compatibility suite rejects unsupported
+headers and restores without durable operations before changing data, and the
+old-client replay suite checks recorded protocol 1 requests and their retries.
+Future compatible protocol increments should retain this baseline while its
+writers remain safe.
 
 Server revisions and database versions advance independently of the wire protocol. See [server upgrades](server-upgrades.md) for the migration registry, verified recovery checkpoints, verification and release rules.
 

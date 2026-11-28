@@ -3,7 +3,7 @@ INSERT INTO "maintenance_state" ("key","value") VALUES ('crate_upgrade_checkpoin
 INSERT INTO "maintenance_state" ("key","value") VALUES ('crate_upgrade_backup','{"format":1,"phase":"dumping"}');
 INSERT INTO "maintenance_state" ("key","value") VALUES ('crate_restore_progress','old plan:3');
 INSERT INTO "maintenance_state" ("key","value") VALUES ('reminder_source_scan_fixture','old scan');
-INSERT INTO "maintenance_state" ("key","value") VALUES ('reminder_operation_floor','20524');
+INSERT INTO "maintenance_state" ("key","value") VALUES ('operation_floor','20524');
 INSERT INTO "server_state" ("id","features","changelog_floor") VALUES (1,'{"reading":false}',7);
 INSERT INTO "reading_captures" ("id","generation","url_identity","note","attempts","available_at") VALUES ('fixture-capture','generation','https://example.com/queued','queued note',2,123456789);
 INSERT INTO "operations" ("kind","operation_id","request_hash","response_json","principal_id","generation") VALUES ('reading','fixture-reading-receipt','request','{}','device','generation');

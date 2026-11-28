@@ -25,7 +25,7 @@ async function payload(response: Response) {
 	return await response.json() as { reminder: ReminderRecord };
 }
 async function setFloor(floor: number) {
-	await db.prepare("INSERT OR REPLACE INTO maintenance_state (key, value) VALUES ('reminder_operation_floor', ?)").bind(String(floor)).run();
+	await db.prepare("INSERT OR REPLACE INTO maintenance_state (key, value) VALUES ('operation_floor', ?)").bind(String(floor)).run();
 }
 
 it('accepts the last valid day and refuses expired, future and undated commands before touching R2', async () => {
@@ -114,12 +114,12 @@ it('bounds receipt cleanup, retains a monotonic floor and rolls back a failed pr
 	vi.spyOn(db, 'batch').mockImplementationOnce(statements => batch([...statements, db.prepare("INSERT INTO operations (kind, operation_id, request_hash, response_json) VALUES ('reminder', 'failure', 'hash', NULL)")]));
 	await expect(pruneOperationReceipts(db)).rejects.toThrow('NOT NULL');
 	expect(await db.prepare("SELECT COUNT(*) AS count FROM operations WHERE kind = 'reminder'").first()).toEqual({ count: RECEIPT_BATCH + 1 });
-	expect(await db.prepare("SELECT * FROM maintenance_state WHERE key = 'reminder_operation_floor'").first()).toBeNull();
+	expect(await db.prepare("SELECT * FROM maintenance_state WHERE key = 'operation_floor'").first()).toBeNull();
 	await pruneOperationReceipts(db);
 	expect(await db.prepare("SELECT COUNT(*) AS count FROM operations WHERE kind = 'reminder'").first()).toEqual({ count: 1 });
 	await setFloor(day + 10);
 	await pruneOperationReceipts(db);
-	expect(await db.prepare("SELECT value FROM maintenance_state WHERE key = 'reminder_operation_floor'").first()).toEqual({ value: String(day + 10) });
+	expect(await db.prepare("SELECT value FROM maintenance_state WHERE key = 'operation_floor'").first()).toEqual({ value: String(day + 10) });
 	expect(await db.prepare("SELECT COUNT(*) AS count FROM operations WHERE kind = 'reminder'").first()).toEqual({ count: 0 });
 	expect((await beginReminderOperation(db, { operationId: createReminderOperationId(day) }, 'create') as Response).status).toBe(410);
 });

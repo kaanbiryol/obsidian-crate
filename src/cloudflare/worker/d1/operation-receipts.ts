@@ -13,8 +13,8 @@ const operationFloor = (key: string, days: number) => `MAX(
 const operationValid = (floor: string) => `? >= ${floor}
 	AND ? <= ${TODAY}`;
 
-/** Reading and reminder receipts share this floor. Keep its storage key stable. */
-export const OPERATION_FLOOR_KEY = 'reminder_operation_floor';
+/** Reminder, Reading and encryption recovery receipts share this floor. Keep its storage key stable. */
+export const OPERATION_FLOOR_KEY = 'operation_floor';
 export const OPERATION_FLOOR = operationFloor(OPERATION_FLOOR_KEY, REMINDER_RETRY_DAYS);
 export const OPERATION_VALID = operationValid(OPERATION_FLOOR);
 

@@ -419,7 +419,7 @@ See the [Worker API](worker-api.md) for routes and request formats. Unprefixed p
 
 #### Receipts and cleanup
 
-- `worker/d1/operation-receipts.ts` owns the retry floors and window checks: `reminder_operation_floor` (180 days) for Reminders, Reading and encryption recovery, and `upload_operation_floor` (30 days) for upload and restore receipts. All receipts share the `operations` table, keyed by kind and operation ID, so each kind is pruned by its own key range. `maintenance/operation-receipts.ts` publishes each floor and prunes its receipts, with their `operation_chunks`, in the same transaction.
+- `worker/d1/operation-receipts.ts` owns the retry floors and window checks: `operation_floor` (180 days) for Reminders, Reading and encryption recovery, and `upload_operation_floor` (30 days) for upload and restore receipts. All receipts share the `operations` table, keyed by kind and operation ID, so each kind is pruned by its own key range. `maintenance/operation-receipts.ts` publishes each floor and prunes its receipts, with their `operation_chunks`, in the same transaction.
 - One-time grants (enrollment links, Reading codes and save links, device and app pairings) share `grants`, and `maintenance/database.ts` deletes expired ones in one statement. Reminder-specific expiration copy and occurrence retention stay with the reminder modules.
 - `maintenance/object-cleanup.ts` owns reference-aware R2 deletion and its retry queue. Scheduled drains report failures to maintenance diagnostics; cleanup after a committed mutation is best effort. Reference checks, object deletion and queue settlement stay in one operation.
 

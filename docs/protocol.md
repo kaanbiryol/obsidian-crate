@@ -108,7 +108,7 @@ codes `invalid-description-block`, `invalid-description-encoding` and
 `unsupported-device-path`, `vault-scan-incomplete`, `transfer-unverified`,
 `incoming-review` and `more-reminder-issues`. Codes are
 additive: older plugins ignore them, newer plugins drop unknown codes, and issues
-without a code (OS, HTTP and transport errors, or older peers) fall back to message
+without a code (OS, HTTP and transport errors) fall back to message
 matching.
 `/sync/import` returns
 the completed-upload session while its reminder setup is pending, allowing a

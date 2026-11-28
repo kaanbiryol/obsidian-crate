@@ -4,7 +4,7 @@ Source lives in `src/cloudflare/worker/`; `scripts/build-worker.mjs` writes the 
 
 Each route is declared once in `routes/policy.ts`, with its methods, token scopes and execution. `routes/<domain>.ts` dispatches that domain's paths to handlers and holds no SQL. Handlers and their SQL live in the feature folders, such as `reminders/handlers/` and `reading/`, and throw domain errors that the request handler maps to responses.
 
-App mutations require an `X-Crate-Protocol` the server accepts (1 or 2, or only 2 on a self-hosted server with a raised file limit); check `/.well-known/crate` before writing. Missing/incompatible protocols receive 428. The versioned native Shortcut transport has its own compatibility contract, described below. POST metadata and batch-download requests are reads. See [the protocol contract](protocol.md) for retry, revision, storage, and notification guarantees. Responses carry `X-Crate-Request-Id` for diagnostics. Authenticated responses also carry `X-Crate-Encryption-State: on|off`; clients skip the `/encryption` probe before plaintext requests while it reports `off`, and the server still rejects plaintext into an encrypted vault with 428.
+App mutations require an `X-Crate-Protocol` the server accepts (currently 1); check `/.well-known/crate` before writing. Missing/incompatible protocols receive 428. The versioned native Shortcut transport has its own compatibility contract, described below. POST metadata and batch-download requests are reads. See [the protocol contract](protocol.md) for retry, revision, storage, and notification guarantees. Responses carry `X-Crate-Request-Id` for diagnostics. Authenticated responses also carry `X-Crate-Encryption-State: on|off`; clients skip the `/encryption` probe before plaintext requests while it reports `off`, and the server still rejects plaintext into an encrypted vault with 428.
 
 ## Authentication
 
@@ -442,7 +442,7 @@ The server advertises `shared-features-v1`. `GET /features` returns
 Reading-library and reminders credentials can read; only vault credentials can
 POST `{ feature: "reading" | "reminders", enabled: boolean, revision }` or
 `{ readingImages: "save" | "remote", revision }`. A missing `readingImages` means `save`, which is
-never stored, so older servers and clients agree on the default. Capture-only
+never stored. Capture-only
 credentials cannot access this policy. Stale writes return 409. Writes are
 serialized through the projection coordinator, and a successful write wakes
 background work; reads return the last committed policy without entering the

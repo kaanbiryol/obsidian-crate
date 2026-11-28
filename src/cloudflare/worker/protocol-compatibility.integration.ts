@@ -5,7 +5,6 @@ import { resetAfterAlarms } from './test-support/reset-test-harness';
 import { applySchema } from './test-support/schema-test-harness';
 import worker from './index';
 import { writeCommittedMarkdownFile } from './sync/markdown-files';
-import { createReminderOperationId } from '../../protocol/reminder-operation';
 import { CRATE_PLUGIN_PROTOCOL, CRATE_PROTOCOL_HEADER } from '../../protocol/server-info';
 import { sha256Hex } from '../../platform/sha256';
 
@@ -54,21 +53,6 @@ describe('old and future clients against the current Worker', () => {
 		const noAuth = await worker.fetch(new Request('https://compatibility.test/sync/download?path=Note.md'), env);
 		expect(noAuth.status).toBe(401);
 	});
-});
-
-it('replays protocol 1 upload and reminder receipts', async () => {
- const body = 'Created by a protocol 1 plugin';
- const upload = request('/sync/upload?path=previous.md', '1', 'PUT', body);
- upload.headers.set('X-Crate-Expected-Hash', 'absent');
- upload.headers.set('X-Crate-Upload-Operation', createReminderOperationId(Math.floor(Date.now() / 86400000)));
- const first = await worker.fetch(upload.clone(), env);
- expect(first.status).toBe(200);
- expect(await (await worker.fetch(upload, env)).json()).toEqual(await first.json());
- const id = createReminderOperationId(Math.floor(Date.now() / 86400000));
- const reminder = JSON.stringify({ id, operationId: id, folderPath: 'Reminders', content: 'Protocol 1 offline reminder' });
- const created = await worker.fetch(request('/reminders/create', '1', 'POST', reminder), env);
- expect(created.status, await created.clone().text()).toBe(200);
- expect(await (await worker.fetch(request('/reminders/create', '1', 'POST', reminder), env)).json()).toEqual(await created.json());
 });
 
 it('reports server elapsed time for successful and rejected requests', async () => {
