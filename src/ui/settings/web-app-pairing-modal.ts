@@ -16,6 +16,7 @@ export class WebAppPairingModal extends SharedModal {
 	constructor(private readonly plugin: CratePlugin, private readonly kind: 'app' | 'device' = 'app') { super(plugin.app); }
 	onOpen(): void {
 		const device = this.kind === 'device';
+		const other = device ? 'the new device' : 'your phone';
 		this.openLayout(device ? 'Approve new device' : 'Connect web app');
 		this.modalEl.addClass('crate-encryption-modal', 'crate-web-pairing-modal');
 		const status = this.bodyEl.createDiv({ attr: { role: 'status', 'aria-live': 'polite' } });
@@ -60,7 +61,7 @@ export class WebAppPairingModal extends SharedModal {
 					if (this.approving || this.approved) return;
 					if (verification && this.attempt) {
 						heading.setText('Compare codes');
-						instructions.setText('Only approve if this code matches the one on your phone.');
+						instructions.setText(`Only approve if this code matches the one on ${other}.`);
 						code.setText(verification);
 						const firstCode = codePanel.hidden;
 						codePanel.hidden = false;
@@ -76,10 +77,10 @@ export class WebAppPairingModal extends SharedModal {
 									connection.current();
 									await attempt.approve(payload);
 									this.approved = true;
-									heading.setText('Finish on your phone');
+									heading.setText(`Finish on ${other}`);
 									instructions.setText('If the code matches, select ');
 									instructions.createEl('strong', { text: 'Confirm and unlock' });
-									instructions.appendText(' on your phone.');
+									instructions.appendText(` on ${other}.`);
 									actions.empty();
 									createModalActions(actions).addButton(done => done.setButtonText('Done').onClick(() => this.close()));
 								} catch (error) { showError(error); button.setDisabled(false); }
