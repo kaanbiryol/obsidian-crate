@@ -14,7 +14,7 @@ import type CratePlugin from '../CratePlugin';
 import { getPluginLifecycleSignal } from '../lifecycle-state';
 import { configureCloudflareAuthorizedDevice } from './connection';
 import { beginConnectionOperation, runningConnectionOperation } from '../connection-operation';
-import { offerFeatureChoice } from '../feature-settings';
+import { offerFeatureChoice } from '../feature-choice';
 import { ensureServerSetup } from '../server-setup';
 import { startVaultReplacement } from '../sync-integration';
 import { readServerEncryption } from '../../sync/encryption/server-encryption';

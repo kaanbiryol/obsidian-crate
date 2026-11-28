@@ -1,7 +1,7 @@
 import { createModalActions, createModalFooter, SharedModal } from '../plugin/shared-modal';
 import { Notice, type Setting } from 'obsidian';
 import type CratePlugin from '../../plugin/CratePlugin';
-import { offerFeatureChoice } from '../../plugin/feature-settings';
+import { offerFeatureChoice } from '../../plugin/feature-choice';
 import { startVaultReplacement } from '../../plugin/sync-integration';
 import { openDeviceKeyRequest } from '../../plugin/web-app-pairing';
 import { PairingEndedError } from '../../encryption/pairing/protocol';

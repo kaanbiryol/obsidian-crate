@@ -1,8 +1,6 @@
-import type CratePlugin from './CratePlugin';
-
 // Keyed by instance so a reloaded plugin never sees its predecessor's state.
 const lifetimes = new WeakMap<object, AbortController>();
-const syncReadiness = new WeakMap<CratePlugin, Promise<void>>();
+const syncReadiness = new WeakMap<object, Promise<void>>();
 
 /** Work that starts before onload begins a lifecycle gets a provisional signal,
  * which the next beginPluginLifecycle aborts because that lifecycle did not start it. */
@@ -15,26 +13,26 @@ export function getPluginLifecycleSignal(plugin: object): AbortSignal {
 	return controller.signal;
 }
 
-export function beginPluginLifecycle(plugin: CratePlugin): AbortSignal {
+export function beginPluginLifecycle(plugin: object): AbortSignal {
 	lifetimes.get(plugin)?.abort();
 	const controller = new AbortController();
 	lifetimes.set(plugin, controller);
 	return controller.signal;
 }
 
-export function endPluginLifecycle(plugin: CratePlugin): void {
+export function endPluginLifecycle(plugin: object): void {
 	// Later lookups must see an ended lifecycle even if none was begun.
 	const controller = lifetimes.get(plugin) ?? new AbortController();
 	controller.abort();
 	lifetimes.set(plugin, controller);
 }
 
-export function setSyncReady(plugin: CratePlugin, ready: Promise<void>): void {
+export function setSyncReady(plugin: object, ready: Promise<void>): void {
 	syncReadiness.set(plugin, ready);
 }
 
 /** Settles once startup sync initialization has finished or was skipped. */
-export function waitForSyncReady(plugin: CratePlugin): Promise<void> {
+export function waitForSyncReady(plugin: object): Promise<void> {
 	return syncReadiness.get(plugin) ?? Promise.resolve();
 }
 

@@ -18,7 +18,7 @@ interface PolicySyncState {
 const states = new WeakMap<CratePlugin, PolicySyncState>();
 
 /** The notification policy this device's settings describe. */
-export function policySettings(plugin: CratePlugin) {
+export function policySettings(plugin: Pick<CratePlugin, 'settings' | 'remindersSettings'>) {
 	return { enabled: plugin.settings.pushEnabled,
 		folderPath: plugin.remindersSettings.remindersFolderPath,
 		timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,

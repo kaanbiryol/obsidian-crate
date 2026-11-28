@@ -3,7 +3,7 @@ import type { PersistedCrateSettings } from './settings-types';
 import { SyncApiClient } from '../sync/worker-api/client';
 
 /** Saves settings the sync runtime reads, then applies them to the running engine. */
-export async function writeSyncSettings(plugin: CratePlugin, update: Partial<PersistedCrateSettings>): Promise<void> {
+export async function writeSyncSettings(plugin: Pick<CratePlugin, 'writeSettings' | 'syncRuntime'>, update: Partial<PersistedCrateSettings>): Promise<void> {
 	await plugin.writeSettings(update);
 	plugin.syncRuntime.updateSyncSettings();
 }

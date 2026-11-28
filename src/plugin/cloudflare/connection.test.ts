@@ -51,7 +51,7 @@ afterEach(() => vi.restoreAllMocks());
 it('does not apply remote settings or connect after unloading during the shared settings request', async () => {
 	const owner = plugin();
 	server.sharedSettings.mockImplementation(async () => {
-		endPluginLifecycle(owner as never);
+		endPluginLifecycle(owner);
 		return { settings: remote, settingsVersion: 'version' };
 	});
 	await expect(configureCloudflareAuthorizedDevice(owner as never, 'https://crate.example.workers.dev', 'token'))

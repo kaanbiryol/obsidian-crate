@@ -1,6 +1,6 @@
 import { Notice, Setting, type TextComponent } from 'obsidian';
 import { connectSelfHostedServer, updateSelfHostedServerAddress } from '../../../plugin/self-hosted-connection';
-import { offerFeatureChoice } from '../../../plugin/feature-settings';
+import { offerFeatureChoice } from '../../../plugin/feature-choice';
 import { startVaultReplacement } from '../../../plugin/sync-integration';
 import type { SettingsSectionContext } from '../section-helpers';
 import { createSettingsDisclosure } from '../../plugin/settings-disclosure';

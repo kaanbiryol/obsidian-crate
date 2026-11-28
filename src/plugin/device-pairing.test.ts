@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('obsidian', () => ({ Notice: class { constructor(message: string) { mocks.notices.push(message); } } }));
 vi.mock('./cloudflare/connection', () => ({ configureCloudflareAuthorizedDevice: mocks.configure }));
-vi.mock('./feature-settings', () => ({ offerFeatureChoice: mocks.featureChoice }));
+vi.mock('./feature-choice', () => ({ offerFeatureChoice: mocks.featureChoice }));
 vi.mock('./sync-integration', () => ({ startVaultReplacement: mocks.replacement }));
 vi.mock('./device-identity', () => ({ getCurrentDeviceName: () => 'iPhone', getCurrentPlatformCode: () => 'ios' }));
 vi.mock('./device-token', () => ({ generateSecureToken: () => 'phone-token', hashToken: async () => 'phone-token-hash' }));

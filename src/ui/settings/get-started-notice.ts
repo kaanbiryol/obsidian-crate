@@ -2,7 +2,9 @@ import { Notice } from 'obsidian';
 import type CratePlugin from '../../plugin/CratePlugin';
 
 /** One notice on a fresh install that points to the checklist. */
-export function showGetStartedNotice(plugin: CratePlugin): void {
+export function showGetStartedNotice(plugin: Pick<CratePlugin, 'firstRun' | 'saveSettings' | 'openSettingsTab'> & {
+	syncRuntime: Pick<CratePlugin['syncRuntime'], 'isConfigured'>;
+}): void {
 	if (!plugin.firstRun || plugin.syncRuntime.isConfigured()) return;
 	// Saving creates the plugin data, so the next start is no longer a first run.
 	void plugin.saveSettings().catch(() => {});

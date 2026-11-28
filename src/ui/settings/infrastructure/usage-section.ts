@@ -2,10 +2,11 @@ import { Setting } from 'obsidian';
 import type { UsageMetric } from '../../../cloudflare/usage/service';
 import type { UsageSnapshot } from '../../../cloudflare/usage/snapshot';
 import { createSettingsDisclosure } from '../../plugin/settings-disclosure';
+import type CratePlugin from '../../../plugin/CratePlugin';
 import type { SettingsSectionContext } from '../section-helpers';
 import { formatTimeAgo } from '../../shared/format';
 
-export function renderUsageSection({ containerEl, plugin }: Omit<SettingsSectionContext, 'rerender'>): () => void {
+export function renderUsageSection({ containerEl, plugin }: Omit<SettingsSectionContext<Pick<CratePlugin, 'cloudflareSavedLogin' | 'settings' | 'writeSettings'>>, 'rerender'>): () => void {
 	const accountId = plugin.settings.cloudflareDeployment?.accountId;
 	if (!accountId) return () => {};
 	const container = containerEl;

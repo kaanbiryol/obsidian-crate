@@ -11,7 +11,10 @@ import { verifyVaultCredential, writeSyncSettings } from './sync-connection';
 import { confirmVaultReplacement } from './vault-replacement';
 import { beginConnectionOperation, runningConnectionOperation } from './connection-operation';
 
-function claimConnection(plugin: CratePlugin): () => void {
+type SelfHostedConnectionHost = Pick<CratePlugin,
+	'app' | 'settings' | 'secretStorage' | 'syncRuntime' | 'cloudflareDeploymentService' | 'clearSettingsUiState' | 'writeSettings'>;
+
+function claimConnection(plugin: object): () => void {
 	const release = beginConnectionOperation(plugin, 'self-hosted');
 	if (!release) throw new ConnectionSetupError('busy');
 	return release;
@@ -20,7 +23,7 @@ function claimConnection(plugin: CratePlugin): () => void {
 /** A Quick Tunnel can change address while its persisted server stays the same.
  * Authenticate the encrypted vault before retaining its pending disk work.
  * Unencrypted connections keep normal server-change reconciliation. */
-export async function updateSelfHostedServerAddress(plugin: CratePlugin, address: string): Promise<void> {
+export async function updateSelfHostedServerAddress(plugin: SelfHostedConnectionHost, address: string): Promise<void> {
 	if (plugin.settings.cloudflareDeployment || !plugin.syncRuntime.isConfigured()) throw new ConnectionSetupError('not-self-hosted');
 	if (runningConnectionOperation(plugin) || plugin.cloudflareDeploymentService.isBusy || plugin.cloudflareDeploymentService.pendingIntent) {
 		throw new ConnectionSetupError('busy');
@@ -50,7 +53,7 @@ export async function updateSelfHostedServerAddress(plugin: CratePlugin, address
 
 /** Validate the server and vault credential before changing local settings. */
 /** Resolves whether the server is encrypted, since syncing it first needs this device's keys. */
-export async function connectSelfHostedServer(plugin: CratePlugin, address: string, token: string, reconnect = false): Promise<{ encrypted: boolean }> {
+export async function connectSelfHostedServer(plugin: SelfHostedConnectionHost, address: string, token: string, reconnect = false): Promise<{ encrypted: boolean }> {
 	const expected = { workerUrl: plugin.settings.workerUrl, authToken: plugin.secretStorage.get(SECRET_KEYS.AUTH_TOKEN) || '' };
 	const assertAvailable = () => {
 		if (reconnect && (plugin.settings.workerUrl !== expected.workerUrl || (plugin.secretStorage.get(SECRET_KEYS.AUTH_TOKEN) || '') !== expected.authToken)) throw new ConnectionSetupError('changed');

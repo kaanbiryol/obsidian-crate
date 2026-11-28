@@ -66,7 +66,7 @@ function serverPolicy(initial: { reading: boolean; reminders: boolean }, revisio
 }
 
 async function openStep(plugin: ReturnType<typeof fixture>) {
-	const { offerFeatureChoice } = await import('./feature-settings');
+	const { offerFeatureChoice } = await import('./feature-choice');
 	const done = offerFeatureChoice(plugin as unknown as CratePlugin);
 	await vi.waitFor(() => expect(MockModal.instances).toHaveLength(1));
 	const modal = MockModal.instances[0]!;
@@ -107,7 +107,7 @@ it('starts folders with notes off and counts what will change, using the server 
 it('takes the choice another device saved for this vault without asking', async () => {
 	serverPolicy({ reading: false, reminders: true }, 'one');
 	const plugin = fixture([folder('Reminders', ['Inbox.md'])]);
-	const { offerFeatureChoice } = await import('./feature-settings');
+	const { offerFeatureChoice } = await import('./feature-choice');
 	await offerFeatureChoice(plugin as unknown as CratePlugin);
 	expect(MockModal.instances).toHaveLength(0);
 	expect(plugin.remindersSettings).toMatchObject({ enabled: true, confirmed: true });
@@ -121,7 +121,7 @@ it('takes the choice another device saved for this vault without asking', async 
 it('takes a saved choice with everything off without asking or changing this vault', async () => {
 	serverPolicy({ reading: false, reminders: false }, 'one');
 	const plugin = fixture();
-	const { offerFeatureChoice } = await import('./feature-settings');
+	const { offerFeatureChoice } = await import('./feature-choice');
 	await offerFeatureChoice(plugin as unknown as CratePlugin);
 	expect(MockModal.instances).toHaveLength(0);
 	expect(plugin.writeSettings).not.toHaveBeenCalled();
@@ -187,7 +187,7 @@ it('closing without finish changes nothing', async () => {
 
 it('is skipped when this vault already confirmed both features, and offers only the unconfirmed one otherwise', async () => {
 	serverPolicy({ reading: true, reminders: true });
-	const { offerFeatureChoice } = await import('./feature-settings');
+	const { offerFeatureChoice } = await import('./feature-choice');
 	const plugin = fixture();
 	plugin.settings.reading.confirmed = true;
 	plugin.remindersSettings.confirmed = true;

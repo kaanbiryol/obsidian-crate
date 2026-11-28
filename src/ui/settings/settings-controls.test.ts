@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import { DEFAULT_SETTINGS } from '../../plugin/settings-types';
+import { DEFAULT_REMINDERS_SETTINGS } from '../../reminders/settings';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-dom/client', () => ({ createRoot: (element: HTMLElement) => ({
@@ -26,10 +27,10 @@ describe('settings controls', () => {
 	it('provides one debug toggle for both logging systems', async () => {
 		const { renderTroubleshootingSettings } = await import('./troubleshooting-section');
 		const plugin = {
-			settings: { deviceId: 'device-test', debugLogging: false },
+			settings: { ...DEFAULT_SETTINGS, deviceId: 'device-test', debugLogging: false },
 			setDebugLogging: vi.fn(async (enabled: boolean) => { plugin.settings.debugLogging = enabled; }),
 		};
-		renderTroubleshootingSettings(new FakeElement('div') as never, plugin as never);
+		renderTroubleshootingSettings(new FakeElement('div') as never, plugin);
 		const loggingSettings = MockSetting.instances.filter(setting => setting.toggles.length);
 		expect(loggingSettings).toHaveLength(1);
 		expect(loggingSettings[0]!.nameEl.textContent).toBe('Debug logging');
@@ -149,8 +150,8 @@ describe('settings controls', () => {
 
 	it('shares the appearance preference even when reminders are disabled', async () => {
 		const { renderAppearanceSettings } = await import('./appearance-section');
-		const plugin = { remindersSettings: { enabled: false, listStyle: 'cards' }, writeRemindersSettings: vi.fn(async () => {}) };
-		renderAppearanceSettings({ containerEl: new FakeElement('div') as never, plugin: plugin as never, rerender: vi.fn() });
+		const plugin = { remindersSettings: { ...DEFAULT_REMINDERS_SETTINGS, enabled: false, listStyle: 'cards' as const }, writeRemindersSettings: vi.fn(async () => {}) };
+		renderAppearanceSettings({ containerEl: new FakeElement('div') as never, plugin, rerender: vi.fn() });
 		const style = MockSetting.instances.find(setting => setting.nameEl.textContent === 'List style')!.dropdowns[0]!;
 		expect(style.value).toBe('cards');
 		await style.change('flat');

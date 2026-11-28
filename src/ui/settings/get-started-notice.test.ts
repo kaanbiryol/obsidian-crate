@@ -15,7 +15,7 @@ async function show(firstRun: boolean, configured: boolean) {
 	});
 	const { showGetStartedNotice } = await import('./get-started-notice');
 	const saveSettings = vi.fn(async () => {});
-	showGetStartedNotice({ firstRun, saveSettings, syncRuntime: { isConfigured: () => configured } } as never);
+	showGetStartedNotice({ firstRun, saveSettings, openSettingsTab: () => true, syncRuntime: { isConfigured: () => configured } });
 	vi.unstubAllGlobals();
 	return saveSettings;
 }

@@ -80,7 +80,7 @@ it('registers a file-only context action that opens the clicked file', async () 
 it('waits for startup sync initialization before running sync now', async () => {
  const { plugin, commands } = setup();
  let ready!: () => void;
- setSyncReady(plugin as unknown as CratePlugin, new Promise<void>(resolve => { ready = resolve; }));
+ setSyncReady(plugin, new Promise<void>(resolve => { ready = resolve; }));
  const sync = vi.fn(async () => ({ outcome: 'cancelled' }));
  Object.assign(plugin.syncRuntime, { sync });
  commands.find(command => command.id === 'sync-now')!.checkCallback!(false);

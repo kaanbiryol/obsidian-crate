@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { beginConnectionOperation, runningConnectionOperation } from './connection-operation';
 
 it('lets one connection flow run at a time for each plugin', () => {
-	const plugin = {} as never, other = {} as never;
+	const plugin = {}, other = {};
 	const release = beginConnectionOperation(plugin, 'self-hosted')!;
 	expect(runningConnectionOperation(plugin)).toBe('self-hosted');
 	expect(beginConnectionOperation(plugin, 'pairing')).toBeNull();

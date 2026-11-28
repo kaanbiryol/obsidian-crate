@@ -9,13 +9,13 @@ afterEach(() => {
 	resetObsidianUiMocks();
 	vi.clearAllMocks();
 	vi.resetModules();
-	for (const path of ['obsidian', '../../../plugin/self-hosted-connection', '../../../plugin/feature-settings', '../../../plugin/sync-integration']) vi.doUnmock(path);
+	for (const path of ['obsidian', '../../../plugin/self-hosted-connection', '../../../plugin/feature-choice', '../../../plugin/sync-integration']) vi.doUnmock(path);
 });
 
 async function connect(reconnect: boolean) {
 	vi.doMock('obsidian', () => createObsidianUiModule());
 	vi.doMock('../../../plugin/self-hosted-connection', () => ({ connectSelfHostedServer, updateSelfHostedServerAddress: vi.fn() }));
-	vi.doMock('../../../plugin/feature-settings', () => ({ offerFeatureChoice }));
+	vi.doMock('../../../plugin/feature-choice', () => ({ offerFeatureChoice }));
 	vi.doMock('../../../plugin/sync-integration', () => ({ startVaultReplacement }));
 	const { renderSelfHostedSetting } = await import('./self-hosted-setting');
 	const plugin = { settings: { workerUrl: reconnect ? 'https://crate.example' : '', cloudflareDeployment: null }, syncRuntime: { isConfigured: () => reconnect } };

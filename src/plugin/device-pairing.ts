@@ -2,7 +2,7 @@ import { Notice } from 'obsidian';
 import type CratePlugin from './CratePlugin';
 import { getPluginLifecycleSignal } from './lifecycle-state';
 import { configureCloudflareAuthorizedDevice } from './cloudflare/connection';
-import { offerFeatureChoice } from './feature-settings';
+import { offerFeatureChoice } from './feature-choice';
 import { startVaultReplacement } from './sync-integration';
 import { getCurrentDeviceName, getCurrentPlatformCode } from './device-identity';
 import { generateSecureToken, hashToken } from './device-token';

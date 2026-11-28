@@ -32,7 +32,7 @@ async function loadPluginIntegration() {
 	vi.doMock('obsidian', () => ({ Notice: vi.fn(), Platform: platform }));
 	vi.doMock('./connection', () => ({ configureCloudflareAuthorizedDevice }));
 	vi.doMock('../vault-replacement', () => ({ confirmVaultReplacement: async () => false }));
-	vi.doMock('../feature-settings', () => ({ offerFeatureChoice }));
+	vi.doMock('../feature-choice', () => ({ offerFeatureChoice }));
 	vi.doMock('../server-setup', () => ({ ensureServerSetup }));
 	vi.doMock('../sync-integration', () => ({ startVaultReplacement }));
 	vi.doMock('../../sync/encryption/server-encryption', () => ({ readServerEncryption }));
@@ -102,7 +102,7 @@ afterEach(() => {
 	vi.doUnmock('../device-identity');
 	vi.doUnmock('../../ui/cloudflare/deployment-modal');
 	vi.doUnmock('../../ui/cloudflare/authorization-modal');
-	vi.doUnmock('../feature-settings');
+	vi.doUnmock('../feature-choice');
 	vi.doUnmock('../server-setup');
 	vi.doUnmock('../../sync/encryption/server-encryption');
 });
@@ -246,7 +246,7 @@ describe('handleCloudflareOAuthProtocol', () => {
 		});
 		const running = handleCloudflareOAuthProtocol(plugin as never, { code: 'code', state: 'state' });
 		await vi.waitFor(() => expect(release).toBeTypeOf('function'));
-		endPluginLifecycle(plugin as never);
+		endPluginLifecycle(plugin);
 		release();
 		await running;
 		expect(configureCloudflareAuthorizedDevice).not.toHaveBeenCalled();
@@ -260,7 +260,7 @@ describe('handleCloudflareOAuthProtocol', () => {
 		const { endPluginLifecycle } = await import('../lifecycle-state');
 		const plugin = createPlugin();
 		hashToken.mockImplementationOnce(async () => {
-			endPluginLifecycle(plugin as never);
+			endPluginLifecycle(plugin);
 			return 'hash';
 		});
 		await handleCloudflareOAuthProtocol(plugin as never, { code: 'code', state: 'state' });
@@ -273,7 +273,7 @@ describe('handleCloudflareOAuthProtocol', () => {
 		const { endPluginLifecycle } = await import('../lifecycle-state');
 		const plugin = createPlugin();
 		configureCloudflareAuthorizedDevice.mockImplementationOnce(async () => {
-			endPluginLifecycle(plugin as never);
+			endPluginLifecycle(plugin);
 			return { success: true };
 		});
 		await handleCloudflareOAuthProtocol(plugin as never, { code: 'code', state: 'state' });

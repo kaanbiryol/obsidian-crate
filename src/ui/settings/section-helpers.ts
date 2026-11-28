@@ -1,10 +1,12 @@
 import { Setting } from 'obsidian';
 import type CratePlugin from '../../plugin/CratePlugin';
 
-/** Where a settings section renders and how it asks the settings tab to render again. */
-export interface SettingsSectionContext {
+/** Where a settings section renders and how it asks the settings tab to render again.
+ * A section that uses only some plugin members can name them, as in
+ * `SettingsSectionContext<Pick<CratePlugin, 'settings'>>`; the tab still passes the plugin. */
+export interface SettingsSectionContext<P = CratePlugin> {
 	containerEl: HTMLElement;
-	plugin: CratePlugin;
+	plugin: P;
 	rerender: () => void;
 }
 

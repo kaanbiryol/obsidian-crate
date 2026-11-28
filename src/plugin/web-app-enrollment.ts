@@ -8,7 +8,7 @@ const SETUP_CHANGED = 'The connection changed. Create a new setup link.';
 /** A short-lived setup link that connects the web app to this vault's reminders folder.
  * Every request uses the connection captured here, and no link is returned once that
  * connection or a feature folder changes. */
-export async function buildEnrollmentUrl(plugin: CratePlugin): Promise<string> {
+export async function buildEnrollmentUrl(plugin: Pick<CratePlugin, 'settings' | 'remindersSettings' | 'secretStorage' | 'syncRuntime'>): Promise<string> {
 	const connection = captureSyncApiConnection(plugin);
 	const { api } = connection;
 	if (!api) throw new Error('Sync API is unavailable');

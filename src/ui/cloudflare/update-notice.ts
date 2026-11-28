@@ -5,7 +5,7 @@ import { EMBEDDED_CLOUDFLARE_ARTIFACT } from '../../cloudflare/deployment/embedd
 import { isManagedDeploymentUrl } from '../../cloudflare/deployment/worker-origin';
 import release from '../../cloudflare/server-release.json';
 
-export function showCloudflareServerUpdateNotice(plugin: CratePlugin): void {
+export function showCloudflareServerUpdateNotice(plugin: Pick<CratePlugin, 'settings' | 'syncRuntime' | 'openSettingsTab'>): void {
 	const deployment = plugin.settings.cloudflareDeployment;
 	if (
 		!plugin.syncRuntime.isConfigured()

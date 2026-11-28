@@ -383,7 +383,7 @@ it.each(['settings closed', 'plugin unloaded'] as const)('ignores late status re
 	read.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
 	const { plugin, cleanup, row, button } = await renderRow();
 	if (reason === 'settings closed') cleanup();
-	else (await import('../../../plugin/lifecycle-state')).endPluginLifecycle(plugin as never);
+	else (await import('../../../plugin/lifecycle-state')).endPluginLifecycle(plugin);
 	finish(null);
 	await Promise.resolve(); await Promise.resolve();
 	expect(row.descEl.querySelector('strong')?.textContent).toBe('Checking…');

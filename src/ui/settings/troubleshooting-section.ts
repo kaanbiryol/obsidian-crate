@@ -2,7 +2,7 @@ import { Notice, Setting } from 'obsidian';
 import type CratePlugin from '../../plugin/CratePlugin';
 import { errorMessage } from '../../platform/logger';
 
-export function renderTroubleshootingSettings(containerEl: HTMLElement, plugin: CratePlugin): void {
+export function renderTroubleshootingSettings(containerEl: HTMLElement, plugin: Pick<CratePlugin, 'settings' | 'setDebugLogging'>): void {
 	new Setting(containerEl)
 		.setName('Debug logging')
 		.setDesc('Write detailed sync and reminder logs to the developer console for troubleshooting.')

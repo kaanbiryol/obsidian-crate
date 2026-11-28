@@ -1,9 +1,10 @@
 import { Notice, Setting } from 'obsidian';
 import { errorMessage } from '../../platform/logger';
 import { normalizeListStyle } from '../shared/list-style';
+import type CratePlugin from '../../plugin/CratePlugin';
 import { createSettingsSectionHeading, type SettingsSectionContext } from './section-helpers';
 
-export function renderAppearanceSettings({ containerEl, plugin, rerender }: SettingsSectionContext): void {
+export function renderAppearanceSettings({ containerEl, plugin, rerender }: SettingsSectionContext<Pick<CratePlugin, 'remindersSettings' | 'writeRemindersSettings'>>): void {
 	createSettingsSectionHeading(containerEl, 'Appearance');
 	new Setting(containerEl)
 		.setName('List style')

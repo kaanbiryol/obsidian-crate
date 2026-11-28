@@ -1,5 +1,4 @@
 import { expect, it, vi } from 'vitest';
-import type CratePlugin from './CratePlugin';
 import { buildEnrollmentUrl } from './web-app-enrollment';
 import { endPluginLifecycle } from './lifecycle-state';
 import { createVaultKeyBundle, generateRecoveryCode } from '../encryption/key-bundle';
@@ -23,7 +22,7 @@ async function setup({ encrypted = false, pushEnabled = false, reminders = true 
 		secretStorage: { get: (key: string) => secrets.get(key) ?? null },
 		syncRuntime: { getApiClient: vi.fn((): typeof api | null => api) },
 	};
-	return { plugin, api, secrets, recovery, build: () => buildEnrollmentUrl(plugin as unknown as CratePlugin) };
+	return { plugin, api, secrets, recovery, build: () => buildEnrollmentUrl(plugin as never) };
 }
 
 it('builds the link from the active API endpoint when persisted settings are stale', async () => {
@@ -85,7 +84,7 @@ it.each(['token', 'server', 'client', 'reminders folder', 'Reading folder', 'plu
 	if (change === 'client') plugin.syncRuntime.getApiClient.mockReturnValue({ ...api });
 	if (change === 'reminders folder') plugin.remindersSettings.remindersFolderPath = 'Other';
 	if (change === 'Reading folder') plugin.settings.reading.folderPath = 'Articles';
-	if (change === 'plugin lifetime') endPluginLifecycle(plugin as unknown as CratePlugin);
+	if (change === 'plugin lifetime') endPluginLifecycle(plugin);
 	finish();
 	await expect(link).rejects.toThrow();
 });
