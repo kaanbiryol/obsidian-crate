@@ -4,7 +4,7 @@ import { isRecord } from '../../platform/validation';
 import { validateUploadIntent, type JournalUpload } from './upload-intent';
 import { UPLOAD_JOURNAL_VERSION } from './upload-journal';
 import type { SyncState } from '../types';
-import { sha256Hex } from '../../platform/sha256';
+import { bytesMatch } from '../../platform/sha256';
 import { RETIRED_UPLOAD_BACKUP } from '../manifest/storage-paths';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -36,7 +36,7 @@ export async function pruneCheckpointBackups(adapter: DataAdapter, directory: st
 			if (file.intent.kind === 'merge' && file.intent.preimage.hash !== file.hash) continue;
 			if (signal.aborted) break;
 			const bytes = await adapter.readBinary(file.path);
-			if (bytes.byteLength !== file.size || await sha256Hex(bytes) !== file.hash) continue;
+			if (!await bytesMatch(bytes, file)) continue;
 			// Do not remove a backup replaced while its contents were being checked.
 			if (await adapter.read(path) !== original || signal.aborted) continue;
 			await adapter.remove(path);

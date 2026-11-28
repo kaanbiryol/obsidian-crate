@@ -5,7 +5,7 @@ import type { SyncApiClient } from '../worker-api/client';
 import { assertLocalSyncPath } from '../local/local-path-safety';
 import { decodePreviewText, isBinaryPreviewPath } from './preview-format';
 import { MAX_PREVIEW_BYTES } from '../../protocol/sync-limits';
-import { sha256Hex } from '../../platform/sha256';
+import { bytesMatch } from '../../platform/sha256';
 
 export interface FileHistoryPreview {
 	saved?: string;
@@ -55,8 +55,7 @@ export async function loadCurrentSyncedPreview(
 	if (isBinaryPreviewPath(path)) return { file, unavailable: 'Text previews are not available for this file type.' };
 	if (file.size > MAX_PREVIEW_BYTES) return { file, unavailable: 'This file is too large to preview (limit: 256 KB).' };
 	const downloaded = await api.downloadFile(path);
-	if (downloaded.hash !== file.hash || downloaded.revision !== file.revision || downloaded.content.byteLength !== file.size
-		|| await sha256Hex(downloaded.content) !== file.hash) {
+	if (downloaded.hash !== file.hash || downloaded.revision !== file.revision || !await bytesMatch(downloaded.content, file)) {
 		throw new Error('The synced file changed while loading. Reload its preview to see the latest version.');
 	}
 	try { return { file, text: decodePreviewText(downloaded.content, { preserveBom: false }) }; }

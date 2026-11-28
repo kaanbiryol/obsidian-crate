@@ -5,7 +5,7 @@ import { isSyncDate, isSyncPath, isSyncSequence } from '../../protocol/sync-vali
 import { MAX_BUFFERED_FILE_BYTES, MAX_CONFIGURABLE_FILE_BYTES } from '../../protocol/sync-limits';
 import { arrayBufferToBase64, base64ToArrayBuffer } from '@/platform/base64';
 import { ENCRYPTED_FILE_CONTENT_TYPE, MAX_BUFFERED_ENCRYPTED_FILE_BYTES, parseEncryptedFile } from '../../encryption/file-format';
-import { sha256Hex } from '../../platform/sha256';
+import { bytesMatch, sha256Hex } from '../../platform/sha256';
 import { isWirePath } from '../../protocol/encrypted-path';
 
 interface UploadPreimage { content: string; hash: string; size: number }
@@ -46,7 +46,7 @@ async function validateBytes(value: unknown, limit = MAX_BUFFERED_FILE_BYTES, ve
 		|| value.content.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(value.content)) throw new Error('Invalid upload journal bytes');
 	if (!verifyContent) return;
 	const content = base64ToArrayBuffer(value.content);
-	if (content.byteLength !== value.size || await sha256Hex(content) !== value.hash) throw new Error('Upload journal content failed integrity validation');
+	if (!await bytesMatch(content, { size: value.size, hash: value.hash })) throw new Error('Upload journal content failed integrity validation');
 }
 
 /** `sealedInMemory` skips rehashing bytes that encryption just produced and

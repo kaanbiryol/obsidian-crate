@@ -13,7 +13,7 @@ import { validateEncryptedSettings, type EncryptedSettings } from '../../encrypt
 import type { RestoreIntent } from '../durability/restore-intent';
 import { requestFileVersions } from '../worker-api/version-contract';
 import { BATCH_DOWNLOAD_MAX_FILES, ENCRYPTION_METADATA_BATCH } from '../../protocol/sync-limits';
-import { sha256Hex } from '../../platform/sha256';
+import { bytesMatch } from '../../platform/sha256';
 import { PathIndex } from './path-index';
 
 /** `descriptor` is the revision's descriptor when the listing carried it inline. */
@@ -219,7 +219,7 @@ export class EncryptedFiles {
 	/** Open a file downloaded from server path `wire`. */
 	async download(wire: string, bytes: ArrayBuffer, options: DownloadOptions = {}): Promise<{ content: ArrayBuffer; metadata: PrivateFileMetadata }> {
 		const { check, expected } = options;
-		if (check && (bytes.byteLength !== check.size || await sha256Hex(bytes) !== check.hash)) throw new Error('Encrypted transfer failed integrity validation');
+		if (check && !await bytesMatch(bytes, check)) throw new Error('Encrypted transfer failed integrity validation');
 		const opened = await openFile(new Uint8Array(bytes), this.binding(wire, options), this.keys.forPath(wire));
 		if (expected !== undefined && opened.metadata.path !== expected && await this.paths.plainFor(wire) !== expected) {
 			throw new Error('Encrypted file metadata does not match the requested file');

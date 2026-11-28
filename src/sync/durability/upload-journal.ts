@@ -3,7 +3,7 @@ import { createAbortError } from '../abort';
 import { createReminderOperationId, reminderOperationDay } from '@/protocol/reminder-operation';
 import { isRecord } from '@/platform/validation';
 import { validateUploadIntent, type IntendedUpload, type JournalUpload, type PrepareUploadWire } from './upload-intent';
-import { sha256Hex } from '@/platform/sha256';
+import { bytesMatch } from '@/platform/sha256';
 
 export const UPLOAD_JOURNAL_VERSION = 1;
 
@@ -81,7 +81,7 @@ export class UploadJournal {
 	async readContent(file: JournalUpload): Promise<ArrayBuffer> {
 		if (!file.contentFile) throw new Error('This upload keeps its bytes in its record');
 		const bytes = await this.adapter.readBinary(`${this.directory}/${file.contentFile}`);
-		if (bytes.byteLength !== file.size || await sha256Hex(bytes) !== file.hash) throw new Error('A pending upload\'s saved bytes are damaged. Preserve the vault and compare local and remote files before resetting sync.');
+		if (!await bytesMatch(bytes, file)) throw new Error('A pending upload\'s saved bytes are damaged. Preserve the vault and compare local and remote files before resetting sync.');
 		return bytes;
 	}
 
