@@ -7,7 +7,6 @@ import { createHash, randomUUID } from 'node:crypto';
 import { readFile, readdir, unlink } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-// Browser and reading test harnesses issue devices through the runtime module.
 /** @type {typeof import('miniflare')} */
 const { Miniflare, convertV4MiniflareOptions } = await import(packaged
 	? '../vendor/miniflare/dist/src/index.js' : 'miniflare');
