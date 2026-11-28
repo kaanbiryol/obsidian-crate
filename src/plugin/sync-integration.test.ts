@@ -6,6 +6,7 @@ import { openSyncActivity, registerSyncCommands, startVaultReplacement } from '.
 import type { ActivityModalActions } from '../ui/activity/activity-modal';
 import { setSyncReady } from './lifecycle-state';
 import { Notice } from '../test/mocks/obsidian';
+import { createSyncFailureResult, SYNC_ERROR_MESSAGES } from '../sync/sync-result';
 
 const activity = vi.hoisted(() => ({ open: vi.fn(), actions: [] as ActivityModalActions[], tabs: [] as unknown[][] }));
 vi.mock('../ui/activity/file-history-modal', () => ({ openFileHistoryModal: vi.fn() }));
@@ -110,6 +111,14 @@ it('syncs from sync activity as Sync now does, reporting failures instead of rej
  await expect(activity.actions[0]!.sync()).resolves.toBeUndefined();
  expect(sync).toHaveBeenCalledOnce();
  expect(Notice.messages).toEqual(['Sync failed: Offline']);
+});
+
+it('says a sync is already running instead of reporting errors when Sync now overlaps one', async () => {
+ const sync = vi.fn(async () => createSyncFailureResult(SYNC_ERROR_MESSAGES.ALREADY_IN_PROGRESS));
+ const plugin = { app: {}, settings: {}, syncRuntime: { sync, isConfigured: () => true } } as unknown as CratePlugin;
+ openSyncActivity(plugin);
+ await activity.actions[0]!.sync();
+ expect(Notice.messages).toEqual(['A sync is already running.']);
 });
 
 it('asks to connect a server when sync activity syncs before setup', async () => {

@@ -9,6 +9,7 @@ import { ActivityModal } from '../ui/activity/activity-modal';
 import type { ActivityTab } from '../ui/activity/ActivityTabs';
 import type { VaultHistoryView } from '../ui/activity/vault-history-modal';
 import { errorMessage } from '../platform/logger';
+import { SYNC_ERROR_MESSAGES } from '../sync/sync-result';
 import { getPluginLifecycleSignal, waitForSyncReady } from './lifecycle-state';
 import { ensureReminderNotificationPolicy, refreshReminderNotificationPolicy } from '../reminders/notification-policy-sync';
 import { prepareRemindersForFirstUpload } from '../reminders/runtime';
@@ -151,6 +152,7 @@ export async function runSyncNow(plugin: CratePlugin, held?: readonly string[]):
 		if (!plugin.syncRuntime.isConfigured()) { new Notice('Connect a server in Crate settings before syncing.'); return; }
 		const result = await plugin.syncRuntime.sync(undefined, { held });
 		if (result.outcome === 'cancelled') return;
+		if (result.errors.length === 1 && result.errors[0] === SYNC_ERROR_MESSAGES.ALREADY_IN_PROGRESS) { new Notice('A sync is already running.'); return; }
 		if (!result.success) {
 			showSyncError(plugin, 'Sync completed with errors.');
 		}

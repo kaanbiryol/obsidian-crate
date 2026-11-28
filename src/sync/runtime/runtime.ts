@@ -616,6 +616,9 @@ export class SyncRuntime {
 		if (!this.syncEngine) return createSyncFailureResult(SYNC_ERROR_MESSAGES.NOT_CONFIGURED);
 
 		const engine = this.syncEngine;
+		// A refusal because a sync is running is not an attempt, so it leaves that
+		// sync's progress and the history alone.
+		if (this.activityProgress || engine.getState().status === 'syncing') return createSyncFailureResult(SYNC_ERROR_MESSAGES.ALREADY_IN_PROGRESS);
 		if (logMessage) {
 			logger.info(logMessage);
 		}

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SyncResult } from '../types';
-import { cancelSyncResult, createEmptySyncResult } from '../sync-result';
+import { cancelSyncResult, createEmptySyncResult, createSyncFailureResult, SYNC_ERROR_MESSAGES } from '../sync-result';
 import { normalizeCrateSettings } from '../../plugin/settings';
 import { SyncRuntime } from './runtime';
 import { formatSyncProgress } from '../../ui/activity/progress-label';
@@ -24,6 +24,33 @@ describe('SyncRuntime operation wrappers', () => {
 		expect(settings.lastSync).toBeNull();
 		expect(persistSettings).not.toHaveBeenCalled();
 		expect(runtime.getActivityProgress()).toBeNull();
+	});
+
+	it('leaves a running sync, its progress and history alone when asked to sync again', async () => {
+		const { runtime, persistSettings, settings } = createRuntimeHarness();
+		const running = createDeferred<SyncResult>();
+		const state = { status: 'idle' as 'idle' | 'syncing', lastSync: null, lastError: null, pendingChanges: 0, conflictCount: 0 };
+		const sync = vi.fn(async () => {
+			if (state.status === 'syncing') return createSyncFailureResult(SYNC_ERROR_MESSAGES.ALREADY_IN_PROGRESS);
+			state.status = 'syncing';
+			return running.promise;
+		});
+		await initializeRuntime(runtime, { getState: () => state, sync });
+		const first = runtime.sync();
+		await vi.waitFor(() => expect(sync).toHaveBeenCalledOnce());
+		const progress = runtime.getActivityProgress();
+
+		const second = await runtime.sync();
+		expect(second.errors).toEqual([SYNC_ERROR_MESSAGES.ALREADY_IN_PROGRESS]);
+		expect(progress).not.toBeNull();
+		expect(runtime.getActivityProgress()).toEqual(progress);
+		expect(settings.syncHistory).toEqual([]);
+		expect(persistSettings).not.toHaveBeenCalled();
+
+		state.status = 'idle';
+		running.resolve(createEmptySyncResult());
+		await first;
+		expect(settings.syncHistory).toHaveLength(1);
 	});
 
 	it('announces each recorded manual and automatic result, but not cancellations', async () => {
