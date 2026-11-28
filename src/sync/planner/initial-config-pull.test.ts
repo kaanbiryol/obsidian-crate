@@ -64,6 +64,16 @@ it('adopts server settings when the new vault holds only the note Obsidian creat
 	expect(plan.uploadDiffs.map(diff => diff.path)).toContain('Welcome.md');
 });
 
+it('keeps a welcome note that differs from the server as a conflict while adopting server settings', async () => {
+	const h = await fixture();
+	h.disk.write('Welcome.md', 'This is your new *vault*.');
+	Object.assign(h.remoteFiles, { 'Welcome.md': await entry('An edited welcome note.') });
+	const plan = await h.plan();
+	expect(plan.downloadDiffs.map(diff => diff.path)).toContain(settingsPath);
+	expect(plan.remainingDiffs).toContainEqual(expect.objectContaining({ path: 'Welcome.md', action: 'conflict' }));
+	expect(h.context.localManifest.getInitialConfigPull()?.files).toEqual({ [settingsPath]: await sha256Hex(bytes(local)) });
+});
+
 it('treats a large or nested welcome note as user data', async () => {
 	for (const [path, text] of [['Welcome.md', 'x'.repeat(4097)], ['Notes/Welcome.md', 'hi']] as const) {
 		const h = await fixture();

@@ -23,6 +23,8 @@ export async function prepareInitialConfigPull(
 			|| discoveredPaths.some(path => !path.startsWith(`${configDir}/`) && !isNewVaultNote(path, localFiles))) return undefined;
 		const files = createPathRecord<string>();
 		for (const [path, local] of Object.entries(localFiles)) {
+			// Only settings are replaced; a differing welcome note stays a normal conflict.
+			if (!path.startsWith(`${configDir}/`)) continue;
 			const remote = getPathEntry(remoteFiles, path);
 			if (remote && local.hash !== remote.hash) files[path] = local.hash;
 		}
