@@ -1,5 +1,6 @@
 import { SharedHistoryLoader } from './shared-history-loader';
 import { describeActivityStatus, isActivityBusy } from './activity-status';
+import { pendingPanelUpdate } from './pending-panel-update';
 import type { SharedCheckpoint } from '../../protocol/history-checkpoints';
 import { mergeSharedHistory } from './shared-history';
 import { openFileHistoryModal } from './file-history-modal';
@@ -9,7 +10,6 @@ import { BaseUiModal } from '../plugin/BaseUiModal';
 import { getPendingFileActions } from './file-actions';
 import type { PendingDiscardReview } from '../../sync/pending/pending-discard';
 import { PendingDiscardModal } from './pending-discard-modal';
-import { formatShortSyncProgress, formatSyncProgress, syncProgressFraction } from './progress-label';
 import type { ConflictReview } from '../../sync/conflict/review';
 import { ConflictReviewModal } from './conflict-review-modal';
 import { Platform, type App } from 'obsidian';
@@ -115,34 +115,28 @@ export class ActivityModal extends BaseUiModal {
 	private renderPending(): void {
 		const state = this.deps.getState();
 		const progress = this.deps.getActivityProgress();
-		const syncing = state.status === 'syncing' || !!progress;
-		// A running sync shows pending files locked with progress in their footer; a spinner only without them.
-		const lockedBrowser = syncing && this.deps.getPendingChangeCount() > 0;
 		const loadingLabel = this.pendingPanel.querySelector('.crate-activity-loading-label');
-		if (loadingLabel && isActivityBusy(state, progress) && !lockedBrowser) {
-			// Keep the spinner mounted through frequent progress updates.
-			const text = state.status === 'syncing' || progress ? formatSyncProgress(progress, state.work) : 'Checking local files…';
-			if (loadingLabel.textContent !== text) loadingLabel.textContent = text;
-			loadingLabel.setAttribute('title', text);
+		const update = pendingPanelUpdate({
+			state, progress, pendingCount: this.deps.getPendingChangeCount(), pendingKeys: () => this.deps.getPendingKeys(),
+			automaticSync: this.settings.automaticSync, hasLoadingLabel: !!loadingLabel,
+			hasBrowser: !!this.pendingPanel.querySelector('.crate-pending-browser'), hasChecks: !!this.pendingChecks,
+			renderedPaths: this.renderedBrowserPaths, renderedAutomaticSync: this.renderedAutomaticSync,
+		});
+		if (update.kind === 'spinner') {
+			if (loadingLabel!.textContent !== update.text) loadingLabel!.textContent = update.text;
+			loadingLabel!.setAttribute('title', update.text);
 			this.pendingChecks?.updateAction();
 			return;
 		}
-		// A browser already in view stays mounted, locked, through the sync.
-		if (syncing && this.pendingChecks && this.pendingPanel.querySelector('.crate-pending-browser')) {
-			const work = progress?.work ?? state.work;
-			this.pendingChecks.setSyncProgress({ label: formatShortSyncProgress(progress, work), fraction: syncProgressFraction(work) });
+		if (update.kind === 'locked') {
+			this.pendingChecks!.setSyncProgress({ label: update.label, fraction: update.fraction });
 			return;
 		}
-		const paths = this.deps.getPendingKeys();
-		// Rebuilding the file browser discards its comparisons; keep it while the pending set is unchanged.
-		const showsBrowser = paths.length > 0 && (lockedBrowser || !isActivityBusy(state, progress));
-		const rendered = this.renderedBrowserPaths;
-		// Automatic sync decides whether rows carry checkboxes, so changing it rebuilds the list.
-		if (showsBrowser && rendered?.length === paths.length && rendered.every((key, index) => key === paths[index])
-			&& this.renderedAutomaticSync === this.settings.automaticSync && this.pendingPanel.querySelector('.crate-pending-browser')) {
+		if (update.kind === 'unchanged') {
 			this.pendingChecks?.setSyncProgress();
 			return;
 		}
+		const { paths, showsBrowser } = update;
 		this.renderedBrowserPaths = showsBrowser ? paths : undefined;
 		this.renderedAutomaticSync = this.settings.automaticSync;
 		this.pendingChecks?.dispose();

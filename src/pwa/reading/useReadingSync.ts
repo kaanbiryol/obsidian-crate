@@ -1,8 +1,7 @@
 import { drainReading, readingRetryAt, type ReadingRetryMode } from './outbox';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AUTH_TOKEN_KEY, PWA_AUTH_CHANGED_EVENT, PWA_LOGOUT_KEY } from '../config';
-import { loadReading } from './api';
-import { connectReadingFromReminders } from './session/reminders-session';
+import { readingClient, type ReadingClient } from './reading-client';
 import { pendingReading, readingLock, type ReadingCache } from './storage/storage';
 import { assertReadingSession, READING_CHANGED_EVENT, readingSession, READING_SESSION_KEY, sameReadingSession, type ReadingSession } from './session/session';
 import type { useReadingSession } from './useReadingSession';
@@ -23,9 +22,11 @@ function nextFetchCheck(since: number, now: number): number {
 	return Infinity;
 }
 
-/** Owns refresh serialization, bounded retries and foreground/cross-tab refresh. */
+/** Owns refresh serialization, bounded retries and foreground/cross-tab refresh. `client` makes
+ * the network calls, for tests to replace. */
 export function useReadingSync({ session, ready, readOnly, cache, pending, publishSyncResult, reportLibraryFailure, isCurrentSession, run, resetSession, retryVerification }: Pick<ReturnType<typeof useReadingSession>,
-	'session' | 'ready' | 'readOnly' | 'cache' | 'pending' | 'publishSyncResult' | 'reportLibraryFailure' | 'isCurrentSession' | 'run' | 'resetSession' | 'retryVerification'>, enabled = true) {
+	'session' | 'ready' | 'readOnly' | 'cache' | 'pending' | 'publishSyncResult' | 'reportLibraryFailure' | 'isCurrentSession' | 'run' | 'resetSession' | 'retryVerification'>, enabled = true,
+	client: ReadingClient = readingClient) {
 	const enabledRef = useRef(enabled);
 	enabledRef.current = enabled;
 	const [syncing, setSyncing] = useState(false), [syncedSession, setSyncedSession] = useState<ReadingSession | null>(null);
@@ -49,7 +50,7 @@ export function useReadingSync({ session, ready, readOnly, cache, pending, publi
 			// events can arrive together while the previous check is still pending.
 			let verified: { day: number; generation: string } | undefined;
 			if (navigator.onLine) {
-				const connected = await connectReadingFromReminders();
+				const connected = await client.connect();
 				if (!isCurrentSession(current)) return;
 				if (!sameReadingSession(connected?.session, current)) {
 					resetSession(); return;
@@ -61,10 +62,10 @@ export function useReadingSync({ session, ready, readOnly, cache, pending, publi
 			let data: ReadingCache | undefined;
 			let completed = false;
 			try {
-				const confirmed = await drainReading(current, mode, () => enabledRef.current, verified);
+				const confirmed = await drainReading(current, mode, () => enabledRef.current, verified, client);
 				if (confirmed) data = confirmed;
 				else if (navigator.onLine && enabledRef.current) {
-					data = await loadReading(current);
+					data = await client.loadLibrary(current);
 				// Offline, nothing of the library is stored: the app lists saved articles instead.
 				} else data = { items: [], issues: [], savedAt: Date.now(), offline: true };
 				completed = true;
@@ -89,7 +90,7 @@ export function useReadingSync({ session, ready, readOnly, cache, pending, publi
 			refreshQueued.current = null;
 			if (queued && isCurrentSession(queued.session)) void run(() => refresh(queued.session, queued.mode));
 		}
-	}, [session, readOnly, run, isCurrentSession, publishSyncResult, reportLibraryFailure, resetSession, retryVerification]);
+	}, [session, readOnly, run, isCurrentSession, publishSyncResult, reportLibraryFailure, resetSession, retryVerification, client]);
 	const retryAt = Math.min(...pending.map(op => readingRetryAt(op) ?? Infinity));
 	useEffect(() => {
 		if (!enabled || !session || !ready || readOnly || isOffline || !Number.isFinite(retryAt)) return;

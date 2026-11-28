@@ -12,6 +12,11 @@ const pluginAdapterImports = {
 	regex: '^(?:@/ui/plugin|(?:\\.\\./)+(?:ui/)?plugin|(?:@/|(?:\\.\\./)+)reminders/ui/plugin)(?:/|$)',
 	message: 'Obsidian adapters belong to the plugin host; use portable components from ui/shared.',
 };
+// Plugin-only modules the PWA cannot run: plugin wiring, plugin UI and the Reading adapters.
+const pluginHostImports = {
+	regex: '^(?:@/|(?:\\.\\./)+)(?:plugin|ui/(?:settings|activity|cloudflare|sync-status|obsidian-icon)|reading/ui/plugin)(?:/|$)',
+	message: 'This module belongs to the Obsidian plugin host; the PWA uses shared modules instead.',
+};
 
 export default defineConfig(
 	{
@@ -164,8 +169,11 @@ export default defineConfig(
 				}, {
 					name: '@base-ui/react/button',
 					message: 'Use ui/shared/Button or PwaButton so PWA actions share control behavior and styling.',
+				}, {
+					name: 'obsidian',
+					message: 'The PWA runs outside Obsidian; use browser APIs and shared modules.',
 				}],
-				patterns: [pluginAdapterImports],
+				patterns: [pluginAdapterImports, pluginHostImports],
 			}],
 			'obsidianmd/platform': 'off',
 			'@typescript-eslint/no-deprecated': 'off',

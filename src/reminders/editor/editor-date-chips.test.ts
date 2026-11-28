@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { EditorSelection, EditorState } from '@codemirror/state';
-import { createReminderDateChips, datePhraseField, editDateChip, leavePhrase, openDateChip, reminderDateRanges } from './editor-date-chips';
+import { createReminderDateChips } from './editor-date-chips';
+import { datePhraseField, editDateChip, leavePhrase, openDateChip, reminderDateRanges } from './date-phrase-editing';
 import { normalizeReminderScheduleLine } from '../core/normalizeReminderSchedule';
 import { reminderLineDisplays } from './reminder-date-display';
 

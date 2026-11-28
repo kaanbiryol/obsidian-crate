@@ -1,7 +1,8 @@
 import { assertReadingUpdateBase, coalesceReadingUpdate } from './coalesce-update';
 import { createReminderOperationId } from '@/protocol/reminder-operation';
 import { MAX_READING_TITLE_LENGTH, readingUrl, type ReadingChanges } from '@/reading/core/model';
-import { loadReading, readingRequest, reloadReadingAfterWrites, type ReadingWrite } from './api';
+import type { ReadingWrite } from './api';
+import { readingClient, type ReadingClient } from './reading-client';
 import { ReadingApiError } from './session/api-error';
 import { readingDrainLock, readingLock, pruneReadingAttempts, pendingReading, savePendingReading, type ReadingCache } from './storage/storage';
 import { assertReadingSession, type ReadingSession } from './session/session';
@@ -81,14 +82,14 @@ export function removeReviewedReading(session: ReadingSession, id: string, revie
 }
 /** `verified` is a `/reading/session` answer the caller just received for this session. */
 export async function drainReading(session: ReadingSession, mode: ReadingRetryMode = 'automatic', canSend = () => true,
-	verified?: { day: number; generation: string }): Promise<ReadingCache | undefined> {
+	verified?: { day: number; generation: string }, client: Pick<ReadingClient, 'request' | 'loadLibrary' | 'reloadAfterWrites'> = readingClient): Promise<ReadingCache | undefined> {
 	if (!navigator.onLine || !canSend()) return undefined;
 	return readingDrainLock(async () => {
 		assertReadingSession(session);
 		const queue = await pendingReading(session);
 		if (!queue.some(op => canDispatch(op, mode))) return undefined;
 		if (!canSend()) return undefined;
-		const info = verified ?? await readingRequest<{ day: number; generation: string }>('/reading/session', session);
+		const info = verified ?? await client.request<{ day: number; generation: string }>('/reading/session', session);
 		if (info.generation !== session.generation) throw new Error('Reading destination changed. Export and review pending work.');
 		const confirmed = new Set<string>();
 		const writes: ReadingWrite[] = [];
@@ -113,7 +114,7 @@ export async function drainReading(session: ReadingSession, mode: ReadingRetryMo
 			if (!op) continue;
 			if (!canSend()) break;
 			try {
-				const response = await readingRequest<{ article?: unknown } | null>(`/reading/${op.action}`, session, op.body);
+				const response = await client.request<{ article?: unknown } | null>(`/reading/${op.action}`, session, op.body);
 				confirmed.add(op.id);
 				if (op.action === 'capture') onlyEdits = false;
 				else writes.push({ itemId: op.intent.id, article: response?.article, ...op.action === 'delete' ? { deleted: true } : {} });
@@ -147,7 +148,7 @@ export async function drainReading(session: ReadingSession, mode: ReadingRetryMo
 		if (!confirmed.size) return undefined;
 		// Confirm once for this batch before removing any durable command. Another
 		// tab may have queued more work while the network requests were in flight.
-		const cache = onlyEdits ? await reloadReadingAfterWrites(session, writes) : await loadReading(session);
+		const cache = onlyEdits ? await client.reloadAfterWrites(session, writes) : await client.loadLibrary(session);
 		await readingLock(async () => {
 			const current = await pendingReading(session);
 			await savePendingReading(session, current.filter(op => !confirmed.has(op.id)));

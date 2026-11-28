@@ -1,6 +1,6 @@
 import { youtubeVideoId } from '../core/youtube';
 import { enrichReadingBookmark } from '../core/duplicates';
-import { findSavedReadingLink, READING_DUPLICATE_ID_ISSUE } from '../core/inventory';
+import { findSavedReadingLink } from '../core/inventory';
 import { applyLocalArticle, type CapturedArticle } from '../core/article';
 import { isEmptyReadingCapture, readingUpdateIssue } from '../core/mutation-policy';
 import { readingCapturePath, retitledCapturePath } from '../core/filename';
@@ -9,6 +9,9 @@ import { isMarkdownNoteInFolder } from '@/protocol/note-paths';
 import { createReadingNote, parseReadingNote, updateReadingNote } from '../core/notes';
 import { MAX_READING_BYTES, readingItemUrlIdentity, validateReadingMetadata, type ReadingChanges, type ReadingItem, type ReadingMetadata } from '../core/model';
 import { patchReadingFrontmatter, readReadingFrontmatter } from '../core/frontmatter';
+import { ReadingEntries, type ReadingEntry, type ReadingSnapshot } from './reading-entries';
+
+export type { ReadingSnapshot } from './reading-entries';
 
 export interface ReadingFile { path: string; size: number; modifiedAt: number; revision?: string }
 export interface ReadingVault {
@@ -30,23 +33,11 @@ export interface ReadingVault {
 	 * Lets the library list notes without reading them. */
 	cachedProperties?(file: ReadingFile): Record<string, unknown> | undefined;
 }
-interface ReadingIssue { path: string; message: string }
-/** One note as the library last loaded it. */
-interface ReadingEntry {
-	/** The revision it was loaded at; an entry without one loads again on the next full scan. */
-	revision?: string;
-	item?: ReadingItem;
-	issue?: string;
-	/** Properties came from the host's frontmatter cache; the note itself was not read. */
-	cached: boolean;
-}
 /** Background work's issues by path (imports waiting, failed strict checks), shown with the cards. */
 export interface ReadingIssueSource { readonly issues: ReadonlyMap<string, string>; subscribe(listener: () => void): () => void }
 // After the last view lets go, the list stays this long so reopening Reading is instant.
 const RELEASE_DELAY_MS = 30_000;
 const SIZE_ISSUE = 'File exceeds the 1 MB reading limit.';
-const newestFirst = (a: ReadingItem, b: ReadingItem) => b.saved_at.localeCompare(a.saved_at) || a.crate_reading_id.localeCompare(b.crate_reading_id);
-export interface ReadingSnapshot { items: ReadingItem[]; issues: ReadingIssue[]; loading: boolean; error: string | null }
 
 export class ReadingLibrary {
 	private snapshot: ReadingSnapshot = { items: [], issues: [], loading: true, error: null };
@@ -57,12 +48,7 @@ export class ReadingLibrary {
 	private captures = new Map<string, Promise<ReadingItem>>();
 	private captureErrors = new Map<string, string>();
 	private captureQueue: Promise<void> = Promise.resolve();
-	// Each note's item keeps its identity while the note is unchanged.
-	private entries = new Map<string, ReadingEntry>();
-	// Every listed item, newest first, kept in order as single notes change.
-	private sorted: ReadingItem[] = [];
-	// Paths per Reading ID; an ID with several paths is a duplicate.
-	private idPaths = new Map<string, Set<string>>();
+	private entries = new ReadingEntries();
 	// Notes changed since they were loaded; they are read, not taken from cached frontmatter.
 	private stale = new Set<string>();
 	// A full scan has listed the folder, so single notes can be updated on their own.
@@ -104,7 +90,7 @@ export class ReadingLibrary {
 			// Queued so a running scan or action finishes with the list it started with.
 			void this.enqueue(async () => {
 				if (this.holders > 0) return;
-				this.entries.clear(); this.sorted = []; this.idPaths.clear(); this.stale.clear(); this.listed = false;
+				this.entries.clear(); this.stale.clear(); this.listed = false;
 				this.stopIssues?.(); this.stopIssues = undefined;
 				this.publish({ items: [], issues: [], loading: true, error: null });
 			}).catch(() => { /* Stopped. */ });
@@ -199,62 +185,14 @@ export class ReadingLibrary {
 			return { cached: false, issue: error instanceof Error ? error.message : 'Could not read this note.' };
 		}
 	}
-	/** Replaces one note's entry, keeping the sorted list and duplicate IDs current. */
+	/** Replaces one note's entry; a removed note's failed download is no longer reported. */
 	private apply(path: string, entry: ReadingEntry | undefined): void {
-		const previous = this.entries.get(path)?.item;
-		if (previous) {
-			const index = this.sorted.indexOf(previous);
-			if (index >= 0) this.sorted.splice(index, 1);
-			const paths = this.idPaths.get(previous.crate_reading_id);
-			paths?.delete(path);
-			if (paths?.size === 0) this.idPaths.delete(previous.crate_reading_id);
-		}
-		if (!entry) {
-			this.entries.delete(path); this.captureErrors.delete(path);
-			return;
-		}
-		this.entries.set(path, entry);
-		if (!entry.item) return;
-		const item = entry.item;
-		let low = 0, high = this.sorted.length;
-		while (low < high) {
-			const middle = (low + high) >> 1;
-			if (newestFirst(this.sorted[middle]!, item) <= 0) low = middle + 1; else high = middle;
-		}
-		this.sorted.splice(low, 0, item);
-		const paths = this.idPaths.get(item.crate_reading_id) ?? new Set<string>();
-		paths.add(path);
-		this.idPaths.set(item.crate_reading_id, paths);
-	}
-	/** Rebuilds the sorted list and duplicate IDs from every entry in one pass. */
-	private rebuild(): void {
-		this.sorted = []; this.idPaths.clear();
-		for (const [path, entry] of this.entries) {
-			if (!entry.item) continue;
-			this.sorted.push(entry.item);
-			const paths = this.idPaths.get(entry.item.crate_reading_id) ?? new Set<string>();
-			paths.add(path);
-			this.idPaths.set(entry.item.crate_reading_id, paths);
-		}
-		this.sorted.sort(newestFirst);
+		this.entries.apply(path, entry);
+		if (!entry) this.captureErrors.delete(path);
 	}
 	private publishLibrary(): void {
-		const background = this.background?.issues ?? new Map<string, string>();
-		// A note the background work could not check or import shows its reason instead of a card.
-		const unique = this.sorted.filter(item => this.idPaths.get(item.crate_reading_id)?.size === 1 && !background.has(item.path));
-		const issues: ReadingIssue[] = [...this.captureErrors].map(([path, message]) => ({ path, message }));
-		for (const [path, entry] of this.entries) {
-			const message = background.get(path) ?? entry.issue;
-			if (message) issues.push({ path, message });
-		}
-		for (const [path, entry] of this.entries) if (entry.item && (this.idPaths.get(entry.item.crate_reading_id)?.size ?? 0) > 1) issues.push({ path, message: READING_DUPLICATE_ID_ISSUE });
-		// Rescans after unrelated changes find the same notes; keep listeners quiet.
-		const previous = this.snapshot;
-		if (previous.loading || previous.error !== null || previous.items.length !== unique.length || previous.issues.length !== issues.length
-			|| previous.items.some((item, index) => item !== unique[index])
-			|| previous.issues.some((issue, index) => issue.path !== issues[index]!.path || issue.message !== issues[index]!.message)) {
-			this.publish({ items: unique, issues, loading: false, error: null });
-		}
+		const next = this.entries.snapshot(this.snapshot, this.background?.issues ?? new Map<string, string>(), this.captureErrors);
+		if (next) this.publish(next);
 	}
 	private failed(error: unknown): void {
 		if (this.closed || this.signal.aborted) return;
@@ -270,16 +208,16 @@ export class ReadingLibrary {
 			this.assertActive();
 			const files = this.vault.files().filter(file => this.isNotePath(file.path));
 			const paths = new Set(files.map(file => file.path));
-			for (const path of [...this.entries.keys()]) if (!paths.has(path)) this.entries.delete(path);
+			for (const path of this.entries.paths()) if (!paths.has(path)) this.entries.remove(path);
 			// A failed download is reported until its note is retried, moved or deleted.
 			for (const path of this.captureErrors.keys()) if (!paths.has(path)) this.captureErrors.delete(path);
 			for (const file of files) {
 				this.assertActive();
 				const existing = this.entries.get(file.path);
 				if (existing && this.reusable(existing, file)) continue;
-				this.entries.set(file.path, await this.loadEntry(file));
+				this.entries.put(file.path, await this.loadEntry(file));
 			}
-			this.rebuild();
+			this.entries.rebuild();
 			this.listed = true;
 			this.stopIssues ??= this.background?.subscribe(() => { if (this.listed) this.publishLibrary(); });
 			this.publishLibrary();
