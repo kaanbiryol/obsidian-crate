@@ -1,4 +1,5 @@
 import { readBuiltIdentity } from '../development-build.mjs';
+import { deploymentFingerprint } from '../../packages/server/src/deployment-fingerprint.mjs';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { existsSync, readFileSync } from 'node:fs';
@@ -47,11 +48,11 @@ export function cloudflareArtifactsPlugin({ rootDir }) {
         if (sha256(readFileSync(sqlPath)) !== migration.checksum) throw new Error('Invalid database migration artifact');
       }
       if (schemaVersion !== serverRelease.schemaVersion) throw new Error('Missing database migration path');
-      const artifactFingerprint = sha256(JSON.stringify({ workerBundleSha256, d1SchemaSha256, serverRelease }));
+      const artifactFingerprint = deploymentFingerprint({ worker: workerBundle, schema: d1Schema, release: serverRelease });
       // The self-hosted server runs its own bundle from the same commit; its fingerprint
       // lets the plugin recognize that build too, without embedding it.
       const selfHostedWorker = readFileSync(resolve(rootDir, '.generated/cloudflare/worker-self-hosted.mjs'));
-      const selfHostedFingerprint = sha256(JSON.stringify({ workerBundleSha256: sha256(selfHostedWorker), d1SchemaSha256, serverRelease }));
+      const selfHostedFingerprint = deploymentFingerprint({ worker: selfHostedWorker, schema: d1Schema, release: serverRelease });
 
 			return [
 				`export const artifactVersion = ${JSON.stringify(packageJson.version)};`,

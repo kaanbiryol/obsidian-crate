@@ -3,7 +3,8 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { openLocalRuntime, issueLocalDevice } from '../../../packages/server/src/local-server-runtime.mjs';
+import { openLocalRuntime } from '../../../packages/server/src/local-server-runtime.mjs';
+import { issueLocalDevice } from '../../../packages/server/src/local-server-devices.mjs';
 
 /** Real Worker, storage and browser HTTP bridge; scenarios own their fault injection. */
 export async function openWorkerBrowserFixture({ deviceName = 'Browser test', handleRequest } = {}) {

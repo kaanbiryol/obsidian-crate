@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { backupLocalServer, checkLocalUpgrade, prepareMigrationBackup, readLastBackup, restoreLocalServer } from '../src/local-server-backup.mjs';
-import { issueLocalDevice, openLocalRuntime } from '../src/local-server-runtime.mjs';
+import { issueLocalDevice } from '../src/local-server-devices.mjs';
+import { openLocalRuntime } from '../src/local-server-runtime.mjs';
 
 test('verified backup restores files, credentials and durable alarm storage into a fresh server', { timeout: 60_000 }, async () => {
 	const directory = await mkdtemp(join(tmpdir(), 'crate-backup-test-'));

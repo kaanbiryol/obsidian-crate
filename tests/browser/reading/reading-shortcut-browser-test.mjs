@@ -7,7 +7,8 @@ import { join } from 'node:path';
 import { createServer } from 'node:https';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { openLocalRuntime, issueLocalDevice } from '../../../packages/server/src/local-server-runtime.mjs';
+import { openLocalRuntime } from '../../../packages/server/src/local-server-runtime.mjs';
+import { issueLocalDevice } from '../../../packages/server/src/local-server-devices.mjs';
 import { shortcutTemplate, shortcutIdentifier, shortcutRequest } from '../support/reading-shortcut-fixture.mjs';
 import contract from '../../../src/reading/shortcut-contract.json' with { type: 'json' };
 

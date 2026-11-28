@@ -1,7 +1,22 @@
 import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { readSmallJson, sendJson } from './local-server-pairing.mjs';
+
+/** @param {import('node:http').ServerResponse} response @param {number} status @param {unknown} value */
+export function sendJson(response, status, value) {
+	response.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+	response.end(JSON.stringify(value));
+}
+
+/** @param {import('node:http').IncomingMessage} request @param {number} [limit] Maximum characters. */
+export async function readSmallJson(request, limit = 2048) {
+	let body = '';
+	for await (const chunk of request) {
+		body += chunk.toString();
+		if (body.length > limit) throw new Error('Request too large');
+	}
+	return JSON.parse(body);
+}
 
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 

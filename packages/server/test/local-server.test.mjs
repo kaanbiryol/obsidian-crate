@@ -9,7 +9,10 @@ import { spawn, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
-import { openLocalRuntime, issueLocalDevice, isAbandonedLock, isLockFromEarlierBoot, lockLocalData, normalizeLocalOrigin, revokeLocalDevice } from '../src/local-server-runtime.mjs';
+import { openLocalRuntime, normalizeLocalOrigin } from '../src/local-server-runtime.mjs';
+import { issueLocalDevice, revokeLocalDevice } from '../src/local-server-devices.mjs';
+import { isAbandonedLock, isLockFromEarlierBoot, lockLocalData } from '../src/local-server-lock.mjs';
+import { deploymentFingerprint } from '../src/deployment-fingerprint.mjs';
 import { listenLocalServer } from '../src/local-server-http.mjs';
 import { createPairing } from '../src/local-server-pairing.mjs';
 
@@ -336,11 +339,10 @@ test('real HTTP sync, credentials, receipts and durable alarms survive a local s
 		const first = await issueLocalDevice(runtime.db, 'Mac');
 		const second = await issueLocalDevice(runtime.db, 'Phone');
 		const info = await (await fetch(`${origin}/.well-known/crate`)).json();
-		// Same formula as the plugin's embedded self-hosted fingerprint.
-		const sha = value => createHash('sha256').update(value).digest('hex');
+		// The plugin embeds the same fingerprint of the self-hosted build.
 		const [workerBundle, schema, release] = await Promise.all(['.generated/cloudflare/worker-self-hosted.mjs', 'src/cloudflare/schema.sql', 'src/cloudflare/server-release.json']
 			.map(path => readFile(new URL(`../../../${path}`, import.meta.url))));
-		assert.equal(info.deploymentFingerprint, sha(JSON.stringify({ workerBundleSha256: sha(workerBundle), d1SchemaSha256: sha(schema), serverRelease: JSON.parse(release) })));
+		assert.equal(info.deploymentFingerprint, deploymentFingerprint({ worker: workerBundle, schema, release: JSON.parse(release) }));
 		const headers = { Authorization: `Bearer ${first.token}`, 'X-Crate-Protocol': String(info.protocol.current) };
 		assert.equal((await fetch(`${origin}/health`)).status, 401);
 		assert.equal((await fetch(`${origin}/health`, { headers })).status, 200);

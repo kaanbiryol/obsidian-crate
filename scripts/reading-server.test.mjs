@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import contract from '../src/reading/shortcut-contract.json' with { type: 'json' };
 import workerRuntime from '../src/cloudflare/worker-runtime.json' with { type: 'json' };
-import { openLocalRuntime, issueLocalDevice, localNetworkOptions } from '../packages/server/src/local-server-runtime.mjs';
+import { openLocalRuntime, localNetworkOptions } from '../packages/server/src/local-server-runtime.mjs';
+import { issueLocalDevice } from '../packages/server/src/local-server-devices.mjs';
 
 const operation = () => `e1_${String(Math.floor(Date.now() / 86400000)).padStart(8, '0')}_${randomUUID()}`;
 test('Reading recovers an unavailable source across server restart without duplicate capture', { timeout: 60000 }, async () => {

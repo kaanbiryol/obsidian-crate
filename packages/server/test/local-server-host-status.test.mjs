@@ -4,8 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { listenLocalServer } from '../src/local-server-http.mjs';
-import { createPairing, startLocalControl } from '../src/local-server-pairing.mjs';
-import { issueLocalDevice, openLocalRuntime } from '../src/local-server-runtime.mjs';
+import { startLocalControl } from '../src/local-server-control.mjs';
+import { createPairing } from '../src/local-server-pairing.mjs';
+import { issueLocalDevice } from '../src/local-server-devices.mjs';
+import { openLocalRuntime } from '../src/local-server-runtime.mjs';
 
 test('devices read the host status through their own authorization, and host alerts reach the dispatcher', { timeout: 60_000 }, async () => {
 	const dataDir = await mkdtemp(join(tmpdir(), 'crate-host-status-test-'));

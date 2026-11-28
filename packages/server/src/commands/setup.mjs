@@ -10,7 +10,7 @@ import { promisify } from 'node:util';
 import { packageVersion, packaged, runtimeRoot } from '../assets.mjs';
 import { saveAutoBackup } from '../local-server-backup-schedule.mjs';
 import { PACKAGE_NAME, crateCommand, installKind } from '../local-server-install.mjs';
-import { requestLocalControl, requestLocalPairing } from '../local-server-pairing.mjs';
+import { requestLocalControl, requestLocalPairing } from '../local-server-control.mjs';
 import { runProcess } from '../local-server-process.mjs';
 import { openLocalRuntime } from '../local-server-runtime.mjs';
 import { installService, servicePaths } from '../local-server-service.mjs';

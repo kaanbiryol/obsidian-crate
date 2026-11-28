@@ -4,7 +4,8 @@ import { copyFile, link, lstat, mkdir, readFile, readdir, realpath, rename, rm, 
 import { pipeline } from 'node:stream/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { assertLocalMigrationPath } from './local-server-migrations.mjs';
-import { assertCompatibleLocalMetadata, localBuildInfo, lockLocalData, openLocalRuntime, runtimeAdvances } from './local-server-runtime.mjs';
+import { lockLocalData } from './local-server-lock.mjs';
+import { assertCompatibleLocalMetadata, localBuildInfo, openLocalRuntime, runtimeAdvances } from './local-server-runtime.mjs';
 
 /**
  * One backed-up file, relative to its directory.

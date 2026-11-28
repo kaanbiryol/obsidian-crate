@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { checkLocalUpgrade } from '../src/local-server-backup.mjs';
 import { assertLocalMigrationPath, migrateLocalDatabase } from '../src/local-server-migrations.mjs';
-import { issueLocalDevice, openLocalRuntime, runtimeAdvances } from '../src/local-server-runtime.mjs';
+import { issueLocalDevice } from '../src/local-server-devices.mjs';
+import { openLocalRuntime, runtimeAdvances } from '../src/local-server-runtime.mjs';
 
 const release = JSON.parse(await readFile(new URL('../../../src/cloudflare/server-release.json', import.meta.url), 'utf8'));
 const sha256 = value => createHash('sha256').update(value).digest('hex');

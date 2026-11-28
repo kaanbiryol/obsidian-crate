@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { createPairing, requestLocalControl, startLocalControl } from '../src/local-server-pairing.mjs';
+import { requestLocalControl, startLocalControl } from '../src/local-server-control.mjs';
+import { createPairing } from '../src/local-server-pairing.mjs';
 import { monitorPublicReadiness } from '../src/local-server-readiness.mjs';
 
 test('the control socket stays in the data directory unless its path is too long', { skip: process.platform === 'win32' }, async t => {

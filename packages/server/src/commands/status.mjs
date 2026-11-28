@@ -4,7 +4,7 @@ import { access } from 'node:fs/promises';
 import { join } from 'node:path';
 import { readLastBackup } from '../local-server-backup.mjs';
 import { readAutoBackup } from '../local-server-backup-schedule.mjs';
-import { requestLocalControl } from '../local-server-pairing.mjs';
+import { requestLocalControl } from '../local-server-control.mjs';
 
 /** @typedef {import('../local-server-options.mjs').Command} Command */
 

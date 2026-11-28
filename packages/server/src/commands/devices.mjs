@@ -2,8 +2,9 @@
 import { access } from 'node:fs/promises';
 import { join } from 'node:path';
 import { resolveServerOrigin, resolveStartMode } from '../local-server-options.mjs';
-import { requestLocalControl, requestLocalPairing } from '../local-server-pairing.mjs';
-import { issueLocalDevice, listLocalDevices, openLocalRuntime, revokeLocalDevice } from '../local-server-runtime.mjs';
+import { requestLocalControl, requestLocalPairing } from '../local-server-control.mjs';
+import { issueLocalDevice, listLocalDevices, revokeLocalDevice } from '../local-server-devices.mjs';
+import { openLocalRuntime } from '../local-server-runtime.mjs';
 import { pairingLink, terminalQr } from '../local-server-qr.mjs';
 import { bold, cyan, dim } from '../local-server-style.mjs';
 
@@ -49,7 +50,7 @@ async function administer(dataDir, method, path, body, offline) {
 	try { return await offline(admin); } finally { await admin.close(); }
 }
 
-/** @param {import('../local-server-runtime.mjs').LocalDevice[]} devices */
+/** @param {import('../local-server-devices.mjs').LocalDevice[]} devices */
 function printDevices(devices) {
 	if (!devices.length) { console.log('No devices are connected.'); return; }
 	/** @type {Record<string, string>} */

@@ -1,4 +1,5 @@
 import { readBuiltIdentity } from './development-build.mjs';
+import { sharedModules } from '../packages/server/src/assets.mjs';
 import { build } from 'esbuild';
 import { chmod, copyFile, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -49,9 +50,7 @@ await copyFile(join(root, 'src/cloudflare/schema.sql'), join(destination, 'asset
 for (const file of ['server-release.json', 'worker-runtime.json']) await copyFile(join(root, 'src/cloudflare', file), join(destination, 'assets', file));
 await cp(join(root, 'src/cloudflare/migrations'), join(destination, 'assets/migrations'), { recursive: true });
 // Installed packages cannot strip TypeScript, so ship the shared modules as JavaScript.
-for (const [source, asset] of [['src/cloudflare/deployment/database-upgrade-rules.ts', 'database-upgrade-rules.mjs'],
-	['src/cloudflare/worker/auth/revocation.ts', 'credential-revocation.mjs'], ['src/cloudflare/worker/coordinator/coordinator.ts', 'coordinator.mjs'],
-	['node_modules/qrcode-generator/dist/qrcode.mjs', 'qrcode.mjs']]) {
+for (const { source, asset } of Object.values(sharedModules)) {
 	await build({ absWorkingDir: root, entryPoints: [source], outfile: join(destination, 'assets', asset), bundle: true, format: 'esm', platform: 'node', logLevel: 'warning' });
 }
 console.log(`Standalone server package prepared in ${destination}`);

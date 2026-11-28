@@ -1,7 +1,8 @@
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { openLocalRuntime, issueLocalDevice } from '../packages/server/src/local-server-runtime.mjs';
+import { openLocalRuntime } from '../packages/server/src/local-server-runtime.mjs';
+import { issueLocalDevice } from '../packages/server/src/local-server-devices.mjs';
 import { createInitialState } from '../tests/browser/support/preview/pwa-preview-fixtures.mjs';
 
 // A dedicated loopback sandbox. Never point this at a real Crate data directory.

@@ -6,7 +6,8 @@ import { installCloudflared } from './local-server-cloudflared.mjs';
 import { startProcess, tunnelEnvironment } from './local-server-process.mjs';
 import { openLocalRuntime } from './local-server-runtime.mjs';
 import { listenLocalServer } from './local-server-http.mjs';
-import { createPairing, startLocalControl } from './local-server-pairing.mjs';
+import { startLocalControl } from './local-server-control.mjs';
+import { createPairing } from './local-server-pairing.mjs';
 import { monitorPublicReadiness } from './local-server-readiness.mjs';
 import { closeLocalServerResources } from './local-server-lifecycle.mjs';
 

@@ -4,7 +4,7 @@ import { access } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { backupLocalServer, checkLocalUpgrade, restoreLocalServer } from '../local-server-backup.mjs';
 import { saveAutoBackup } from '../local-server-backup-schedule.mjs';
-import { requestLocalControl } from '../local-server-pairing.mjs';
+import { requestLocalControl } from '../local-server-control.mjs';
 import { openLocalRuntime } from '../local-server-runtime.mjs';
 import { describeAutoBackup } from './status.mjs';
 

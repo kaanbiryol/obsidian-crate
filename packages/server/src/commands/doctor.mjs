@@ -9,7 +9,7 @@ import { readAutoBackup } from '../local-server-backup-schedule.mjs';
 import { LOW_DISK_BYTES } from '../local-server-alerts.mjs';
 import { freeBytes } from '../local-server-host-status.mjs';
 import { crateCommand, installKind } from '../local-server-install.mjs';
-import { requestLocalControl } from '../local-server-pairing.mjs';
+import { requestLocalControl } from '../local-server-control.mjs';
 import { serviceState } from '../local-server-service.mjs';
 import { findTailscale, tailscaleHostname } from '../local-server-tailscale.mjs';
 import { readRemoteSettings } from '../local-server-tunnel.mjs';

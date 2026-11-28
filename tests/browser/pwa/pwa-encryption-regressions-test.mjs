@@ -5,7 +5,8 @@ import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { build } from 'esbuild';
 import { chromium, webkit } from '@playwright/test';
-import { openLocalRuntime, issueLocalDevice } from '../../../packages/server/src/local-server-runtime.mjs';
+import { openLocalRuntime } from '../../../packages/server/src/local-server-runtime.mjs';
+import { issueLocalDevice } from '../../../packages/server/src/local-server-devices.mjs';
 import { listenLocalServer } from '../../../packages/server/src/local-server-http.mjs';
 import { isWirePath } from './pwa-encrypted-names-checks.mjs';
 

@@ -16,11 +16,18 @@ export const runtimeVersion = runtimePackage.crateServerRuntime ?? runtimePackag
 export const serverAssetPath = name => join(runtimeRoot, packaged ? 'assets' : 'src/cloudflare', name);
 /** The self-hosted Worker bundle, which a package ships as `assets/worker.mjs`. */
 export const workerPath = packaged ? serverAssetPath('worker.mjs') : join(runtimeRoot, '.generated/cloudflare/worker-self-hosted.mjs');
-// Source runs shared TypeScript modules through Node type stripping; the package ships them transpiled.
-/** @param {string} source @param {string} asset */
-const sharedModulePath = (source, asset) => packaged ? serverAssetPath(asset) : join(runtimeRoot, source);
-export const upgradeRulesPath = sharedModulePath('src/cloudflare/deployment/database-upgrade-rules.ts', 'database-upgrade-rules.mjs');
-export const revocationPath = sharedModulePath('src/cloudflare/worker/auth/revocation.ts', 'credential-revocation.mjs');
-export const coordinatorPath = sharedModulePath('src/cloudflare/worker/coordinator/coordinator.ts', 'coordinator.mjs');
-// The plugin's QR encoder: a repository dependency for source, bundled into the package.
-export const qrcodeModule = packaged ? serverAssetPath('qrcode.mjs') : join(runtimeRoot, 'node_modules/qrcode-generator/dist/qrcode.mjs');
+// Source runs shared TypeScript modules through Node type stripping; the package ships them
+// transpiled. scripts/package-server.mjs bundles each source into its asset.
+export const sharedModules = /** @type {const} */ ({
+	upgradeRules: { source: 'src/cloudflare/deployment/database-upgrade-rules.ts', asset: 'database-upgrade-rules.mjs' },
+	revocation: { source: 'src/cloudflare/worker/auth/revocation.ts', asset: 'credential-revocation.mjs' },
+	coordinator: { source: 'src/cloudflare/worker/coordinator/coordinator.ts', asset: 'coordinator.mjs' },
+	// The plugin's QR encoder: a repository dependency for source, bundled into the package.
+	qrcode: { source: 'node_modules/qrcode-generator/dist/qrcode.mjs', asset: 'qrcode.mjs' },
+});
+/** @param {{ source: string, asset: string }} module */
+const sharedModulePath = ({ source, asset }) => packaged ? serverAssetPath(asset) : join(runtimeRoot, source);
+export const upgradeRulesPath = sharedModulePath(sharedModules.upgradeRules);
+export const revocationPath = sharedModulePath(sharedModules.revocation);
+export const coordinatorPath = sharedModulePath(sharedModules.coordinator);
+export const qrcodeModule = sharedModulePath(sharedModules.qrcode);

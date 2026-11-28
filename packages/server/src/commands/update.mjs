@@ -11,7 +11,7 @@ import { packageVersion } from '../assets.mjs';
 import { backupLocalServer } from '../local-server-backup.mjs';
 import { readAutoBackup } from '../local-server-backup-schedule.mjs';
 import { PACKAGE_NAME, installKind } from '../local-server-install.mjs';
-import { requestLocalControl } from '../local-server-pairing.mjs';
+import { requestLocalControl } from '../local-server-control.mjs';
 import { runProcess } from '../local-server-process.mjs';
 import { serviceState, startService, stopService } from '../local-server-service.mjs';
 
