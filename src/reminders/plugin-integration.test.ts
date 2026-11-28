@@ -329,7 +329,7 @@ it('does not publish a reminder backend or register UI after shutdown during ind
 	const plugin = createPlugin();
 	const starting = initializeReminders(plugin as never);
 	const { endPluginLifecycle } = await import('../plugin/lifecycle-state');
-	endPluginLifecycle(plugin as never);
+	endPluginLifecycle(plugin);
 	finish();
 	await starting;
 	expect(plugin.reminders).toBeUndefined();
@@ -363,7 +363,7 @@ it('does not auto-open the view after unloading before layout is ready', async (
 	const plugin = createPlugin();
 	await initializeReminders(plugin as never);
 	const { endPluginLifecycle } = await import('../plugin/lifecycle-state');
-	endPluginLifecycle(plugin as never);
+	endPluginLifecycle(plugin);
 	plugin.getLayoutReadyHandler()?.();
 	expect(activateOrRevealRemindersLeaf).not.toHaveBeenCalled();
 });
@@ -378,7 +378,7 @@ it('flushes deferred scans on sync state changes and removes the listener on unl
 	await flushMicrotasks();
 	expect(reminderIndexFlushDeferredScans).toHaveBeenCalledOnce();
 	const { endPluginLifecycle } = await import('../plugin/lifecycle-state');
-	endPluginLifecycle(plugin as never);
+	endPluginLifecycle(plugin);
 	expect(plugin.syncRuntime.removeStateChangeListener).toHaveBeenCalledWith(listener);
 });
 
@@ -488,7 +488,7 @@ it('does not start normalization when unloaded during journal recovery', async (
 	const plugin = createPlugin();
 	const starting = initializeReminders(plugin as never);
 	const { endPluginLifecycle } = await import('../plugin/lifecycle-state');
-	endPluginLifecycle(plugin as never);
+	endPluginLifecycle(plugin);
 	finish([]);
 	await starting;
 	expect(reminderIndexFactory).not.toHaveBeenCalled();
@@ -517,7 +517,7 @@ it('does not start normalization when unloaded during journal recovery', async (
 	const plugin = createPlugin();
 	await initializeReminders(plugin as never);
 	const { endPluginLifecycle } = await import('../plugin/lifecycle-state');
-	endPluginLifecycle(plugin as never);
+	endPluginLifecycle(plugin);
 	plugin.app.workspace.layoutReady = true;
 	for (const [onReady] of plugin.app.workspace.onLayoutReady.mock.calls) onReady();
 	await flushMicrotasks();
