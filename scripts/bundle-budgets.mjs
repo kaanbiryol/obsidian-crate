@@ -20,9 +20,10 @@ export const bundleBudgets = {
 		// files, focus sync checks, encrypted reminder deltas, the larger embedded Worker and the
 		// sync, reminder and Reading performance work bring it to 5.3729 MB raw / 2.4618 MB gzip.
 		// Narrower plugin dependencies and the key approval wording at 7e3f2ad19 measure
-		// 5.3742 MB raw / 2.4620 MB gzip.
-		maxBytes: 5374300,
-		maxGzipBytes: 2462100,
+		// 5.3742 MB raw / 2.4620 MB gzip; leaving a running sync alone on Sync now and the
+		// first settings pull's welcome note fix measure 5.3745 MB raw / 2.4621 MB gzip.
+		maxBytes: 5374500,
+		maxGzipBytes: 2462200,
 	},
 	{
 		path: 'dist/styles.css',
