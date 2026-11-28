@@ -6,6 +6,7 @@ import { createReminderDateChip, reminderLineDisplays, type ReminderDateDisplay 
 import { DescriptionBreakWidget, DescriptionMarkerWidget } from './description-widgets';
 import { datePhraseField, editDateChip, leavePhrase, openDateChip, reminderDateRanges, setDatePhrase } from './date-phrase-editing';
 
+// Kept for `reminder-date-phrase.property.test.ts`, a guardrail test that imports these from here.
 export { datePhraseField, leavePhrase, openDateChip } from './date-phrase-editing';
 
 /** Puts the cursor back after taking the opening off the undo history, which is not a move by the user. */

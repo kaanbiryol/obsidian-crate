@@ -6,7 +6,7 @@ import { extractReminderId, reminderIdMarkers, stripReminderIdMarker } from '../
 import { inlineDescriptionChanges } from '../data/inline-description';
 import { markdownTaskContexts } from '../core/markdownTaskContext';
 import { RULE_MARKERS_REGEX, TASK_WITH_TEXT } from './reminder-hidden-ranges';
-import { datePhraseField } from './editor-date-chips';
+import { datePhraseField } from './date-phrase-editing';
 
 /** The part of a view update that decides which lines a cursor left. */
 interface LineLeave {
