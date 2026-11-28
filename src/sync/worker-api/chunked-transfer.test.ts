@@ -8,7 +8,6 @@ const file = () => { const bytes = new Uint8Array(size); bytes[0] = 1; bytes[siz
 const operationId = 'e1_00020000_11111111-1111-4111-8111-111111111111';
 
 function api(http: Partial<WorkerApiHttpClient>) {
-	vi.stubGlobal('window', { setTimeout: (run: () => void) => setTimeout(run, 0), clearTimeout });
 	return new SyncWorkerApi({ supportsChunkedUploads: () => true, abortSignal: () => undefined, ...http } as WorkerApiHttpClient);
 }
 

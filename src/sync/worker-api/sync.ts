@@ -74,13 +74,11 @@ function createUploadOperationId(info: CrateServerInfo): string {
 	return createReminderOperationId(info.reminderOperationDay);
 }
 
-const NEVER_ABORTED = new AbortController().signal;
-
 /** Retries one part of a large transfer with the same rule and waits as other sync requests,
  * so a single failed request does not restart the whole file. Stopping sync ends a wait at
  * once, including a long `Retry-After`. Refusals are returned at once. */
 function retryTransientRequest<T>(request: () => Promise<T>, signal: AbortSignal | undefined): Promise<T> {
-	return retryWithBackoff(request, { maxRetries: 2, baseDelayMs: 1000, signal: signal ?? NEVER_ABORTED });
+	return retryWithBackoff(request, { maxRetries: 2, baseDelayMs: 1000, signal });
 }
 
 export class SyncWorkerApi {

@@ -46,14 +46,14 @@ export async function retryWithBackoff<T>(
 	options: {
 		maxRetries: number;
 		baseDelayMs: number;
-		signal: AbortSignal;
+		signal?: AbortSignal;
 	}
 ): Promise<T> {
 	for (let attempt = 0; attempt <= options.maxRetries; attempt++) {
 		try {
 			return await fn();
 		} catch (error) {
-			if (isAbortError(error) || options.signal.aborted) throw error;
+			if (isAbortError(error) || options.signal?.aborted) throw error;
 			if (!isRetryableSyncError(error)) throw error;
 			if (attempt === options.maxRetries) throw error;
 			let delay: number;
@@ -66,7 +66,7 @@ export async function retryWithBackoff<T>(
 			logger.warn(`Retry ${attempt + 1}/${options.maxRetries} after ${delay}ms`);
 			let remaining = delay;
 			while (remaining > 0) {
-				if (options.signal.aborted) throw createAbortError('Sync retry aborted');
+				if (options.signal?.aborted) throw createAbortError('Sync retry aborted');
 				const interval = Math.min(remaining, 250);
 				await new Promise(resolve => setTimeout(resolve, interval));
 				remaining -= interval;
