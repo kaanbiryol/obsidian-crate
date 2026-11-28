@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { createVaultKeyBundle } from './key-bundle';
-import { deriveReadingSearchKey, hashedQueryTerms, hashedReadingTerms, isHashedReadingTerm } from './reading-search';
+import { deriveReadingSearchKey, isHashedReadingTerm } from './reading-search';
+import { hashedQueryTerms, hashedReadingTerms } from '../reading/core/hashed-search-terms';
 
 it('hashes the same terms for a note and a query that matches it, and different ones per vault', async () => {
 	const [first, second] = await Promise.all([createVaultKeyBundle(), createVaultKeyBundle()]);

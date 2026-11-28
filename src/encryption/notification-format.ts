@@ -1,5 +1,5 @@
 import { isEncryptionId } from './encoding';
-import { MAX_REMINDERS_PER_NOTE } from '../reminders/core/constants';
+import { MAX_REMINDERS_PER_NOTE } from '../protocol/reminder-operation';
 
 export const ENCRYPTED_NOTIFICATION_PREFIX = 'crate-notification-v1:';
 export interface EncryptedNotification {

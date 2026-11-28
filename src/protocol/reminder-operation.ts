@@ -1,4 +1,6 @@
 export const REMINDER_RETRY_DAYS = 180;
+/** Most reminders one note can reorder or publish as encrypted schedules. */
+export const MAX_REMINDERS_PER_NOTE = 10_000;
 /** Versioned operation IDs: this tag, the creation day as 8 digits, `_`, then a random part. */
 export const OPERATION_ID_TAG = 'e1_';
 const DATED_OPERATION_ID = new RegExp(`^${OPERATION_ID_TAG}(\\d{8})_[a-zA-Z0-9_-]{16,100}$`);

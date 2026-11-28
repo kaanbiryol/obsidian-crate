@@ -6,7 +6,7 @@ import { readingUrlIdentity, type ReadingMetadata } from './model';
  * of 3 or more letters, `w:<word>` for a shorter one. A tag is `t:<tag>` and the link
  * `u:<link identity>`. A query word maps to the same term, so a term match is a candidate the
  * title then confirms. Encrypted vaults store each term as a keyed hash; see
- * `src/encryption/reading-search.ts`.
+ * `src/reading/core/hashed-search-terms.ts`.
  */
 const MAX_SEARCH_WORD = 32;
 const SEARCH_PREFIX = 3;

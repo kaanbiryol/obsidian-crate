@@ -14,7 +14,8 @@ import { importNotificationKeys, openNotification } from './notification-keys';
 import { createReminderProjection } from '../reminders/core/encrypted-schedule-projection';
 import type { EncryptedSchedules } from './notification-format';
 import { openReadingCard, openReadingTagName, readingCardData, validateReadingCardData, type ReadingCardData } from '../reading/core/reading-card';
-import { deriveReadingSearchKey, hashedHighlightTerms, hashedReadingTerms } from './reading-search';
+import { deriveReadingSearchKey } from './reading-search';
+import { hashedHighlightTerms, hashedReadingTerms } from '../reading/core/hashed-search-terms';
 
 /**
  * Frozen samples of every encrypted format that released clients have written.

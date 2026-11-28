@@ -12,7 +12,7 @@ import { READING_DUPLICATE_ID_ISSUE } from '../../reading/core/inventory';
 import { matchesReadingQuery } from '../../reading/core/search-terms';
 import { openReadingCard, openReadingTagName, sameReadingCardFields, type ReadingCardFields, type ReadingTagName } from '../../reading/core/reading-card';
 import { readingUploadCard } from '../../reading/core/reading-card-upload';
-import { hashedQueryTerms } from '@/encryption/reading-search';
+import { hashedQueryTerms } from '@/reading/core/hashed-search-terms';
 import { type EncryptedInventoryFile as WireFile, MAX_ENCRYPTED_NOTE_DOWNLOAD_BYTES, sameInventoryFile } from '@/encryption/file-inventory';
 import { sha256Hex } from '@/platform/sha256';
 import { trimContentCache } from '@/pwa/storage/content-cache';
@@ -37,7 +37,7 @@ type PreparedPlan =
 interface EncryptedReadingOptions {
 	/** The plaintext Reading folder; requests name `wireFolder`, its server form. */
 	folderPath: string; wireFolder: string; paths: PathTags; generation: number; authority: FileEncryptionAuthority;
-	/** Hashes search terms (`src/encryption/reading-search.ts`). */
+	/** Hashes search terms (`src/reading/core/hashed-search-terms.ts`). */
 	searchKey: CryptoKey;
 	/** `images: false` asks the server for none: only a new note saves them. */
 	captureArticle?(url: string, options?: { images?: boolean }): Promise<ServerCapturedArticle>;

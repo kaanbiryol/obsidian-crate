@@ -1,7 +1,7 @@
 import { applyReminderFileCommand, ReminderCommandError } from '@/reminders/core/reminderFileCommand';
 import { ReminderInputError } from '@/reminders/core/reminderMutationInput';
 import { ReminderReorderConflictError } from '@/reminders/core/markdownReminderFile';
-import { MAX_REMINDERS_PER_NOTE } from '@/reminders/core/constants';
+import { MAX_REMINDERS_PER_NOTE } from '@/protocol/reminder-operation';
 import { isSha256Hex } from '@/platform/validation';
 import { corsResponse } from '../http/cors';
 import { parseStringArray } from '../http/request-validation';

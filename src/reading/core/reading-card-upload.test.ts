@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { createVaultKeyBundle } from '@/encryption/key-bundle';
 import { importEncryptionSecret } from '@/encryption/envelope';
-import { deriveReadingSearchKey, hashedQueryTerms } from '@/encryption/reading-search';
+import { deriveReadingSearchKey } from '@/encryption/reading-search';
+import { hashedQueryTerms } from '@/reading/core/hashed-search-terms';
 import { createReadingNote } from './notes';
 import { openReadingCard, openReadingTagName, validateReadingCardData } from './reading-card';
 import { patchReadingFrontmatter } from './frontmatter';

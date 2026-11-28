@@ -1,5 +1,6 @@
 import { decryptJson, encryptJson, type EncryptionKey } from '@/encryption/envelope';
-import { hashedHighlightTerms, hashedReadingTerms, hashedTagTerm, isHashedReadingTerm } from '@/encryption/reading-search';
+import { isHashedReadingTerm } from '@/encryption/reading-search';
+import { hashedHighlightTerms, hashedReadingTerms, hashedTagTerm } from './hashed-search-terms';
 import { sha256Hex } from '@/platform/sha256';
 import { validateReadingMetadata, type ReadingItem } from './model';
 import { highlightedAt, MAX_HIGHLIGHT_TERMS, normalizedTag } from './search-terms';
