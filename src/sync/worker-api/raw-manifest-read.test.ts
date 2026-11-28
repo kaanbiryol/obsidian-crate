@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readRawManifest } from './manifest-read';
+import { readRawManifest } from './read-contracts';
 
 const entry = (hash: string) => ({ hash: hash.repeat(64), size: 5, modified: '2026-09-09 12:00:00', revision: `rev-${hash}` });
 const page = (files: Record<string, ReturnType<typeof entry>>, extra: Record<string, unknown> = {}) =>

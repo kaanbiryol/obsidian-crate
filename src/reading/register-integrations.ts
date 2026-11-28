@@ -5,7 +5,7 @@ import { READING_VIEW_TYPE, requestReadingItem, startReading, stopReading } from
 import { CRATE_READER_ICON_ID, CRATE_READER_ICON_SVG } from '../ui/crate-icon';
 import { AddReadingLinkModal } from './ui/plugin/add-link-modal';
 import { ReadingView } from './ui/plugin/reading-view';
-import { createArticleMarkerHiding } from './data/editor-article-markers';
+import { createArticleMarkerHiding } from './editor/editor-article-markers';
 import { isPathInFolder } from '@/protocol/note-paths';
 
 const READING_ID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;

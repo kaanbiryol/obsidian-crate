@@ -16,7 +16,7 @@ function pairingTransport(http: WorkerApiHttpClient): PairingTransport {
 	};
 }
 
-export async function openWebAppPairing(plugin: CratePlugin, signal: AbortSignal) {
+export async function openKeyApproval(plugin: CratePlugin, signal: AbortSignal) {
 	const connection = captureServerConnection(plugin);
 	const keys = loadEncryptionKeys(plugin.secretStorage);
 	if (!keys || !connection.origin || !connection.token) throw new Error('Unlock this Obsidian vault before connecting an app.');
@@ -52,7 +52,7 @@ export async function openWebAppPairing(plugin: CratePlugin, signal: AbortSignal
  * request for the server's current encryption. Once the user confirmed that both
  * screens show the same code, `unlock` checks that the vault is unchanged and unlocks
  * this device with the received keys. */
-export function openDeviceKeyRequest(plugin: CratePlugin, signal: AbortSignal) {
+export function openKeyRequest(plugin: CratePlugin, signal: AbortSignal) {
 	const connection = captureServerConnection(plugin);
 	const current = () => { signal.throwIfAborted(); connection.assertCurrent(); };
 	const http = new WorkerApiHttpClient(connection.origin, connection.token ?? '');

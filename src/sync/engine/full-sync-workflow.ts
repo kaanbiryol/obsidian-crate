@@ -12,7 +12,7 @@ import { getPathEntry } from '../../protocol/path-record';
 import { namespaceConflictLookup } from '../namespace-conflicts';
 import type { DownloadRequest } from '../transfer/download';
 import type { FullSyncPlan } from '../planner/types';
-import { completeTransferResult, handleWorkflowError } from '../sync-outcome';
+import { completeTransferResult, handleWorkflowError } from '../sync-attempt';
 import { applyDiffs } from '../transfer/process';
 import type { SyncWorkflowContext } from './standard-sync-workflow';
 

@@ -3,7 +3,7 @@ import type { SyncResult } from '../types';
 import type { FileDiff } from '../planner/types';
 import type { FileEntry } from '../../protocol/sync-types';
 import { runSyncWorkflow, type SyncWorkflowContext } from './standard-sync-workflow';
-import { AUTH_ERROR_MESSAGE, ReconnectNotice } from '../sync-outcome';
+import { AUTH_ERROR_MESSAGE, ReconnectNotice } from '../sync-attempt';
 import { recordSyncError } from '../issues';
 import { Notice } from '../../test/mocks/obsidian';
 

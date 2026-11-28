@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseChanges, parseChangesCheck, parseFileMetadata, parseManifestPage, ServerBehindError } from './read-contracts';
-import { parseFileVersions } from './version-contract';
+import { parseFileVersions } from './file-versions-contract';
 
 const entry = { hash: 'a'.repeat(64), size: 5, modified: '2026-09-09 12:00:00', revision: 'opaque revision/with space' };
 const page = { version: 1, files: { 'note.md': entry }, lastSeq: 1, snapshotSeq: 1, hasMore: false };

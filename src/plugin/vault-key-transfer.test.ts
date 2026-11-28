@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type CratePlugin from './CratePlugin';
 import { createVaultKeyBundle, generateRecoveryCode, sealRecoveryBundle } from '../encryption/key-bundle';
 import { createEncryptionState } from '../encryption/server-state';
-import { openDeviceKeyRequest, openWebAppPairing } from './web-app-pairing';
+import { openKeyRequest, openKeyApproval } from './vault-key-transfer';
 import { PAIRING_CAPABILITY, type PairingContext } from '../encryption/pairing/protocol';
 import { SECRET_KEYS } from '../platform/secret-keys';
 
@@ -35,7 +35,7 @@ async function fixture() {
 }
 it('releases the unlocked vault keys only after confirming the active server state', async () => {
 	const f = await fixture();
-	const session = await openWebAppPairing(f.plugin, f.controller.signal);
+	const session = await openKeyApproval(f.plugin, f.controller.signal);
 	expect(mocks.state).not.toHaveBeenCalled();
 	await session.transport.read(); await session.transport.read();
 	expect(mocks.state).not.toHaveBeenCalled();
@@ -47,7 +47,7 @@ it.each(['locked', 'changed token', 'changed keys', 'closed', 'wrong origin', 'n
 	const f = await fixture();
 	if (problem === 'locked') f.values.delete(SECRET_KEYS.ENCRYPTION_KEYS);
 	const work = async () => {
-		const session = await openWebAppPairing(f.plugin, f.controller.signal);
+		const session = await openKeyApproval(f.plugin, f.controller.signal);
 		if (problem === 'changed token') f.values.set(SECRET_KEYS.AUTH_TOKEN, 'other');
 		if (problem === 'changed keys') f.values.set(SECRET_KEYS.ENCRYPTION_KEYS, JSON.stringify(await createVaultKeyBundle()));
 		if (problem === 'closed') f.controller.abort();
@@ -60,7 +60,7 @@ it.each(['locked', 'changed token', 'changed keys', 'closed', 'wrong origin', 'n
 });
 it('fences a pending approval when the modal closes during its state read', async () => {
 	const f = await fixture();
-	const session = await openWebAppPairing(f.plugin, f.controller.signal);
+	const session = await openKeyApproval(f.plugin, f.controller.signal);
 	mocks.state.mockImplementationOnce(async () => { f.controller.abort(); return f.state; });
 	await expect(session.payload(f.context)).rejects.toThrow();
 	// Closing the UI can still cancel an accepted relay record.
@@ -70,7 +70,7 @@ it('fences a pending approval when the modal closes during its state read', asyn
 
 it('unlocks with requested keys only while the vault is unchanged', async () => {
 	const f = await fixture();
-	const request = openDeviceKeyRequest(f.plugin, f.controller.signal);
+	const request = openKeyRequest(f.plugin, f.controller.signal);
 	await expect(request.unlock({ bundle: f.bundle })).rejects.toThrow('The vault changed');
 	await request.start();
 	expect(mocks.pairing).toHaveBeenCalledWith(expect.objectContaining({ vaultId: f.state.vaultId, generation: f.state.generation, origin: 'https://server.test' }), expect.anything(), expect.any(Function));
@@ -83,7 +83,7 @@ it('unlocks with requested keys only while the vault is unchanged', async () => 
 
 it.each([['extra fields', (bundle: unknown) => ({ bundle, note: 'x' })], ['an invalid bundle', () => ({ bundle: { vaultId: 'x' } })]])('refuses a key transfer with %s', async (_name, packet) => {
 	const f = await fixture();
-	const request = openDeviceKeyRequest(f.plugin, f.controller.signal);
+	const request = openKeyRequest(f.plugin, f.controller.signal);
 	await request.start();
 	await expect(request.unlock(packet(f.bundle))).rejects.toThrow('Invalid key transfer.');
 	expect(mocks.unlock).not.toHaveBeenCalled();
@@ -92,6 +92,6 @@ it.each([['extra fields', (bundle: unknown) => ({ bundle, note: 'x' })], ['an in
 it('requests keys only from an encrypted vault', async () => {
 	const f = await fixture();
 	mocks.state.mockResolvedValue({ ...f.state, mode: 'resetting' });
-	await expect(openDeviceKeyRequest(f.plugin, f.controller.signal).start()).rejects.toThrow('This vault is not encrypted');
+	await expect(openKeyRequest(f.plugin, f.controller.signal).start()).rejects.toThrow('This vault is not encrypted');
 	expect(mocks.pairing).not.toHaveBeenCalled();
 });

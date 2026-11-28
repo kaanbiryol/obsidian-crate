@@ -16,7 +16,7 @@ import {
 	handleWorkflowError,
 	type SyncStatus,
 	type WorkflowCompletionContext,
-} from '../sync-outcome';
+} from '../sync-attempt';
 import { runFullSync } from './full-sync-workflow';
 
 const logger = createLogger('SyncEngine');

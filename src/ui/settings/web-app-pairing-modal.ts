@@ -1,7 +1,7 @@
 import { createModalActions, createModalFooter, SharedModal } from '../plugin/shared-modal';
 import type { Setting } from 'obsidian';
 import type CratePlugin from '../../plugin/CratePlugin';
-import { openWebAppPairing } from '../../plugin/web-app-pairing';
+import { openKeyApproval } from '../../plugin/vault-key-transfer';
 import { answerAppPairing } from '../../encryption/pairing/session';
 import { PairingEndedError } from '../../encryption/pairing/protocol';
 
@@ -36,7 +36,7 @@ export class WebAppPairingModal extends SharedModal {
 			instructions.setText(error instanceof Error ? error.message : 'Could not connect. Try again.');
 		};
 		void (async () => {
-			const connection = await openWebAppPairing(this.plugin, this.controller.signal);
+			const connection = await openKeyApproval(this.plugin, this.controller.signal);
 			this.cancel = id => connection.cancel(id);
 			let polling = false;
 			const deadline = Date.now() + 5 * 60_000;

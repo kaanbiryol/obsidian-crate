@@ -9,7 +9,7 @@ import type { DiffApplyOutcome } from '../transfer/types';
 import type { PendingKey } from '../pending/pending-change';
 import type { UploadPreparedFilesOptions } from '../transfer/upload';
 import type { VaultFile } from '../local/file-discovery';
-import type { InitialConfigPull } from '../manifest/initial-config-pull';
+import type { InitialConfigPull } from '../manifest/initial-config-pull-state';
 import type { LocalManifestView } from '../manifest/manifest';
 import type { SyncSettings } from '../settings';
 

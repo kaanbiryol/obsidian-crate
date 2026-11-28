@@ -1,6 +1,6 @@
 import { createPathRecord, getPathEntry } from '../../protocol/path-record';
 import type { FileEntry } from '../../protocol/sync-types';
-import type { InitialConfigPull } from '../manifest/initial-config-pull';
+import type { InitialConfigPull } from '../manifest/initial-config-pull-state';
 import type { FullSyncPlannerContext } from './types';
 
 /** Obsidian writes this note into every new vault, including on mobile. */

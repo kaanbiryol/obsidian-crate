@@ -108,7 +108,7 @@ ESLint (`eslint.config.mts`) enforces these boundaries; the Worker and sync rule
 | `src/sync/` | `reminders/`, `reading/` or `plugin/`. Features plug in through callbacks the plugin wires |
 | Shared domain modules (`reminders/core/`, `reading/core/`, `reading/extraction/`, `protocol/`, `encryption/`, `platform/`) | `obsidian` |
 | Shared UI (`ui/shared/`, `reminders/ui/{shared,reminder-editor,views,format}/`, `reading/ui/` except `reading/ui/plugin/`) | `obsidian` and the Obsidian adapters in `ui/plugin/` and `reminders/ui/plugin/` |
-| `src/pwa/` | The Obsidian adapters, `PluginRemindersAppShell`, and `@base-ui/react/button` (use `ui/shared/Button` or `PwaButton`) |
+| `src/pwa/` | `obsidian`, the Obsidian adapters, `PluginRemindersAppShell`, `plugin/`, the plugin-only `ui/` folders (`settings`, `activity`, `cloudflare`, `sync-status`, `obsidian-icon`), `reading/ui/plugin`, and `@base-ui/react/button` (use `ui/shared/Button` or `PwaButton`) |
 
 Feature data reaches sync only through injection. In an encrypted vault, `plugin/note-projection.ts` builds each note's public data (its Reading card, else its reminder schedules) and the plugin passes it to `SyncRuntime`, which hands it to `SyncApiClient.configureEncryption`.
 
@@ -127,7 +127,7 @@ Paths are relative to `src/`; `worker/` means `cloudflare/worker/`.
 | `plugin/cloudflare/`, `plugin/self-hosted-connection.ts`, `plugin/connection-operation.ts`, `plugin/vault-replacement.ts` | Cloudflare operations and connection; self-hosted connection; one connection flow at a time; confirming vault replacement when joining a server that has files |
 | `plugin/server-request.ts`, `plugin/server-setup.ts`, `plugin/shared-settings-sync.ts` | Guarded feature requests; repeatable server setup steps; shared settings pull and push |
 | `plugin/note-projection.ts` | Public per-note data for encrypted sync |
-| `plugin/device-pairing.ts`, `plugin/web-app-pairing.ts`, `plugin/web-app-enrollment.ts`, `plugin/encryption-setup.ts` | Device pairing links; web app key approval; web app setup links; encryption state checks |
+| `plugin/device-pairing.ts`, `plugin/vault-key-transfer.ts`, `plugin/web-app-enrollment.ts`, `plugin/encryption-setup.ts` | Device pairing links; vault key approval for web apps and devices, and device key requests; web app setup links; encryption state checks |
 | `plugin/crate-update/` | Copies Crate releases between the user's devices through the vault; a device installs only a strictly newer release |
 | `ui/sync-status/` | Status bar and mobile header sync indicators; see [plugin UI](plugin-ui.md#sync-status) |
 | `ui/activity/` | Sync activity: status, pending changes, history, restore and conflict review |
@@ -159,7 +159,7 @@ Paths are relative to `src/`; `worker/` means `cloudflare/worker/`.
 | `sync/diagnostics/` | Diagnostic checks and export, request and upload diagnostics, timings |
 | `sync/worker-api/` | `SyncApiClient`: HTTP, read and mutation contracts, encryption guard |
 | `sync/secret-storage.ts` | `SecretStorageService` |
-| `sync/sync-outcome.ts`, `sync/settings.ts` | Sync attempts and published results; the sync settings slice |
+| `sync/sync-attempt.ts`, `sync/settings.ts` | Sync attempts and published results; the sync settings slice |
 
 ### Reminders and Reading modules
 
@@ -261,7 +261,7 @@ See the [sync pipeline](sync-pipeline.md) for the end-to-end flow and the [proto
 
 #### Runtime and configuration
 
-- `SyncRuntime` (`sync/runtime/runtime.ts`) owns lifecycle. `startup-sync.ts` runs the startup sync, and the runtime keeps initialization revision checks. `vault-event-gate.ts` admits vault events to the current engine; it records the events that arrive during the startup sync and replays them when the sync finishes.
+- `SyncRuntime` (`sync/runtime/runtime.ts`) owns lifecycle. `startup-sync.ts` runs the startup sync, and the runtime keeps initialization revision checks. `configuration-queue.ts` serializes configuration changes, and `current-engine-guard.ts` rejects a read or review whose engine was replaced while it ran. `vault-event-gate.ts` admits vault events to the current engine; it records the events that arrive during the startup sync and replays them when the sync finishes.
 - `connection-workflow.ts` owns connecting and disconnecting, including validation, credential revocation, local state cleanup and settings persistence. `encryption-reset-workflow.ts` owns the durable remote reset, local invalidation and upload sequence, whether it turns encryption off or on. `address-workflow.ts` owns verified encrypted connection and reset-address moves.
 - `SyncRuntime` serializes these configuration changes and supplies stop, drain, initialize and cancellation checks; workflows do not calculate lifecycle generations or register events. The configuration queue captures authority when it accepts each operation and verifies it before dispatch; workflows also check it after asynchronous work. Shutdown invalidates queued resets, address changes, connection changes and encryption setup even when the caller supplies no cancellation signal. `sync/connection/connection-errors.ts` defines stable codes for owned setup failures, which settings uses to keep recovery guidance while redacting unknown transport failures.
 - `history-workflow.ts` keeps pause, persistence, application, sync, verification and resumption together; the runtime supplies connection identity checks and the ordinary sync-operation wrapper.
@@ -270,8 +270,8 @@ See the [sync pipeline](sync-pipeline.md) for the end-to-end flow and the [proto
 
 #### Engine lifecycle
 
-- `sync/engine/contexts.ts` builds the transfer, workflow and queue contexts once, binding planners and transfers directly to their dependencies; only the planners that snapshot settings are built per sync. The engine supplies live state, pending paths, lifecycle guards and reconciliation; planner and transfer calls do not go through engine forwarding methods. Planner cancellation checks, transfer baseline reads and workflow setup completion are required context dependencies, including in test fixtures.
-- Every sync entry (standard, forced, queue flush and queue reconciliation) starts through `beginSyncAttempt` in `sync/sync-outcome.ts`, which publishes every result and shows the reconnect notice once per authorization failure. Results carry an explicit completed, cancelled or failed outcome. Cancellation keeps transfer counts and diagnostics but publishes no successful sync, history checkpoint or error notice; aggregation and finalization preserve cancellation rather than inferring completion from an empty error list.
+- `sync/engine/contexts.ts` builds the transfer, workflow and queue contexts once (pre-transfer upload recovery and vault-replacement checks live in `transfer-preflight.ts`, held-path rechecks in `held-recheck.ts`), binding planners and transfers directly to their dependencies; only the planners that snapshot settings are built per sync. The engine supplies live state, pending paths, lifecycle guards and reconciliation; planner and transfer calls do not go through engine forwarding methods. Planner cancellation checks, transfer baseline reads and workflow setup completion are required context dependencies, including in test fixtures.
+- Every sync entry (standard, forced, queue flush and queue reconciliation) starts through `beginSyncAttempt` in `sync/sync-attempt.ts`, which publishes every result and shows the reconnect notice once per authorization failure. Results carry an explicit completed, cancelled or failed outcome. Cancellation keeps transfer counts and diagnostics but publishes no successful sync, history checkpoint or error notice; aggregation and finalization preserve cancellation rather than inferring completion from an empty error list.
 - `initial-setup.ts` orders the initial configuration pull and reminder setup. `sync()` runs an unfinished server initial import (`initial-import.ts`) before reconciliation; there is no separate initial-sync mode.
 - The engine keeps cancellation, exclusive-operation checks and active-work tracking, including local checkpoint saves. Shutdown drains those writes, accepted conflict mutations, background recovery and Markdown-cache work before a replacement engine can load their files, and the runtime attaches a completed checkpoint only while its originating engine is current. The conflict store closes after its producers settle, finishes queued writes and rejects new mutations; serialization within one store cannot protect replacement stores.
 - `file-operations.ts` binds durable uploads, restores and rename deletion guards to one engine's manifest and Markdown cache. Planners, transfers and the queue receive this required handle; `SyncApiClient` keeps its raw endpoint methods and its HTTP, protocol and encryption concerns. Restore writes take part in shutdown draining, and the runtime finishes a restore only after successful reconciliation by the same engine.

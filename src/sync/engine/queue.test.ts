@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDeferred } from '../runtime/runtime-test-harness';
 import { HttpError } from '../worker-api/client';
 import { Notice } from '../../test/mocks/obsidian';
-import { AUTH_ERROR_MESSAGE } from '../sync-outcome';
+import { AUTH_ERROR_MESSAGE } from '../sync-attempt';
 import type { SyncResult } from '../types';
 import {
 	createHarness,

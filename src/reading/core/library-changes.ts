@@ -1,6 +1,6 @@
-import type { ReadingItem } from '../core/model';
-import { inReadingSection, type ReadingSection } from '../core/reading-presentation';
-import { highlightedAt } from '../core/search-terms';
+import type { ReadingItem } from './model';
+import { inReadingSection, type ReadingSection } from './reading-presentation';
+import { highlightedAt } from './search-terms';
 
 /** What changed between two library revisions: the notes listed now, and the paths that no
  * longer list a note (deleted, moved away, hidden as a duplicate). */

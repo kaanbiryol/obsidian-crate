@@ -6,7 +6,7 @@ import { isAbortError } from '../abort';
 import { isQueueTerminalFailure, isRetryableSyncError, isVersionConflict, isVersionConflictError } from '../failures';
 import { createEmptySyncResult, finalizeSyncResult } from '../sync-result';
 import { syncErrorIssues, formatSyncIssue, SkippedFileError, withSyncFileContext } from '../issues';
-import { beginSyncAttempt, completeTransferResult, completeWorkflowResult, handleWorkflowError } from '../sync-outcome';
+import { beginSyncAttempt, completeTransferResult, completeWorkflowResult, handleWorkflowError } from '../sync-attempt';
 import { namespaceConflictLookup } from '../namespace-conflicts';
 import { deferBlockedUploads, planQueueDeletes } from './delete-plan';
 import type { UploadPreparedFilesOptions } from '../transfer/upload';
@@ -18,7 +18,7 @@ import type { ConditionalDeleteCandidate } from '../transfer/delete-batches';
 import type { FileEntry, MutationFailure } from '../../protocol/sync-types';
 import type { SyncIssue, SyncResult, SyncState } from '../types';
 import type { PreparedUpload } from '../transfer/types';
-import type { WorkflowCompletionContext } from '../sync-outcome';
+import type { WorkflowCompletionContext } from '../sync-attempt';
 
 interface QueueManifest {
 	getEntry(path: string): Readonly<FileEntry> | undefined;

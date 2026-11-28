@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { sameJson } from '@/platform/validation';
 import type { ReadingItem } from '../core/model';
 import type { ReadingSection, ReadingTag } from '../core/reading-presentation';
-import { applyReadingChanges, type ReadingLibraryChanges } from './library-changes';
+import { applyReadingChanges, type ReadingLibraryChanges } from '../core/library-changes';
 
 /** A host whose library stays on a server: each section, search and tag reads its own pages. */
 export interface ReadingLibrarySource {

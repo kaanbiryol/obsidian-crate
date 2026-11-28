@@ -205,7 +205,7 @@ after a host restart.
 without conflicts, subsequent concurrent settings edits, edits during download,
 and interrupted first pulls across restart. `planner/initial-config-pull.test.ts` covers
 the eligibility boundary, custom configuration folders and checkpoint persistence;
-`manifest/initial-config-pull.test.ts` covers checkpoint validation. Physical Obsidian acceptance should start with an empty vault,
+`manifest/initial-config-pull-state.test.ts` covers checkpoint validation. Physical Obsidian acceptance should start with an empty vault,
 install BRAT and Crate, connect to an existing server, and verify the resulting
 theme and settings after the first sync and an Obsidian reload.
 

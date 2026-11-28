@@ -30,9 +30,9 @@ ${obsidianDomHelpers}
 window.openPairing = () => { window.modal=new WebAppPairingModal({app:{}}); window.modal.onOpen(); };
 window.closePairing = () => window.modal.close();
 ` }, bundle: true, write: false, format: 'iife', platform: 'browser', loader: { '.scss': 'empty' }, plugins: [{ name: 'obsidian-host', setup(builder) {
-  builder.onResolve({ filter: /(^obsidian$|plugin\/web-app-pairing$)/ }, args => ({ path: args.path, namespace: 'host' }));
+  builder.onResolve({ filter: /(^obsidian$|plugin\/vault-key-transfer$)/ }, args => ({ path: args.path, namespace: 'host' }));
   builder.onLoad({ filter: /.*/, namespace: 'host' }, args => ({ contents: args.path === 'obsidian' ? obsidianDialogModule : `
-export async function openWebAppPairing(plugin,signal) {
+export async function openKeyApproval(plugin,signal) {
  const current=()=>signal.throwIfAborted();
  const request=async(id,body)=>{current(); const r=await fetch('/encryption/pairing'+(id?'?id='+id:''),{method:body?'POST':'GET',headers:{Authorization:'Bearer mac'},body:body?JSON.stringify(body):undefined,signal});current(); if(!r.ok)throw new Error('Connection lost');return r.json();};
  return {current,validate:()=>{},transport:{read:id=>request(id),write:body=>request(null,body)},payload:async()=>window.testPayload,cancel:async id=>{await fetch('/encryption/pairing',{method:'POST',headers:{Authorization:'Bearer mac'},body:JSON.stringify({action:'cancel',id})});}};}

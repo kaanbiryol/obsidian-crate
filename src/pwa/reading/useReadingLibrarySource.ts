@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { createLibraryPageCache, prefetchLibrarySection, type LibraryPageCache, type ReadingLibrarySource } from '@/reading/ui/useLibraryPages';
 import type { ReadingSection } from '@/reading/core/reading-presentation';
 import type { ReadingItem } from '@/reading/core/model';
-import type { ReadingLibraryChanges } from '@/reading/ui/library-changes';
+import type { ReadingLibraryChanges } from '@/reading/core/library-changes';
 import type { DockTab } from '../settings/dock-preferences';
 import { queryReadingItems, queryReadingTags } from './api';
 import { presentReadingItems } from './pending-view';

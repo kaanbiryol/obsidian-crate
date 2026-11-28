@@ -27,7 +27,7 @@ import { createSyncIgnoreMatcher, type SyncIgnoreMatcher } from '../local/ignore
 import { createExclusionCleanupReview } from './exclusion-cleanup';
 import { createRawConfigEventHandler } from './raw-config-events';
 import { runForceFullSyncWorkflow } from './force-sync-workflow';
-import { AUTH_ERROR_MESSAGE, ReconnectNotice } from '../sync-outcome';
+import { AUTH_ERROR_MESSAGE, ReconnectNotice } from '../sync-attempt';
 import { SyncEngineContexts, type SyncEngineContextDependencies } from './contexts';
 import { runReconcileWorkflow } from './reconcile-workflow';
 import { SyncEngineLifecycle, type SyncEngineLifecycleDependencies } from './lifecycle';

@@ -2,7 +2,7 @@ import { isRecord, isSha256Hex } from '../../platform/validation';
 import { reminderOperationDay } from '../../protocol/reminder-operation';
 import { isSyncRevision } from '../../protocol/sync-validation';
 import type { RemoteFileVersion, RestoreFileRequest } from '../../protocol/sync-types';
-import { parseFileVersions } from '../worker-api/version-contract';
+import { parseFileVersions } from '../worker-api/file-versions-contract';
 import { isWirePath } from '../../protocol/encrypted-path';
 
 export interface RestoreIntent {

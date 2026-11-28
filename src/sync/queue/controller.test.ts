@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pendingChangeKey } from '../pending/pending-change';
 import { createEmptySyncResult } from '../sync-result';
-import { ReconnectNotice } from '../sync-outcome';
+import { ReconnectNotice } from '../sync-attempt';
 import type { SyncResult } from '../types';
 import { SyncQueueController } from './controller';
 import { createAbortError } from '../abort';

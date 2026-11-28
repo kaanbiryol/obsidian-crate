@@ -3,7 +3,7 @@ import { diffOrdered, encodeLogHeader, encodeLogRecord, encodeLogState, replayMa
 import { UploadJournal } from '../durability/upload-journal';
 import { MoveJournal } from '../transfer/move-journal';
 import { parseRestoreIntents, type RestoreIntent } from '../durability/restore-intent';
-import { parseInitialConfigPull, type InitialConfigPull } from './initial-config-pull';
+import { parseInitialConfigPull, type InitialConfigPull } from './initial-config-pull-state';
 import { MAX_UPLOAD_DIAGNOSTICS, normalizeUploadDiagnostics, type UploadDiagnostic } from '../diagnostics/upload-diagnostics';
 import { createAbortError } from '../abort';
 /**

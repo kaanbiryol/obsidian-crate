@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { ReadingItem } from '../core/model';
+import type { ReadingItem } from './model';
 import { applyReadingChanges } from './library-changes';
 
 const article = (n: number, changes: Partial<ReadingItem> = {}): ReadingItem => ({ crate_reading_version: 1, crate_reading_id: `12345678-1234-4123-8123-${String(n).padStart(12, '0')}`,

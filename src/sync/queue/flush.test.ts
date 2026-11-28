@@ -13,7 +13,7 @@ import type { PreparedUpload } from '../transfer/types';
 import { HttpError } from '../worker-api/client';
 import { LocalFilePresentError } from '../local/local-absence';
 import { BATCH_DELETE_MAX_FILES } from '../../protocol/sync-limits';
-import { AUTH_ERROR_MESSAGE, ReconnectNotice } from '../sync-outcome';
+import { AUTH_ERROR_MESSAGE, ReconnectNotice } from '../sync-attempt';
 import { moveRemoteFiles } from '../transfer/move';
 import type { BatchMoveFile, BatchMoveResponse } from '../../protocol/sync-types';
 

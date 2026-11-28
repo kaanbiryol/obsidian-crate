@@ -5,7 +5,7 @@ import { reset } from 'cloudflare:test';
 import { applySchema } from '../../test-support/schema-test-harness';
 import { handleListFileVersions, SEARCH_WINDOW } from './list';
 import { handleRestoreFileVersion } from './handlers';
-import { parseFileVersions } from '../../../../sync/worker-api/version-contract';
+import { parseFileVersions } from '../../../../sync/worker-api/file-versions-contract';
 import { createReminderOperationId } from '../../../../protocol/reminder-operation';
 import { sha256Hex } from '../../../../platform/sha256';
 

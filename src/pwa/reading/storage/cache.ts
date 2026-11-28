@@ -1,4 +1,4 @@
-import type { ReadingLibraryChanges } from '@/reading/ui/library-changes';
+import type { ReadingLibraryChanges } from '@/reading/core/library-changes';
 import type { ReadingItem } from '@/reading/core/model';
 import { isRecord } from '@/platform/validation';
 import { base64ToArrayBuffer } from '@/platform/base64';

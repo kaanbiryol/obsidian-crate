@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { parseInitialConfigPull } from './initial-config-pull';
+import { parseInitialConfigPull } from './initial-config-pull-state';
 
 const settingsPath = '.obsidian/appearance.json';
 

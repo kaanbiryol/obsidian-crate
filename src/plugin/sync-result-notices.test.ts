@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { SyncResult, SyncState } from '../sync/types';
 import { createEmptySyncResult } from '../sync/sync-result';
-import { AUTH_ERROR_MESSAGE } from '../sync/sync-outcome';
+import { AUTH_ERROR_MESSAGE } from '../sync/sync-attempt';
 import { RESTART_NOTICE, registerSyncResultNotices } from './sync-result-notices';
 
 const { notices } = vi.hoisted(() => ({ notices: [] as string[] }));

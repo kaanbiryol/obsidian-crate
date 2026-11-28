@@ -8,7 +8,7 @@ import {
 	handleWorkflowError,
 	type SyncStatus,
 	type WorkflowCompletionContext,
-} from '../sync-outcome';
+} from '../sync-attempt';
 
 const logger = createLogger('SyncEngine');
 

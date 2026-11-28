@@ -3,7 +3,7 @@ import { Notice, type Setting } from 'obsidian';
 import type CratePlugin from '../../plugin/CratePlugin';
 import { offerFeatureChoice } from '../../plugin/feature-choice';
 import { startVaultReplacement } from '../../plugin/sync-integration';
-import { openDeviceKeyRequest } from '../../plugin/web-app-pairing';
+import { openKeyRequest } from '../../plugin/vault-key-transfer';
 import { PairingEndedError } from '../../encryption/pairing/protocol';
 import { EncryptionModal } from './encryption/encryption-modal';
 
@@ -11,7 +11,7 @@ import { EncryptionModal } from './encryption/encryption-modal';
 export class DeviceKeyPairingModal extends SharedModal {
 	private readonly controller = new AbortController();
 	private timer?: number;
-	private attempt?: Awaited<ReturnType<ReturnType<typeof openDeviceKeyRequest>['start']>>;
+	private attempt?: Awaited<ReturnType<ReturnType<typeof openKeyRequest>['start']>>;
 	private finished = false;
 	constructor(private readonly plugin: CratePlugin) { super(plugin.app); }
 	onOpen(): void {
@@ -38,7 +38,7 @@ export class DeviceKeyPairingModal extends SharedModal {
 			.addButton(button => button.setButtonText('Cancel').onClick(() => this.close()));
 		addCancel(createModalActions(actions));
 
-		const request = openDeviceKeyRequest(this.plugin, this.controller.signal);
+		const request = openKeyRequest(this.plugin, this.controller.signal);
 		let confirmed = false, polling = false;
 		const showError = (error: unknown) => {
 			if (this.controller.signal.aborted) return;

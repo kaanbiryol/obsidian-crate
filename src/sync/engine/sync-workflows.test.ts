@@ -5,7 +5,7 @@ import {
 	toArrayBuffer,
 } from './engine-test-harness';
 import { Notice } from '../../test/mocks/obsidian';
-import { AUTH_ERROR_MESSAGE } from '../sync-outcome';
+import { AUTH_ERROR_MESSAGE } from '../sync-attempt';
 import { HttpError } from '../worker-api/client';
 import type { SyncResult } from '../types';
 

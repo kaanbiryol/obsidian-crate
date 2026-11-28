@@ -12,7 +12,7 @@ import { captureServerArticle } from './capture-article';
 import { readingImageType } from '@/reading/core/article-images';
 export { ReadingApiError } from './session/api-error';
 import { isReadingArticle, isReadingItem, parseReadingChanges, parseReadingListPage, type ReadingArticle, type ReadingChangesAnswer } from './storage/record-validation';
-import { applyReadingChanges } from '@/reading/ui/library-changes';
+import { applyReadingChanges } from '@/reading/core/library-changes';
 import { mapBounded } from '@/platform/map-bounded';
 import { sha256Hex } from '@/platform/sha256';
 import { isSha256Hex } from '@/platform/validation';

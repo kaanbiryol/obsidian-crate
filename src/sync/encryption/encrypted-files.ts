@@ -11,7 +11,7 @@ import { requestFileMetadata } from '../worker-api/read-contracts';
 import { decryptJson, encryptJson } from '../../encryption/envelope';
 import { validateEncryptedSettings, type EncryptedSettings } from '../../encryption/settings-format';
 import type { RestoreIntent } from '../durability/restore-intent';
-import { requestFileVersions } from '../worker-api/version-contract';
+import { requestFileVersions } from '../worker-api/file-versions-contract';
 import { BATCH_DOWNLOAD_MAX_FILES, ENCRYPTION_METADATA_BATCH } from '../../protocol/sync-limits';
 import { bytesMatch } from '../../platform/sha256';
 import { PathIndex } from './path-index';
