@@ -41,8 +41,8 @@ Reminders with only a date alert at your **All-day notification time**. Without 
 On desktop, Obsidian can show reminder alerts itself, so reminders work even when no server is connected. These alerts only appear while Obsidian is open.
 
 1. Open **Settings → Crate → Reminders** and check that **Enable reminders** is on.
-2. Check that **Desktop notifications** is on.
-3. For reminders with a date but no time, set **All-day notification time**. Without a server it's under **Reminders**. With a server it's under **Notifications** and applies to every device, even with **Push notifications** off.
+2. Open **Notifications** and check that **Desktop notifications** is on.
+3. For reminders with a date but no time, set **All-day notification time** in the same section. Without a server it applies to this computer only. With a server it applies to every device, even with **Push notifications** off.
 
 When Obsidian opens, it alerts once for reminders that fell due in the last day while it was closed. With sync on, it syncs first, so a reminder you completed on another device stays quiet. Several at once arrive as one summary.
 

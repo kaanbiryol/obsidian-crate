@@ -67,10 +67,10 @@ remain in the feature adapters.
 
 ## Plugin settings disclosure
 
-Plugin settings use three top-level groups: **Sync** for connection status,
+Plugin settings use four top-level groups: **Sync** for connection status,
 sync options, and web app access; **Features** for the matching **Reminders**,
 **Reading**, and **Notifications** disclosures, where Reminders and Reading also
-show without a server; and **Management** for
+show without a server; **Appearance** for **List style**; and **Management** for
 **Account and devices**, **Usage**, **Server**, and **Troubleshooting**. **Usage**
 shows Cloudflare account metrics and allowances when an account is configured. Feature switches
 live inside their disclosures. Collapsed rows summarize folder choices or status.
@@ -79,7 +79,10 @@ Obsidian mobile). Setting up a device opens a QR dialog with **Copy link**; if c
 access fails, the same dialog reveals a read-only setup link.
 Collapsed folder and timing summaries show current choices. Reminder display
 preferences disappear when local reminders are off; folder selection stays
-available. Notifications remain independent of the local reminders switch.
+available. **Notifications** shows while Reminders is on. Without a server it
+appears on desktop only, with **Desktop notifications** and a local all-day time;
+with a server **Desktop notifications** sits under **Push notifications**.
+**Appearance** shows without a server.
 Reading folder selection stays available while disabled because server folder
 changes require Reading to be off.
 

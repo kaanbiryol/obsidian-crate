@@ -64,16 +64,18 @@ export class CrateSettingTab extends PluginSettingTab {
 			this.renderSection(renderConnectionStatus, containerEl);
 			this.renderSection(renderSyncSection, containerEl);
 			this.renderSection(renderCrateWebApp, containerEl);
-			this.renderSection(renderAppearanceSettings, containerEl);
 		}
 
 		// Reminders and Reading work without a server, so they can be turned on before connecting.
 		createSettingsSectionHeading(containerEl, 'Features');
 		this.renderSection(renderRemindersSettings, containerEl.createDiv({ cls: 'crate-reminders-settings' }));
 		// Notifications are reminder settings, which the server refuses while Reminders is off.
-		if (isConfigured && this.plugin.remindersSettings.enabled) this.renderSection(renderNotificationsSection, containerEl);
+		// Without a server the section holds only Obsidian's desktop notifications.
+		if (this.plugin.remindersSettings.enabled) this.renderSection(renderNotificationsSection, containerEl);
 		this.renderSection(renderReadingSettings, containerEl);
 		this.renderSection(renderShowGetStartedSetting, containerEl);
+		// List style covers reminders and Reading, which work without a server.
+		this.renderSection(renderAppearanceSettings, containerEl);
 
 		if (showInfrastructure) {
 			createSettingsSectionHeading(containerEl, 'Management');

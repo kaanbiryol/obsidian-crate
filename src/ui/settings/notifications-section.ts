@@ -1,4 +1,4 @@
-import { Notice, Setting, type TextComponent, type ToggleComponent, type ButtonComponent } from 'obsidian';
+import { Notice, Platform, Setting, type TextComponent, type ToggleComponent, type ButtonComponent } from 'obsidian';
 import { createSettingsDisclosure } from '../plugin/settings-disclosure';
 import type CratePlugin from '../../plugin/CratePlugin';
 import { errorMessage } from '../../platform/logger';
@@ -12,11 +12,16 @@ import { bindCommittedText } from './input-helpers';
 
 export function renderNotificationsSection(context: SettingsSectionContext): () => void {
 	const { containerEl, plugin } = context;
+	// Without a server only Obsidian's desktop notifications remain, so mobile has nothing to show.
+	if (!plugin.syncRuntime.isConfigured()) {
+		if (Platform.isDesktopApp) renderLocalNotificationsSection(context);
+		return () => {};
+	}
 	let active = true;
 	const isActive = () => active;
 	const opened = openNotificationPolicy(plugin);
 	const content = createSettingsDisclosure(containerEl, 'Notifications', {
-		summary: plugin.settings.pushEnabled ? 'On · schedule, timezone, and devices' : 'Off',
+		summary: summarizeNotifications(plugin, plugin.settings.pushEnabled),
 		onOpen: notificationContent => {
 			if (!active) return;
 			let enabledToggle: ToggleComponent;
@@ -37,6 +42,7 @@ export function renderNotificationsSection(context: SettingsSectionContext): () 
 						} finally { toggle.setDisabled(false); }
 					});
 				});
+			if (Platform.isDesktopApp) renderDesktopNotificationsToggle(context, notificationContent, true);
 
 			const saveAllDayTime = async (time: string | null) => {
 				await opened.save({ allDayTime: time });
@@ -102,11 +108,56 @@ export function renderNotificationsSection(context: SettingsSectionContext): () 
 	void opened.loaded.then(() => {
 		if (!active || opened.loadError) return;
 		const summary = content.parentElement?.querySelector('.crate-settings-disclosure-summary');
-		if (summary) summary.textContent = (opened.policy?.enabled ?? plugin.settings.pushEnabled)
-			? 'On · schedule, timezone, and devices' : 'Off';
+		if (summary) summary.textContent = summarizeNotifications(plugin, opened.policy?.enabled ?? plugin.settings.pushEnabled);
 	});
 
 	return () => { active = false; };
+}
+
+function summarizeNotifications(plugin: CratePlugin, pushEnabled: boolean): string {
+	if (pushEnabled) return 'On · schedule, timezone, and devices';
+	return Platform.isDesktopApp && plugin.remindersSettings.desktopNotifications ? 'Desktop only' : 'Off';
+}
+
+function renderLocalNotificationsSection(context: SettingsSectionContext): void {
+	const { containerEl, plugin } = context;
+	createSettingsDisclosure(containerEl, 'Notifications', {
+		summary: plugin.remindersSettings.desktopNotifications ? 'Desktop only' : 'Off',
+		onOpen: content => {
+			renderDesktopNotificationsToggle(context, content, false);
+			new Setting(content)
+				.setName('All-day notification time')
+				.setDesc('This device · when reminders without a time notify. Leave empty to skip them.')
+				.addText(text => {
+					text.inputEl.type = 'time';
+					text.setPlaceholder('09:00').setValue(plugin.remindersSettings.allDayNotificationTime ?? '');
+					bindCommittedText(text, () => plugin.remindersSettings.allDayNotificationTime ?? '', async value => {
+						await plugin.writeRemindersSettings({ allDayNotificationTime: value ? normalizeTimeString(value) : null });
+						plugin.reminders?.notifications.refresh();
+					}, value => value === '' || normalizeTimeString(value) !== null,
+					error => `Failed to save notification time: ${errorMessage(error)}`);
+				});
+		},
+	});
+}
+
+function renderDesktopNotificationsToggle({ plugin, rerender }: SettingsSectionContext, containerEl: HTMLElement, connected: boolean): void {
+	new Setting(containerEl)
+		.setName('Desktop notifications')
+		.setDesc(connected
+			? 'This device · show reminders while Obsidian is open. If web app notifications are on in a browser on this computer, turn this off to avoid getting each reminder twice.'
+			: 'This device · show reminders while Obsidian is open. Reminders due while Obsidian was closed show when it opens, up to a day late.')
+		.addToggle(toggle => toggle
+			.setValue(plugin.remindersSettings.desktopNotifications)
+			.onChange(async value => {
+				try {
+					await plugin.writeRemindersSettings({ desktopNotifications: value });
+					plugin.reminders?.notifications.refresh();
+				} catch (error) {
+					new Notice(`Failed to save notification settings: ${errorMessage(error)}`);
+				}
+				rerender();
+			}));
 }
 
 function renderEnabledDevices(containerEl: HTMLElement, plugin: CratePlugin, apiClient: SyncApiClient, isActive: () => boolean): void {

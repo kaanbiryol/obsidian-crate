@@ -5,7 +5,7 @@ description: Turn Crate features on or off, pause them, choose folders, and look
 
 Crate does several things: vault sync, Reading, and Reminders. Use one, two, or all three. Notifications and encryption are optional extras you can add whenever you like.
 
-Everything lives under **Settings → Crate** in Obsidian. Expand **Reading** or **Reminders** under **Features** to see their controls, with or without a server. **Sync**, **Crate web app** and **Appearance** appear once a server is connected, and **Notifications** once Reminders is on too.
+Everything lives under **Settings → Crate** in Obsidian. Expand **Reading** or **Reminders** under **Features** to see their controls, with or without a server. **Appearance** is always there. **Sync** and **Crate web app** appear once a server is connected. **Notifications** appears once Reminders is on, on desktop even without a server.
 
 ## Choose your features
 
@@ -75,12 +75,11 @@ Appears once a server is connected. **Sync options** holds everything except **A
 | **Remove excluded server files** | Removes server copies of files you've since excluded. | All devices | - |
 | **End-to-end encryption** | Turns encryption on or off and manages keys. See [Encryption](/docs/features/encryption/). | All devices | Off |
 
-### Crate web app and Appearance
+### Crate web app
 
 | Setting | What it does | Applies to | Default |
 | --- | --- | --- | --- |
 | **Crate web app** | Opens the web app here, or shows a QR code or link to connect another device. See [Use the web app](/docs/features/web-app/). | - | - |
-| **Appearance → List style** | **Flat** rows or **Cards** for reminders, projects, and Reading, including reminders in notes. | This device | Flat |
 
 ### Reminders
 
@@ -94,8 +93,6 @@ Under **Features → Reminders**.
 | **Open reminders on startup** | Opens the reminders view when Obsidian starts. | This device | Off |
 | **Default reminders tab** | The tab the reminders view opens to. | This device | Inbox |
 | **Upcoming range (days)** | How many days ahead the Upcoming view shows. | This device | 7 |
-| **Desktop notifications** | Shows reminder alerts from Obsidian on this computer while it's open. See [Desktop notifications without a server](/docs/features/notifications/#desktop-notifications-without-a-server). | This device | On |
-| **All-day notification time** | When reminders with a date but no time alert. Here only without a server; with one, it's under **Notifications**. | This device | Empty, so they don't alert |
 
 ### Reading
 
@@ -109,15 +106,24 @@ Under **Features → Reading**.
 
 ### Notifications
 
-Appears once a server is connected and Reminders is on. See [Set up notifications](/docs/features/notifications/).
+Under **Features → Notifications**. Appears once Reminders is on. Without a server it shows only on desktop, with **Desktop notifications** and a local **All-day notification time**. See [Set up notifications](/docs/features/notifications/).
 
 | Setting | What it does | Applies to | Default |
 | --- | --- | --- | --- |
-| **Push notifications** | Sends reminder alerts to subscribed phones and browsers. | All devices | Off |
-| **Notification folder and timezone** | The reminders folder and timezone the server schedules alerts with. **Use this device’s settings** copies this device's. | All devices | - |
-| **All-day notification time** | When reminders with a date but no time alert. Leave empty to skip them. | All devices | Empty |
+| **Push notifications** | Sends reminder alerts to subscribed phones and browsers. Needs a server. | All devices | Off |
+| **Desktop notifications** | Shows reminder alerts from Obsidian on this computer while it's open. Desktop only. See [Desktop notifications without a server](/docs/features/notifications/#desktop-notifications-without-a-server). | This device | On |
+| **Notification folder and timezone** | The reminders folder and timezone the server schedules alerts with. **Use this device’s settings** copies this device's. Needs a server. | All devices | - |
+| **All-day notification time** | When reminders with a date but no time alert. Leave empty to skip them. With a server it applies to every device; without one, only to this one. | All devices with a server, otherwise this device | Empty |
 | **Notification devices** | Lists subscribed devices, and removes ones you no longer use. | - | - |
 | **Test notification** | Sends a test alert to every subscribed device. | - | - |
+
+### Appearance
+
+Shown with or without a server.
+
+| Setting | What it does | Applies to | Default |
+| --- | --- | --- | --- |
+| **List style** | **Flat** rows or **Cards** for reminders, projects, and Reading, including reminders in notes. | This device | Flat |
 
 ### Management
 

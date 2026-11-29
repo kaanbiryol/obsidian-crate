@@ -42,11 +42,17 @@ async function display(isConfigured: boolean, reminders = true): Promise<string[
 	return rendered;
 }
 
-it('shows reminders and Reading controls before a server is connected', async () => {
+it('shows reminders, Reading and appearance controls before a server is connected', async () => {
 	const sections = await display(false);
 	expect(MockSetting.instances.map(setting => setting.nameEl.textContent)).toContain('Features');
-	expect(sections).toEqual(expect.arrayContaining(['config', 'reminders', 'reading']));
-	expect(sections).not.toContain('notifications');
+	// Without a server the notifications section holds only desktop notifications.
+	expect(sections).toEqual(expect.arrayContaining(['config', 'reminders', 'notifications', 'reading', 'appearance']));
+});
+
+it('puts appearance after the features, outside the sync group', async () => {
+	const sections = await display(true);
+	expect(sections.indexOf('appearance')).toBe(sections.indexOf('show get started') + 1);
+	expect(sections.indexOf('appearance')).toBeLessThan(sections.indexOf('infrastructure'));
 });
 
 it('keeps notifications with the feature controls once connected', async () => {

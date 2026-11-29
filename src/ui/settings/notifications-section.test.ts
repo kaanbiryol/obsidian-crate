@@ -17,8 +17,8 @@ async function flushMicrotasks(): Promise<void> {
 }
 
 const confirmRemoval = vi.fn(async (_app: unknown, _options: { title: string }) => true);
-async function loadNotificationsSectionModule(expand = true) {
-	vi.doMock('obsidian', () => createObsidianUiModule());
+async function loadNotificationsSectionModule(expand = true, isDesktopApp = false) {
+	vi.doMock('obsidian', () => ({ ...createObsidianUiModule(), Platform: { isMobile: false, isDesktopApp } }));
 	vi.doMock('./qr-modal', () => ({
 		QRModal: class QRModal {
 			constructor(_app: unknown, data: string) {
@@ -81,6 +81,53 @@ describe('renderNotificationsSection', () => {
 		openSettingsDisclosures(container);
 		expect(getPushSubscriptions).toHaveBeenCalledOnce();
 		cleanup();
+	});
+
+	it('puts desktop notifications beside push notifications on a connected desktop', async () => {
+		const { renderNotificationsSection } = await loadNotificationsSectionModule(true, true);
+		const plugin = createPlugin({ getPushSubscriptions: vi.fn(async () => ({ subscriptions: [] })) }) as unknown as { remindersSettings: Record<string, unknown> };
+		plugin.remindersSettings.desktopNotifications = true;
+		renderNotificationsSection({ containerEl: new FakeElement('div') as never, plugin: plugin as never, rerender: vi.fn() });
+		const names = MockSetting.instances.map(setting => setting.nameEl.textContent);
+		expect(names.slice(0, 3)).toEqual(['Push notifications', 'Desktop notifications', 'All-day notification time']);
+	});
+
+	it('shows only desktop notifications and a local all-day time on a desktop without a server', async () => {
+		const { renderNotificationsSection } = await loadNotificationsSectionModule(true, true);
+		const plugin = createPlugin({}) as unknown as {
+			syncRuntime: { isConfigured: () => boolean }; remindersSettings: Record<string, unknown>;
+			writeRemindersSettings: ReturnType<typeof vi.fn>; reminders: { notifications: { refresh: ReturnType<typeof vi.fn> } };
+		};
+		plugin.syncRuntime.isConfigured = () => false;
+		plugin.remindersSettings.desktopNotifications = true;
+		plugin.reminders = { notifications: { refresh: vi.fn() } };
+		const rerender = vi.fn();
+		const container = new FakeElement('div');
+		renderNotificationsSection({ containerEl: container as never, plugin: plugin as never, rerender });
+		expect(container.collectText()).toContain('Desktop only');
+		expect(MockSetting.instances.map(setting => setting.nameEl.textContent)).toEqual(['Desktop notifications', 'All-day notification time']);
+
+		getSettingByName('Desktop notifications').toggles[0]!.change(false);
+		await flushMicrotasks();
+		expect(plugin.writeRemindersSettings).toHaveBeenCalledWith({ desktopNotifications: false });
+		expect(plugin.reminders.notifications.refresh).toHaveBeenCalledOnce();
+		expect(rerender).toHaveBeenCalledOnce();
+
+		const input = getSettingByName('All-day notification time').texts[0]!.inputEl;
+		input.value = '08:15';
+		input.blur();
+		await flushMicrotasks();
+		expect(plugin.writeRemindersSettings).toHaveBeenCalledWith({ allDayNotificationTime: '08:15' });
+		expect(updateNotificationPolicy).not.toHaveBeenCalled();
+	});
+
+	it('shows nothing on mobile without a server', async () => {
+		const { renderNotificationsSection } = await loadNotificationsSectionModule();
+		const plugin = createPlugin({}) as unknown as { syncRuntime: { isConfigured: () => boolean } };
+		plugin.syncRuntime.isConfigured = () => false;
+		const container = new FakeElement('div');
+		renderNotificationsSection({ containerEl: container as never, plugin: plugin as never, rerender: vi.fn() });
+		expect(container.children).toHaveLength(0);
 	});
 
 	it.each([null, '2026-09-06'])('shows notification enrollment and paused recovery state: %s', async disabled_at => {
@@ -475,6 +522,7 @@ function createPlugin(apiClient: Record<string, unknown>): never {
 		}),
 		writeRemindersSettings: vi.fn(),
 		syncRuntime: {
+			isConfigured: () => true,
 			getApiClient: () => stableApi ??= ({
 				getNotificationPolicy: vi.fn(async () => ({ policy: { folderPath: 'Reminders', timezone: 'America/New_York', allDayTime: '09:00', revision: 'policy-1', enabled: true } })),
 		ensureNotificationPolicy: vi.fn(async (policy: unknown) => ({ policy })),
