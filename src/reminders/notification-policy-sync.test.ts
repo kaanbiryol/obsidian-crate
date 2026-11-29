@@ -121,11 +121,12 @@ it('checks settings changed while an earlier confirmation is still in flight', a
 		return { policy: h.policy() };
 	});
 	const first = ensureReminderNotificationPolicy(h.plugin, true);
-	h.plugin.settings.pushEnabled = true;
+	const enabled = !h.plugin.settings.pushEnabled;
+	h.plugin.settings.pushEnabled = enabled;
 	const latest = ensureReminderNotificationPolicy(h.plugin, true);
 	release(); await Promise.all([first, latest]);
 	expect(h.ensureNotificationPolicy).toHaveBeenCalledTimes(2);
-	expect(h.ensureNotificationPolicy).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: true }));
+	expect(h.ensureNotificationPolicy).toHaveBeenLastCalledWith(expect.objectContaining({ enabled }));
 	await ensureReminderNotificationPolicy(h.plugin, true);
 	expect(h.ensureNotificationPolicy).toHaveBeenCalledTimes(2);
 });

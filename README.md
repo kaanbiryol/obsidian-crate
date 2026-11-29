@@ -61,7 +61,7 @@ Automatic sync is off by default on each device. After connecting, run **Crate: 
 - Like your other plugins, Crate's own release files (`main.js`, `manifest.json`, `styles.css`) sync between your devices through your server, so updating Crate on one device offers the same version on the others. Without encryption, each device asks before installing it; in an encrypted vault it installs on its own, because only your unlocked devices can create it. Turn this off per device with **Settings → Crate → Sync → Sync options → Sync Crate updates**.
 - Secrets and Cloudflare credentials are kept in Obsidian's secret storage.
 - Reading downloads saved links and their images from the original site. Obsidian downloads on your device; the web app asks your server, which doesn't store the link or the images when encryption is on. For X, Reddit, Bilibili and C2 wiki links it may also call a fixed list of public APIs, including the third-party FxTwitter API, with the saved link only.
-- Push notifications are optional. Payloads are encrypted, and the push provider sees only delivery metadata.
+- Push notifications reach only devices where you allow them in the web app. Payloads are encrypted, and the push provider sees only delivery metadata.
 - Optional [end-to-end encryption](docs/e2ee-implementation.md) hides note content from the server operator. Without it, the operator can read synced content.
 - Sync is not a backup. Keep an independent backup of any vault you use with Crate.
 - Remote deletions move local files to the vault's `.trash` folder.

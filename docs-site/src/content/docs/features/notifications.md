@@ -5,12 +5,12 @@ description: Receive reminder alerts, choose an all-day alert time, and turn not
 
 Get a nudge on your phone or computer when a reminder is due, even with Obsidian closed. Your server sends the alerts, so it needs to be running, and the reminder needs to have reached it through sync or the web app.
 
-Setup has two parts: turn alerts on for your vault in Obsidian, then allow notifications on each device that should receive them.
+Alerts are on for your vault by default, so setup is mostly allowing notifications on each device that should receive them. Nothing is sent until a device allows them.
 
 ## Enable alerts for your vault
 
 1. In Obsidian, open **Settings → Crate → Reminders** and check that **Enable reminders** is on.
-2. Expand **Notifications** and turn on **Push notifications**.
+2. Expand **Notifications** and check that **Push notifications** is on. It's on by default.
 3. Check the notification folder and timezone shown. To use this device's reminders folder and timezone, select **Use this device’s settings** under **Notification folder and timezone**.
 4. For reminders with a date but no time, set **All-day notification time**. Leave it empty if you only want alerts for reminders with a specific time.
 

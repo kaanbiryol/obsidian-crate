@@ -9,14 +9,14 @@ Everything lives under **Settings → Crate** in Obsidian. Expand **Reading** or
 
 ## Choose your features
 
-Everything starts off: automatic sync, Reading, Reminders, notifications, and encryption. If you connect to a server you already use, its shared settings come along.
+Everything starts off: automatic sync, Reading, Reminders, and encryption. **Push notifications** starts on, but nothing is sent until you allow notifications on a device in the web app. If you connect to a server you already use, its shared settings come along.
 
 Reading and Reminders change the notes in their folders: Reading adds properties to every Markdown note in the `Reading` folder, and Reminders adds hidden tracking IDs to checkboxes in the `Reminders` folder. That's why neither starts on its own. When you turn one on, Crate names the folder it will use and asks first. To use a different folder, change **Reading folder** or **Reminders folder** before turning the feature on.
 
 A few common setups:
 
 - **Just sync:** leave **Enable reading** and **Enable reminders** off.
-- **Reminders without alerts:** turn on Reminders and leave **Push notifications** off.
+- **Reminders without alerts:** turn on Reminders and don't allow notifications in the web app, or turn off **Push notifications**.
 - **Try before you set up a server:** turn on [Reading](/docs/features/reading/#save-your-first-article) or [Reminders](/docs/features/reminders/#create-a-reminder). Both work locally with their commands.
 
 ## Pause Reading or Reminders
@@ -110,7 +110,7 @@ Under **Features → Notifications**. Appears once Reminders is on. Without a se
 
 | Setting | What it does | Applies to | Default |
 | --- | --- | --- | --- |
-| **Push notifications** | Sends reminder alerts to subscribed phones and browsers. Needs a server. | All devices | Off |
+| **Push notifications** | Sends reminder alerts to phones and browsers that allowed notifications in the web app. Needs a server. | All devices | On |
 | **Desktop notifications** | Shows reminder alerts from Obsidian on this computer while it's open. Desktop only. See [Desktop notifications without a server](/docs/features/notifications/#desktop-notifications-without-a-server). | This device | On |
 | **Notification folder and timezone** | The reminders folder and timezone the server schedules alerts with. **Use this device’s settings** copies this device's. Needs a server. | All devices | - |
 | **All-day notification time** | When reminders with a date but no time alert. Leave empty to skip them. With a server it applies to every device; without one, only to this one. | All devices with a server, otherwise this device | Empty |

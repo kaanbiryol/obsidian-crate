@@ -66,7 +66,8 @@ export const DEFAULT_SYNC_SETTINGS: PersistedSyncSettings = {
 	ignorePatterns: ['.git/', '.trash/', '*.tmp', '.DS_Store', '._*', 'Thumbs.db', 'desktop.ini', '*.swp', '*.swo'],
 	syncInterval: 300,
 	syncHistory: [],
-	pushEnabled: false,
+	// Nothing is sent until a device allows notifications in the web app, which is the opt-in.
+	pushEnabled: true,
 	debounceDelay: 5,
 	encryptedVaultId: null,
 	replaceVault: false,
