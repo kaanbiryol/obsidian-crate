@@ -21,9 +21,11 @@ export const bundleBudgets = {
 		// sync, reminder and Reading performance work bring it to 5.3729 MB raw / 2.4618 MB gzip.
 		// Narrower plugin dependencies and the key approval wording at 7e3f2ad19 measure
 		// 5.3742 MB raw / 2.4620 MB gzip; leaving a running sync alone on Sync now and the
-		// first settings pull's welcome note fix measure 5.3745 MB raw / 2.4621 MB gzip.
-		maxBytes: 5374500,
-		maxGzipBytes: 2462200,
+		// first settings pull's welcome note fix measure 5.3745 MB raw / 2.4621 MB gzip. The activity
+		// tab bar's vault history, pending review polish and sheet fixes measure 5.3753 MB raw /
+		// 2.4623 MB gzip.
+		maxBytes: 5375400,
+		maxGzipBytes: 2462300,
 	},
 	{
 		path: 'dist/styles.css',
@@ -31,8 +33,9 @@ export const bundleBudgets = {
 		// the reminder completion animation, Reading title placeholders, the failed article card and
 		// the simplified reader header and off-screen library Highlights rows measure 404.0 KB raw / 50.3 KB
 		// gzip across the plugin and shared PWA surfaces. Tailwind 4.3.5 brings it to 404.2 KB raw.
-		maxBytes: 404200,
-		maxGzipBytes: 50300,
+		// The activity tab bar, pending review polish and sheet fixes bring it to 404.4 KB raw.
+		maxBytes: 404400,
+		maxGzipBytes: 50400,
 	}],
 	worker: [{
 		path: '.generated/cloudflare/worker.mjs',
@@ -84,7 +87,8 @@ export const bundleBudgets = {
 		// bring it to 1.9769 MB raw / 654.6 KB gzip; Lucide 1.81 adds a few bytes of gzip. The
 		// offline indicator fix brings it to 1.9770 MB raw. The same changes as the app entry bring
 		// it to 1.9810 MB raw / 655.9 KB gzip, and 1.9812 MB raw / 656.0 KB gzip at 7e3f2ad19.
-		maxBytes: 1981200,
+		// The pending review polish and sheet fixes bring it to 1.9813 MB raw.
+		maxBytes: 1981300,
 		maxGzipBytes: 656100,
 	}],
 };
