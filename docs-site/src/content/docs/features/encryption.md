@@ -72,7 +72,7 @@ You can unlock the web app from an Obsidian device, without typing your recovery
 2. On an unlocked Obsidian device, open **Settings → Crate → Sync → Manage encryption → Connect web app** and select **Connect**.
 3. Compare all three groups of numbers on both screens. Select **Approve** in Obsidian only if they match, then **Confirm and unlock** in the web app after checking the same code.
 
-This passes along the keys that unlock Reading and Reminders, without copying your recovery key. Existing drafts and queued changes are kept. No unlocked Obsidian device nearby? Select **Use recovery key instead**.
+This passes along the keys that unlock Reading and Reminders, without copying your recovery key. Existing drafts and queued changes are kept. Approve within 5 minutes, or the request expires and you start again; after three tries in 5 minutes, wait before trying again. No unlocked Obsidian device nearby? Select **Use recovery key instead**.
 
 On iPhone, Safari and the Home Screen app store keys separately. After installing, open the Home Screen app and pair again if it asks to unlock.
 

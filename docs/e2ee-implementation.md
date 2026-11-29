@@ -170,6 +170,69 @@ Unlocked clients still request page titles for pasted links; the server sees eac
 
 Reading uses `/reading/encrypted-*` routes with the same conditional encrypted-file commit boundary. Its local cache/outbox uses a separate cipher and AAD-bound records. Browser exports include readable unlocked records plus preserved unreadable ciphertext and wrapped local secrets. Explicit exports may contain plaintext and should be kept private.
 
+### Limits reference
+
+Every bound that applies only, or differently, in an encrypted vault and that a user can reach. Paths are relative to `src/`; `worker/` means `cloudflare/worker/`. When you change one of these values, update this table and [Limits with encryption](../docs-site/src/content/docs/getting-started/limits.md#with-encryption) on the docs site.
+
+#### Files and sync
+
+| Limit | Source | When reached |
+| --- | --- | --- |
+| 36 folders deep: each encrypted path level takes 26 or 27 characters of the 1,024-character path limit | `encryption/path-tags.ts`, `protocol/encrypted-path.ts` | Turning encryption on stops before the wipe; later files fail with "This path is nested too deeply to sync in an encrypted vault." |
+| 25 MiB per file, or up to 128 MiB on a self-hosted server with a raised limit; 38 MiB of ciphertext | `MAX_ENCRYPTED_FILE_BYTES`, `MAX_BUFFERED_ENCRYPTED_FILE_BYTES` in `encryption/file-format.ts` | Each encrypted file travels in one request, so the 1 GiB self-hosted limit does not apply. Cloudflare Tunnel caps that request at 100 MB. |
+| Renames are an upload plus a delete | `sync/worker-api/sync.ts` | The server cannot move a file whose name is a keyed tag, so a rename sends the whole file again. |
+| Deleted-file search reads at most 5 pages of 100 versions per **Load more** | `MAX_PAGES_PER_LOAD` in `sync/history/deleted-files.ts` | Encrypted names are filtered on the device, not the server, so a search can show few or no matches until **Load more** is selected again. |
+| Initial import: about one D1 row write per file plus a lease and a checkpoint per 32 files | `INITIAL_IMPORT_MAX_FILES` in `protocol/initial-import.ts` | About 90,000 files reach the Cloudflare Free plan's 100,000 daily writes; see [Current limits](#current-limits). |
+| Reset deletes server data in at most 10,000 passes | `sync/encryption/reset.ts` | "Reset progress is saved. Resume to finish deleting the remaining server data." |
+| Turning encryption on waits for saved-link captures | `worker/encryption/reset.ts` | 409 "Wait for saved links to finish downloading, then turn on encryption." A capture that keeps failing retries hourly after 8 attempts (`worker/reading/captures.ts`). |
+
+#### Web app notes and Reading
+
+| Limit | Source | When reached |
+| --- | --- | --- |
+| 4 MiB of ciphertext per note the web app opens or writes | `MAX_ENCRYPTED_NOTE_DOWNLOAD_BYTES` in `encryption/file-inventory.ts` | Opening returns 413 "This note is too large for the Reading app" (or "reminders app"); a write returns 400; the Worker's Reading index skips the note. The 1 MiB Reading and reminder note limits are usually reached first. |
+| 38 MiB per image opened from an encrypted Reading note | `worker/encryption/encrypted-folder-files.ts` | 413 with the note message above, where an unencrypted vault says "Image is too large." |
+| Reading notes over 1 MB or 4 MiB of ciphertext get no Reading card | `reading/core/reading-card-upload.ts`, `worker/reading/library-index.ts` | The note is missing from the web app library, or keeps an older card that fails to open with "Reading notes must be smaller than 1 MB." An unencrypted vault lists it as an issue. |
+| Reading card: 400 search terms, 50 tags, 1,024-character tag names, 256 KB | `reading/core/reading-card.ts`, `worker/encryption/state.ts` | The server rejects the card ("Invalid Reading card"). Note metadata already caps tags and title words below this. |
+| Search: at most 10 hashed terms (the web app sends up to 8 words); tag list up to 5,000 tags, unordered | `worker/reading/queries.ts`, `reading/core/search-terms.ts` | "Invalid search terms." beyond 10. |
+| Server-downloaded images: first 10, 2 MB each, 8 MB in all, one fewer for every two extra page requests | `ENCRYPTED_IMAGE_LIMITS` in `worker/reading/extraction/images.ts` | Larger or later images keep their web link. The images travel to the web app, which encrypts and commits them with the note (at most 10 attachments, `MAX_ENCRYPTED_ATTACHMENTS`). |
+| Image downloads stop 16 seconds after an article request | `IMAGE_DEADLINE_MS` in `worker/reading/encrypted-extract.ts` | Unfinished images keep their web link. Transcripts and **Try again** get no images. |
+| One article download attempt while the web app waits: 60 seconds plus 1 second per 256 KB sent | `readingRequestTimeout` in `pwa/reading/api.ts` | A refused or failed download saves a bookmark (`extraction_status: unavailable`). The server never retries or fills in links on its own. Downloads count toward 30 saves a minute and 500 Reading requests a day per credential. |
+| Web app delete removes at most 30 of the note's images | `MAX_REMOVED_ATTACHMENTS` in `worker/encryption/encrypted-folder-files.ts`, `pwa/reading/encrypted-api.ts` | The server knows images only by tag, so the note's links name them; images beyond 30 stay in the vault until deleted in Obsidian. |
+| Reading notes already in the folder need a re-upload to get a card | `reading/runtime.ts` | If it fails: "Reading notes in {folder} will appear in the web app after their next edit." |
+
+#### Reminders and notifications
+
+| Limit | Source | When reached |
+| --- | --- | --- |
+| 100,000 Markdown files in the reminders folder, archive notes included | `MAX_ENCRYPTED_REMINDER_FILES` in `pwa/reminders/encrypted-reminder-attempts.ts` | The web app refuses the list: "Encrypted file inventory exceeds this device’s limit". |
+| Inventory reload tries 3 times when files change mid-load | `pwa/reminders/encrypted-reminder-api.ts` | "Reminder files changed while loading. Refresh again." |
+| Notification metadata: 10,000 reminders and 2 MiB of public data per note | `MAX_REMINDERS_PER_NOTE` in `protocol/reminder-operation.ts`, `MAX_ENCRYPTED_PUBLIC_DATA_BYTES` in `encryption/file-format.ts` | The note stays synced and editable but sends no encrypted alerts: "Split this note into smaller projects to enable encrypted notifications. Its reminder text remains available." |
+| Push text: title 800 UTF-8 bytes, description 160 bytes, both together 1,024 bytes of JSON; envelope 2,800 characters | `sealNotification` in `encryption/notification-keys.ts`, `encryption/notification-format.ts` | Text is shortened with "…". Non-Latin text and emoji get fewer characters. |
+| Push decryption: 3 seconds | `pwa/encryption/encrypted-push.ts` | Missing, locked or slow keys show "Crate reminder" / "Open Crate to view your reminder". |
+| Only the current occurrence is published | `reminders/core/encrypted-schedule-projection.ts` | Recurrence advances when a client processes the completion, not on the server. |
+| Notes uploaded before their folder held reminders publish no schedule | `worker/reminders/source-parse.ts` | "Edit this note in Obsidian to schedule its reminders." |
+
+#### Key approval and pairing
+
+| Limit | Source | When reached |
+| --- | --- | --- |
+| Requests expire after 5 minutes; the approver dialog times out after 5 minutes | `PAIRING_LIFETIME` in `encryption/pairing/protocol.ts`, `ui/settings/web-app-pairing-modal.ts` | "This pairing expired or was cancelled. Start again." / "Pairing timed out. Close this screen and start again." |
+| 3 unexpired requests per app or device, 32 per server; cancelled ones keep their slot until expiry | `worker/encryption/pairing.ts` | 429 "Pairing is busy. Wait five minutes before trying again." |
+| Approvers see at most 32 waiting requests and approve the newest | `worker/encryption/pairing.ts`, `ui/settings/web-app-pairing-modal.ts` | Older requests are not offered. |
+| Key packet: 16,000 bytes | `encryption/pairing/protocol.ts` | "Pairing packet is too large." Not reachable with one key bundle. |
+| Request timeouts: 10 seconds in Obsidian, 15 seconds in the web app | `plugin/vault-key-transfer.ts`, `pwa/connection/pairing-client.ts` | The step fails and can be retried. |
+
+#### Browser storage and checks
+
+| Limit | Source | When reached |
+| --- | --- | --- |
+| 16 MiB per sealed browser record | `LIMIT` in `encryption/local-state.ts` | "Private browser data exceeds its storage limit". Offline Reading copies store each image as one base64 record, so an image over about 12 MiB keeps that article from being saved offline. |
+| Startup encryption check: 8 seconds | `ENCRYPTION_CHECK_TIMEOUT_MS` in `pwa/encryption/encryption-verification.ts` | "Could not verify encryption. Check your connection and retry." Offline with no earlier check: "Go online once to verify this encrypted connection." |
+| **Manage encryption** status read: 7 seconds | `ui/settings/encryption/encryption-section.ts` | Settings show **Status unavailable** with **Retry**. |
+
+Formats with bounds that normal use does not reach: shared settings 1 MiB (`encryption/settings-format.ts`, the same in unencrypted vaults), folder labels 8,192 characters (`worker/encryption/folder-labels.ts`) and file metadata envelopes 6,144 bytes (`encryption/file-metadata-envelope.ts`). Caches, batch sizes and concurrency are internal and not listed.
+
 ## Verification and release acceptance
 
 Unit tests cover context substitution, tampering, wrong keys, recovery, size bounds, immutable uploads, local storage failures and reminder edits. Worker tests cover encrypted publication/scheduling, turning encryption on (including interrupted setup and refused starts), tagged and random server names, retained history, sequence fences, incompatible/scoped clients, destructive reset retries, credential revocation and uploads completing after reset. `tests/browser/pwa/pwa-encryption-test.mjs` runs the production PWA against disposable self-hosted D1/R2 in Chromium and WebKit, including turning encryption on, recovery, enrollment, private storage, offline reload, lost-response replay, notification decryption, destructive reset and plaintext PWA re-enrollment. Chromium exercises native offline navigation. The WebKit harness simulates an offline browser signal and unavailable data APIs while serving cached-shell assets, because Playwright WebKit cannot reliably navigate offline through its service worker. Physical-device offline acceptance is still required.
