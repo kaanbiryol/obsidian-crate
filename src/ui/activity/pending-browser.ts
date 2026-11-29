@@ -101,6 +101,7 @@ export function renderPendingBrowser(container: HTMLElement, pendingKeys: string
 		status.textContent = text;
 		status.title = text;
 		status.classList.toggle('is-unchanged', text === 'Unchanged');
+		status.classList.remove('is-unchecked');
 	};
 	const comparisons = new PendingComparisons(paths.length, (index, localOnly) => {
 		const { deleted, path } = items[index]!;
@@ -113,7 +114,7 @@ export function renderPendingBrowser(container: HTMLElement, pendingKeys: string
 	}, index => {
 		unavailable.add(index);
 		const row = rows.get(index);
-		if (browser.isConnected && row) row.status.textContent = 'Unavailable';
+		if (browser.isConnected && row) showStatus(row.status, 'Unavailable');
 	}, index => autoCheck && needsCheck(index));
 	const select = async (index: number, moveFocus = true) => {
 		const key = paths[index];
@@ -131,7 +132,7 @@ export function renderPendingBrowser(container: HTMLElement, pendingKeys: string
 			failed: () => {
 				unavailable.add(index);
 				const row = rows.get(index);
-				if (row) row.status.textContent = 'Unavailable';
+				if (row) showStatus(row.status, 'Unavailable');
 			},
 			retry: () => { void select(index, false); },
 		});
@@ -163,9 +164,11 @@ export function renderPendingBrowser(container: HTMLElement, pendingKeys: string
 		meta.createSpan({ cls: 'crate-browser-file-path', text: plugin ? pendingPluginStatus(item) : parts.join('/') || 'Vault root' });
 		const status = meta.createSpan({ cls: 'crate-browser-file-status', text: plugin ? ''
 			: !canPreview(index) ? 'No preview' : autoCheck ? 'Checking…' : 'Not checked' });
+		// Most rows start unchecked, so that status stays with screen readers only.
+		status.classList.toggle('is-unchecked', status.textContent === 'Not checked');
 		if (item.plugin) void readName(item.plugin.folder, index, name);
 		const label = labels.get(key);
-		if (unavailable.has(index)) status.textContent = 'Unavailable';
+		if (unavailable.has(index)) showStatus(status, 'Unavailable');
 		else if (label) showStatus(status, label);
 		status.id = `${detail.id}-status-${index}`;
 		button.setAttribute('aria-describedby', status.id);

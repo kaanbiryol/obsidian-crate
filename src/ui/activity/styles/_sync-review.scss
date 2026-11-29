@@ -7,7 +7,7 @@ $section-heading-gap: 12px;
 $row-divider: color-mix(in srgb, var(--crate-activity-divider) 55%, transparent);
 $sidebar-columns: minmax(220px, 30%) minmax(0, 1fr);
 $pane-divider: color-mix(in srgb, var(--background-modifier-border) 60%, transparent);
-$selection: color-mix(in srgb, var(--text-normal) 5%, var(--background-primary));
+$selection: color-mix(in srgb, var(--text-normal) 9%, var(--background-primary));
 
 @mixin row {
   min-height: 44px;

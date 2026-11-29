@@ -105,6 +105,9 @@
 .crate-diff-word { border-radius: 2px; }
 .crate-diff-stats { gap: 8px; padding: 3px 6px; border-radius: 0; background: transparent; font-size: 10px; }
 .crate-browser-detail .crate-browser-file-folder { font-size: 10px; color: var(--text-faint); margin-top: 3px; }
+// Inset the code from the pane divider so the change stripe is not a second divider,
+// and end it above the panel edge like the sync button beside it.
+.crate-browser-detail .crate-diff-code { margin: 0 sync-review.$panel-inset 12px; border-radius: 4px; }
 
 .crate-plugin-summary { display: flex; flex-direction: column; gap: 16px; padding: 4px sync-review.$panel-inset 16px; overflow-y: auto; }
 .crate-plugin-summary-text { margin: 0; color: var(--text-muted); line-height: 1.5; }

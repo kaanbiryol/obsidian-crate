@@ -1,6 +1,7 @@
 import { SharedHistoryLoader } from './shared-history-loader';
 import { describeActivityStatus, isActivityBusy } from './activity-status';
 import { pendingPanelUpdate } from './pending-panel-update';
+import { groupPendingItems } from './pending-items';
 import type { SharedCheckpoint } from '../../protocol/history-checkpoints';
 import { mergeSharedHistory } from './shared-history';
 import { openFileHistoryModal } from './file-history-modal';
@@ -252,7 +253,8 @@ export class ActivityModal extends BaseUiModal {
 	}
 
 	private updateTabCounts(): void {
-		const pendingLen = this.deps.getPendingChangeCount();
+		// Count the list's rows, as Select all does: a plugin's changed files share one row.
+		const pendingLen = this.deps.getPendingChangeCount() && groupPendingItems(this.deps.getPendingKeys(), this.app.vault.configDir).length;
 		const conflictLen = this.deps.getActiveConflicts().length;
 
 		this.pendingCount.setText(pendingLen > 0 ? String(pendingLen) : '');

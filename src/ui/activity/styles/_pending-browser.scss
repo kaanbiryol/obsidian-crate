@@ -41,7 +41,8 @@
 .crate-browser-file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; @include sync-review.title; }
 .crate-browser-file-meta { display: flex; min-width: 0; gap: 8px; @include sync-review.metadata; }
 .crate-browser-file-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.crate-browser-file-status { flex-shrink: 0; font-variant-numeric: tabular-nums; &.is-unchanged { color: var(--text-faint); } }
+.crate-browser-file-status { flex-shrink: 0; font-variant-numeric: tabular-nums; &.is-unchanged { color: var(--text-faint); }
+    &.is-unchecked { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 // Keep the selection explanation available to assistive technology without a footer row.
 .crate-browser-list-hint { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .crate-browser-toolbar {
