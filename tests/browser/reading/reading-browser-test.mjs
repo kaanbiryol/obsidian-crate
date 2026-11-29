@@ -19,7 +19,7 @@ async function checkReaderNavigation(page) {
   const floating = reader.locator('.crate-reading-reader__floating');
   const highlights = reader.getByRole('button', { name: /^Highlights \(/ });
   const tags = reader.getByRole('button', { name: 'Edit article tags', exact: true });
-  await expect(tags).toHaveText(/^\+/);
+  await expect(tags.locator('[data-icon="plus"]')).toHaveCount(1);
   const material = button => button.evaluate(element => {
     const style = getComputedStyle(element);
     return { background: style.background, border: style.borderColor, shadow: style.boxShadow,

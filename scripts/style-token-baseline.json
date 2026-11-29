@@ -81,7 +81,7 @@
 		"src/ui/activity/styles/_conflict-review.scss": 1,
 		"src/ui/activity/styles/_file-history.scss": 1,
 		"src/ui/activity/styles/_pending-browser.scss": 4,
-		"src/ui/activity/styles/_pending-diff.scss": 1,
+		"src/ui/activity/styles/_pending-diff.scss": 2,
 		"src/ui/activity/styles/_sync-review.scss": 1,
 		"src/ui/shared/styles/_app-density.scss": 3,
 		"src/ui/shared/styles/_app-dock.scss": 7,
