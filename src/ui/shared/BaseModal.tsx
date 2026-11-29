@@ -83,7 +83,13 @@ export function BaseModal({
 		aria-label={ariaLabelledBy ? undefined : ariaLabel}
 		aria-labelledby={ariaLabelledBy}
 		aria-describedby={ariaDescribedBy}
-		initialFocus={() => popupRef.current?.querySelector<HTMLElement>('[data-initial-focus], [contenteditable="true"]') ?? popupRef.current}
+		initialFocus={() => {
+			const target = popupRef.current?.querySelector<HTMLElement>('[data-initial-focus], [contenteditable="true"]');
+			// Base UI scrolls to fields it focuses. The sheet starts below the
+			// pane, so that scroll shifts the clipped pane behind it.
+			target?.focus({ preventScroll: true });
+			return target ?? popupRef.current;
+		}}
 		finalFocus={finalFocus ?? (() => {
 			const target = returnFocusRef.current;
 			// Base UI focuses a target's first tabbable descendant. Returning

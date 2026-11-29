@@ -205,7 +205,7 @@ export function ReadingReader({
 				{(item.tags.length > 0 || onUpdate) && <div className="crate-reading-reader__tags">
 					{item.tags.map(tag => <span key={tag} className="crate-reading-reader__tag">#{tag}</span>)}
 					{onUpdate && <Button className="crate-reading-reader__tag crate-reading-reader__tag--add" aria-label={`Edit ${kind} tags`} title={`Edit ${kind} tags`}
-						disabled={mutationPending} onClick={() => setDialog('tags')}>+</Button>}
+						disabled={mutationPending} onClick={() => setDialog('tags')}><ThemeIcon id="plus" size="xs" aria-hidden="true" /></Button>}
 				</div>}
 			</header>}
 			{error && <p role="alert" className="crate-reading__notice">{error}</p>}
