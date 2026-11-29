@@ -37,7 +37,7 @@ Installing doesn't turn on alerts by itself. To get them, follow [notification s
 
 Open **Settings** in the web app to adjust appearance and preferences. Under **Tabs**, choose **Open app to** and reorder the tabs. Pick **Reading** to start in your library, or **Today** to start with your reminders.
 
-These preferences belong to this browser or installed app. Feature switches, folders, and the notification schedule are managed in [Obsidian's Crate settings](/docs/features/settings/).
+These preferences, including theme and list style, belong to this browser or installed app; on a phone, the browser and the Home Screen app keep their own. Feature switches, folders, and the notification schedule are managed in [Obsidian's Crate settings](/docs/features/settings/).
 
 
 ## Save links from other apps

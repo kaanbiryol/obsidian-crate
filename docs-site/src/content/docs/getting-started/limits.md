@@ -31,7 +31,7 @@ Files that only ever existed on one device may have no server history. [History 
 
 ## Reading
 
-An article page larger than 2 MB, or one that takes longer than 15 seconds to download, is kept as a link instead of a full article. In the web app, duplicate clips of the same page are hidden, so **Review duplicate sources** and **Fill empty bookmark** are only in Obsidian.
+An article page larger than 2 MB, or one that takes longer than 15 seconds to download, is kept as a link instead of a full article. Each article saves up to 16 code snippets from GitHub Gist, each up to 256 KB; later or larger ones stay links. In the web app, duplicate clips of the same page are hidden, so **Review duplicate sources** and **Fill empty bookmark** are only in Obsidian.
 
 ### Reading images
 

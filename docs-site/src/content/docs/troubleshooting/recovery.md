@@ -20,7 +20,7 @@ Your server keeps replaced and deleted files for 30 days by default. To change t
 Your server keeps deleted files for the same history period.
 
 1. Open **Sync activity → History → Browse vault history → Deleted files**, or run **Crate: Recover deleted file**.
-2. Search for the file by name or folder, then select it. Files that exist again in your vault or on the server are not listed.
+2. Search for the file by name or folder, then select it. Files that exist again in your vault or on the server are not listed. In an encrypted vault, names are searched on your device, so select **Load more** if the file doesn't show up.
 3. In its versions, pick one, select **Restore this version**, then sync.
 
 Also check your vault's `.trash` folder, where files removed by sync from another device end up.

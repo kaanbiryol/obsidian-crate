@@ -48,6 +48,16 @@ Go through these in order:
 
 To test delivery, select **Settings → Crate → Notifications → Test notification → Send test** in Obsidian. After fixing a problem, set a reminder for a new time in the future to check scheduling too. Alerts you already missed may not be sent again.
 
+## The alert only says "Crate reminder"
+
+In an [encrypted vault](/docs/features/encryption/), the device unlocks each alert's text itself. If it can't within 3 seconds, it shows **Crate reminder** and **Open Crate to view your reminder** instead.
+
+Open the app that receives the alerts, such as the Home Screen app on iPhone, and unlock it if asked. On iPhone, Safari and the Home Screen app keep keys separately, so unlocking in Safari doesn't help the Home Screen app.
+
+## A project stopped sending encrypted alerts
+
+The reminder issue says **Split this note into smaller projects to enable encrypted notifications**. The note has more than 10,000 reminders, or more reminder data than an encrypted vault can schedule. Its reminders stay readable and editable. Split it into smaller projects, or [archive completed reminders](/docs/features/reminders/#archive-completed-reminders), then sync.
+
 ## Still not working
 
 Run **Settings → Crate → Troubleshooting → Run diagnostics** and check the results. [Get help](/docs/troubleshooting/get-help/) explains how to report the problem safely.

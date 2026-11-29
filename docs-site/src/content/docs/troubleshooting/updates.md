@@ -14,7 +14,7 @@ Update Crate on one Obsidian device:
 - **Installed with BRAT:** use BRAT's update controls.
 - **Installed by hand:** download all the plugin files from the same release, replace the installed files together, then reload Obsidian. [Installation](/docs/getting-started/installation/) shows where the files go.
 
-Your other devices get the same version on their next sync, because **Sync Crate updates** is on by default. Restart Obsidian on each one to load it. In an encrypted vault the update installs on its own; otherwise Crate asks you to select **Install update**. To update each device yourself instead, turn off **Settings → Crate → Sync → Sync options → Sync Crate updates** on that device. [Crate updates](/docs/features/sync/#crate-updates) explains the details.
+Your other devices get the same version on their next sync, because **Sync Crate updates** is on by default. Restart Obsidian on each one to load it. [Crate updates](/docs/features/sync/#crate-updates) explains when it asks first and how to turn this off.
 
 ## Update a Cloudflare server
 

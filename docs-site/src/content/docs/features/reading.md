@@ -30,7 +30,7 @@ Saving in Obsidian downloads the article on that device, and vault sync carries 
 
 ### Article images
 
-By default, Crate saves an article's images in your vault when it downloads the article. They go in an `attachments` folder inside the Reading folder, one folder per article, and sync like any other file. Images work offline in Obsidian, and in the web app in articles you save for offline. Deleting an article deletes its images too: the web app deletes them on the server, and Obsidian moves them to the trash you chose in **Settings** → **Files and links** → **Deleted files**.
+By default, Crate saves an article's images in your vault when it downloads the article. They go in an `attachments` folder inside the Reading folder, one folder per article, and sync like any other file. Images work offline in Obsidian, and in the web app in articles you save for offline. Deleting an article deletes its images too: the web app deletes them on the server, and Obsidian moves them to the trash you chose in **Settings** → **Files and links** → **Deleted files**. In an [encrypted vault](/docs/getting-started/limits/#with-encryption), the web app deletes up to 30 of them.
 
 To keep only the images' links, go to **Settings** → **Crate** → **Reading** and set **Article images** to **Load from the website**. The choice applies to every device and to articles saved from then on. The websites hosting the images then see your IP address each time you open the article, and the images need a connection.
 
@@ -91,7 +91,7 @@ Highlights are saved in the note, so they sync with it. Most use Obsidian's own 
 
 In Obsidian, article text and saved images live in your vault, so they're always available offline.
 
-The web app keeps an article on your device only when you ask: open it and select **More** → **Save for offline**. Select it again (**More** → **Remove offline copy**) to delete the copy. Your browser's storage is the only limit; if it runs out, remove a copy to save another. A saved article is checked for changes when you open it, never in the background. Offline copies keep the article's saved images too; images loaded from the website need a connection.
+The web app keeps an article on your device only when you ask: open it and select **More** → **Save for offline**. Select it again (**More** → **Remove offline copy**) to delete the copy. Your browser's storage is the only limit; if it runs out, remove a copy to save another. In an encrypted vault, an article with an image over 12 MB can't be saved offline. A saved article is checked for changes when you open it, never in the background. Offline copies keep the article's saved images too; images loaded from the website need a connection.
 
 Saves and edits you make offline stay pending until your server confirms them. Export pending work before clearing browser data or signing out. If something gets stuck, see [Recovery](/docs/troubleshooting/recovery/#pending-work-in-the-web-app).
 

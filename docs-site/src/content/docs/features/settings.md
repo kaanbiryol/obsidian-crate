@@ -9,7 +9,7 @@ Everything lives under **Settings → Crate** in Obsidian. Expand **Reading** or
 
 ## Choose your features
 
-Everything starts off: automatic sync, Reading, Reminders, and encryption. **Push notifications** starts on, but nothing is sent until you allow notifications on a device in the web app. If you connect to a server you already use, its shared settings come along.
+Every feature starts off: automatic sync, Reading, Reminders, and encryption. **Push notifications** starts on, but nothing is sent until you allow notifications on a device in the web app. If you connect to a server you already use, its shared settings come along.
 
 Reading and Reminders change the notes in their folders: Reading adds properties to every Markdown note in the `Reading` folder, and Reminders adds hidden tracking IDs to checkboxes in the `Reminders` folder. That's why neither starts on its own. When you turn one on, Crate names the folder it will use and asks first. To use a different folder, change **Reading folder** or **Reminders folder** before turning the feature on.
 
@@ -141,4 +141,4 @@ Shown with or without a server.
 
 ### Web app settings
 
-Open **Settings** in the web app. Its theme, tabs, list style and **Open app to** belong to that browser or installed app; on a phone, the browser and the Home Screen app keep their own. Feature switches, folders and the notification schedule are managed in Obsidian. See [Make it yours](/docs/features/web-app/#make-it-yours).
+The web app's own preferences, such as theme, tabs and list style, belong to each browser or installed app. See [Make it yours](/docs/features/web-app/#make-it-yours).

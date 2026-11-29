@@ -33,7 +33,7 @@ On a disconnected device, **Advanced server actions** appears at the bottom of C
 
 ## Delete a Docker or local server
 
-Stop the server and remove its data. With Docker, run this from the repository folder:
+Stop the server and remove its data. With Docker, run this in the folder with `compose.yaml`:
 
 ```sh
 docker compose down --volumes
