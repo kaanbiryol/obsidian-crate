@@ -106,7 +106,10 @@
     .crate-browser-toolbar { padding: 12px 12px; gap: 8px; flex-wrap: wrap; }
 }
 
-.crate-browser-select-all { color: color-mix(in srgb, var(--text-muted) 80%, transparent); display: flex; align-items: center; gap: 16px; cursor: pointer; padding-left: 12px; }
+// The checkbox lines up with the row checkboxes and the label with the row icons.
+$select-all-inset: 12px;
+$select-all-gap: 16px;
+.crate-browser-select-all { color: var(--text-muted); display: flex; align-items: center; gap: $select-all-gap; cursor: pointer; padding-left: $select-all-inset; }
 .crate-pending-browser input[type='checkbox'] {
     appearance: none;
     -webkit-appearance: none;
@@ -295,7 +298,9 @@ body.is-mobile .crate-pending-browser .crate-browser-actions button {
 .crate-browser-toolbar > .crate-diff-header { align-self: flex-start; padding-top: 0; }
 .crate-browser-toolbar .crate-diff-stats { padding-block: 0; line-height: 1.4; }
 
-.crate-browser-list-heading { flex-wrap: wrap; gap: 8px; }
-.crate-browser-selection-count { white-space: nowrap; }
+// The count sits under the label on its own line so a narrow sidebar never wraps it
+// out of line with the checkbox.
+.crate-browser-list-heading:has(.crate-browser-select-all) { flex-direction: column; align-items: stretch; gap: 2px; }
+.crate-browser-selection-count { padding-left: calc(#{$select-all-inset} + 14px + #{$select-all-gap}); overflow: hidden; color: var(--text-faint); font-weight: var(--font-normal, 400); text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .crate-browser-auto-sync-note { display: flex; align-items: center; gap: 8px; padding-left: 12px; }
 .crate-browser-auto-sync-icon { display: flex; svg { width: 14px; height: 14px; } }
