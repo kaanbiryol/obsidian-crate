@@ -75,6 +75,7 @@ export class ActivityModal extends BaseUiModal {
 	private conflictsPanel!: HTMLDivElement;
 	private renderedConflicts: string | undefined;
 	private historyPanel!: HTMLDivElement;
+	private historyActions!: HTMLDivElement;
 	private closed = false;
 	private clock: number | undefined;
 	private updateScheduled = false;
@@ -208,6 +209,7 @@ export class ActivityModal extends BaseUiModal {
 				this.pendingPanel = elements.pending;
 				this.conflictsPanel = elements.conflicts;
 				this.historyPanel = elements.history;
+				this.historyActions = elements.historyActions;
 				this.pendingCount = elements.pendingCount;
 				this.conflictsCount = elements.conflictsCount;
 				this.renderedConflicts = undefined;
@@ -294,7 +296,7 @@ export class ActivityModal extends BaseUiModal {
 		}
 		if (!this.activityHistory) {
 			this.historyPanel.empty();
-			this.activityHistory = new ActivityHistory(this.app, this.historyPanel, {
+			this.activityHistory = new ActivityHistory(this.app, this.historyPanel, this.historyActions, {
 				load: deps.loadHistoryComparison.bind(deps),
 				openFile: path => openFileHistoryModal(this.app, deps, path),
 				restore: entry => {

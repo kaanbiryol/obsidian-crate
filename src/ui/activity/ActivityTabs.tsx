@@ -5,6 +5,7 @@ interface ActivityTabElements {
 	pending: HTMLDivElement;
 	conflicts: HTMLDivElement;
 	history: HTMLDivElement;
+	historyActions: HTMLDivElement;
 	pendingCount: HTMLSpanElement;
 	conflictsCount: HTMLSpanElement;
 }
@@ -23,11 +24,12 @@ export function ActivityTabs({ initialTab, onMount, onTabChange }: Props) {
 	const pending = useRef<HTMLDivElement>(null);
 	const conflicts = useRef<HTMLDivElement>(null);
 	const history = useRef<HTMLDivElement>(null);
+	const historyActions = useRef<HTMLDivElement>(null);
 	const pendingCount = useRef<HTMLSpanElement>(null);
 	const conflictsCount = useRef<HTMLSpanElement>(null);
 	useLayoutEffect(() => {
-		if (!pending.current || !conflicts.current || !history.current || !pendingCount.current || !conflictsCount.current) return;
-		onMount({ pending: pending.current, conflicts: conflicts.current, history: history.current,
+		if (!pending.current || !conflicts.current || !history.current || !historyActions.current || !pendingCount.current || !conflictsCount.current) return;
+		onMount({ pending: pending.current, conflicts: conflicts.current, history: history.current, historyActions: historyActions.current,
 			pendingCount: pendingCount.current, conflictsCount: conflictsCount.current });
 	}, [onMount]);
 	return <Tabs.Root value={active} onValueChange={value => {
@@ -46,6 +48,7 @@ export function ActivityTabs({ initialTab, onMount, onTabChange }: Props) {
 				</Tabs.Tab>)}
 				<Tabs.Indicator className="crate-activity-tab-indicator" />
 			</Tabs.List>
+			<div ref={historyActions} className="crate-activity-tab-actions" hidden={active !== 'history'} />
 		</div>
 		<Tabs.Panel keepMounted value="pending" ref={pending} className="crate-activity-panel crate-activity-panel-pending" />
 		<Tabs.Panel keepMounted value="conflicts" ref={conflicts} className="crate-activity-panel crate-activity-panel-conflicts" />

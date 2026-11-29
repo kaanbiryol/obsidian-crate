@@ -140,6 +140,10 @@
 .crate-activity-tab-bar {
 	position: relative;
 	display: flex;
+	// Browse vault history wraps under the tabs when both do not fit.
+	flex-wrap: wrap;
+	align-items: center;
+	column-gap: 12px;
 	margin: 0;
 	padding-inline: var(--crate-activity-space-inline);
 	border-bottom: 0;
@@ -151,6 +155,14 @@
 	gap: 0;
 	flex: 0 0 auto;
 	min-width: 0;
+}
+
+.crate-activity-tab-actions {
+	display: flex;
+	margin-left: auto;
+	// Fits inside the tab height on one row and spaces the button once it wraps.
+	padding-block: 4px;
+	&[hidden] { display: none; }
 }
 
 .crate-activity-tabs-host, .crate-activity-tabs-layout { display: contents; }

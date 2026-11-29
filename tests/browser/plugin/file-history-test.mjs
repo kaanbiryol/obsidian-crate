@@ -52,6 +52,8 @@ const { outputFiles } = await build({
   const header = activity.createDiv({cls:'crate-modal-header-host'});
   header.createEl('h2',{text:'Sync activity'});
   header.createEl('button',{text:'Sync vault'});
+  const tabBar=activity.createDiv({cls:'crate-activity-tab-bar'});
+  const historyActions=tabBar.createDiv({cls:'crate-activity-tab-actions'});
   const body=activity.createDiv({cls:'crate-activity-body'});
   const panel=body.createDiv({cls:'crate-activity-panel'});
   const entry = {timestamp:'2026-09-20T10:18:42Z',type:'sync',success:true,uploaded:2,downloaded:1,merged:0,deleted:0,conflictCount:0,errorCount:0,uploadedPaths:['Today.md','Upcoming.md'],downloadedPaths:['Notes/Downloaded.md'],sharedCheckpoint:'12345678-1234-1234-1234-123456789012'};
@@ -71,7 +73,7 @@ const { outputFiles } = await build({
   };
   const history = mergeSharedHistory([entry], shared);
   window.historyLoads = []; window.openedHistoryFiles = [];
-  window.activityHistory = new ActivityHistory(deletedApp, panel, {
+  window.activityHistory = new ActivityHistory(deletedApp, panel, historyActions, {
    restore,
    openFile: path => window.openedHistoryFiles.push(path),
    load: async selected => {

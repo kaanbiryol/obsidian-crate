@@ -22,11 +22,11 @@ export class ActivityHistory {
 	private readonly toolbar: HTMLElement;
 	private readonly timeline: HTMLElement;
 
-	constructor(private app: App, private panel: HTMLElement, private deps: HistoryBrowserDeps, private deleted: DeletedFilesRuntime,
+	/** `actions` hosts Browse vault history beside the tabs. */
+	constructor(private app: App, private panel: HTMLElement, actions: HTMLElement, private deps: HistoryBrowserDeps, private deleted: DeletedFilesRuntime,
 		private onFileOpened: () => void = () => {}) {
 		panel.addClass('crate-history-timeline');
 		this.toolbar = panel.createDiv({ cls: 'crate-history-timeline-toolbar' });
-		const actions = this.toolbar.createDiv({ cls: 'crate-history-timeline-actions' });
 		this.browse = actions.createEl('button', { text: 'Browse vault history', cls: 'crate-activity-action', attr: { type: 'button' } });
 		this.browse.addEventListener('click', () => this.show());
 		this.timeline = panel.createDiv({ cls: 'crate-history-timeline-content' });
