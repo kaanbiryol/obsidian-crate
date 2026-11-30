@@ -34,7 +34,7 @@ export function LocalReadingLibrary({ plugin, library, renderNavigation }: { plu
 	const capturing = Boolean(item && library.isCapturing(item));
 	const notePath = item?.path;
 	// Obsidian serves vault files to its own views by resource URL; nothing leaves the device.
-	const remote = plugin.settings.reading.images === 'remote';
+	const remote = plugin.settings.reading.images !== 'save';
 	const imageLoader = useMemo<ReadingImageLoader>(() => ({ remote, load: path => {
 		const file = plugin.app.vault.getAbstractFileByPath(path);
 		return Promise.resolve(file instanceof TFile && readingImageType(file.path) ? plugin.app.vault.getResourcePath(file) : null);

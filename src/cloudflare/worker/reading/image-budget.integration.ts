@@ -10,6 +10,7 @@ import { stageArticleImages, WORKER_IMAGE_LIMITS } from './extraction/images';
 import { MAX_GISTS } from '@/reading/extraction/gist';
 import { readCommittedMarkdownFileVersion, writeCommittedMarkdownFile } from '../sync/markdown-files';
 import { getStoredFileRow } from '../sync/storage';
+import { saveServerState } from '../d1/server-state';
 import { createReadingNote } from '@/reading/core/notes';
 import { createReminderOperationId } from '@/protocol/reminder-operation';
 import type { Env } from '../types';
@@ -34,6 +35,8 @@ beforeEach(async () => {
 	vi.spyOn(console, 'info').mockImplementation(() => {});
 	await applySchema(env.DB);
 	await env.DB.prepare("INSERT INTO auth_tokens(id,token_hash) VALUES ('vault','hash')").run();
+	// Images load from the website by default; these tests cover saving them.
+	await saveServerState(env.DB, 'features', JSON.stringify({ reading: true, reminders: true, revision: 'images', readingImages: 'save' })).run();
 	expect((await command('policy', { enabled: true, folderPath: 'Reading', revision: null })).status).toBe(200);
 });
 afterEach(async () => { vi.restoreAllMocks(); await reset(); });

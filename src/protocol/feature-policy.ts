@@ -7,7 +7,7 @@ export type ReadingImageMode = 'save' | 'remote';
 export interface SharedFeatures { reading: boolean; reminders: boolean }
 
 /** The `/features` policy; `revision` stays null until the policy is first saved. A missing
- * `readingImages` means `save`: only the other choice is stored. */
+ * `readingImages` means `remote`: only the other choice is stored. */
 export interface FeaturePolicy extends SharedFeatures { revision: string | null; readingImages?: ReadingImageMode }
 
 export function parseSharedFeatures(value: unknown): SharedFeatures | null {
@@ -19,5 +19,5 @@ export function parseFeaturePolicy(value: unknown): FeaturePolicy | null {
 	const features = parseSharedFeatures(value);
 	const revision = isRecord(value) ? value.revision : undefined;
 	if (!features || (typeof revision !== 'string' && revision !== null)) return null;
-	return { ...features, revision, ...(isRecord(value) && value.readingImages === 'remote' ? { readingImages: 'remote' as const } : {}) };
+	return { ...features, revision, ...(isRecord(value) && value.readingImages === 'save' ? { readingImages: 'save' as const } : {}) };
 }

@@ -79,7 +79,7 @@ async function handleEncryptedLibraryRoute(request: Request, env: Env, path: str
 		if (!encryption) throw new ReadingError('Article downloads here are only for encrypted Reading folders.', 409);
 		// As in unencrypted vaults, the web app then saves the link as a bookmark.
 		if (!current.enabled) throw new ReadingError('Allow article fetching in Reading settings before downloading articles.', 403, 'reading_fetching_off');
-		const images = (await resolveFeaturePolicy(env.DB, featurePolicyValue)).readingImages !== 'remote';
+		const images = (await resolveFeaturePolicy(env.DB, featurePolicyValue)).readingImages === 'save';
 		return await forwardEncryptedExtract(request, env, images);
 	}
 	return await handleEncryptedFolderFiles(request, env, path, 'reading', current.folder_path, encryption) ?? readingResponse({ error: 'Not found' }, 404);
@@ -108,7 +108,7 @@ async function handleBearerReadingRoute(request: Request, env: Env, url: URL, pr
 	if (path === '/reading/file' && request.method === 'GET') return await readReadingImage(env, current, url);
 	if (path === '/reading/remote-image' && request.method === 'GET') {
 		// Only articles that keep web links need it.
-		if ((await resolveFeaturePolicy(env.DB, featurePolicyValue)).readingImages !== 'remote') throw new ReadingError('Article images are saved in the vault.', 409, 'reading_images_saved');
+		if ((await resolveFeaturePolicy(env.DB, featurePolicyValue)).readingImages === 'save') throw new ReadingError('Article images are saved in the vault.', 409, 'reading_images_saved');
 		return await readRemoteReadingImage(env, current, url);
 	}
 	if (action) return await mutateReading(env, principal, current, body, action, mutation?.mutation);

@@ -78,18 +78,18 @@ it('saves a capture\'s images beside its note, serves them to the reader and del
 	expect(await env.DB.prepare("SELECT 1 FROM file_versions WHERE path = ? AND reason = 'deleted'").bind(images[0]!.path).first()).not.toBeNull();
 });
 
-it('stores the choice to load images from the website and then keeps web links', async () => {
+it('loads images from the website by default and stores only the choice to save them', async () => {
 	const current = await featurePolicy(env.DB);
 	expect(current).not.toHaveProperty('readingImages');
-	expect((await handleFeaturePolicy(new Request('https://test/features', { method: 'POST', body: JSON.stringify({ readingImages: 'remote', revision: current.revision }) }), env)).status).toBe(200);
-	expect(await featurePolicy(env.DB)).toMatchObject({ reading: true, reminders: true, readingImages: 'remote' });
-	expect(await (await handleFeaturePolicy(new Request('https://test/features'), env)).json()).toMatchObject({ readingImages: 'remote' });
-	// A feature switch keeps the image choice, and choosing save again stores nothing.
-	const remote = await featurePolicy(env.DB);
-	expect((await handleFeaturePolicy(new Request('https://test/features', { method: 'POST', body: JSON.stringify({ feature: 'reminders', enabled: false, revision: remote.revision }) }), env)).status).toBe(200);
+	expect((await handleFeaturePolicy(new Request('https://test/features', { method: 'POST', body: JSON.stringify({ readingImages: 'save', revision: current.revision }) }), env)).status).toBe(200);
+	expect(await featurePolicy(env.DB)).toMatchObject({ reading: true, reminders: true, readingImages: 'save' });
+	expect(await (await handleFeaturePolicy(new Request('https://test/features'), env)).json()).toMatchObject({ readingImages: 'save' });
+	// A feature switch keeps the image choice, and choosing remote again stores nothing.
+	const saved = await featurePolicy(env.DB);
+	expect((await handleFeaturePolicy(new Request('https://test/features', { method: 'POST', body: JSON.stringify({ feature: 'reminders', enabled: false, revision: saved.revision }) }), env)).status).toBe(200);
 	const toggled = await featurePolicy(env.DB);
-	expect(toggled).toMatchObject({ reminders: false, readingImages: 'remote' });
-	expect((await handleFeaturePolicy(new Request('https://test/features', { method: 'POST', body: JSON.stringify({ readingImages: 'save', revision: toggled.revision }) }), env)).status).toBe(200);
+	expect(toggled).toMatchObject({ reminders: false, readingImages: 'save' });
+	expect((await handleFeaturePolicy(new Request('https://test/features', { method: 'POST', body: JSON.stringify({ readingImages: 'remote', revision: toggled.revision }) }), env)).status).toBe(200);
 	expect(await featurePolicy(env.DB)).not.toHaveProperty('readingImages');
 	expect((await handleFeaturePolicy(new Request('https://test/features', { method: 'POST', body: JSON.stringify({ readingImages: 'other', revision: (await featurePolicy(env.DB)).revision }) }), env)).status).toBe(400);
 

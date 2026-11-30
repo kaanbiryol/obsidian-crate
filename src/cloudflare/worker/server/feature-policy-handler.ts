@@ -21,8 +21,8 @@ export async function handleFeaturePolicy(request: Request, env: Env, loaded?: s
 	if (images ? feature !== undefined || enabled !== undefined : !['reading', 'reminders'].includes(String(feature)) || typeof enabled !== 'boolean') return corsResponse({ error: 'Choose a feature and enabled state.' }, 400);
 	if (revision !== current.revision) return corsResponse({ error: 'Feature settings changed on another device. Check again before saving.' }, 409);
 	const { readingImages: _previous, ...rest } = current; void _previous;
-	// Image saving is the default, so only the other choice is stored.
-	const next = images ? { ...rest, ...(readingImages === 'remote' ? { readingImages } : {}), revision: crypto.randomUUID() }
+	// Loading images from the website is the default, so only the other choice is stored.
+	const next = images ? { ...rest, ...(readingImages === 'save' ? { readingImages } : {}), revision: crypto.randomUUID() }
 		: { ...current, [String(feature)]: enabled, revision: crypto.randomUUID() };
 	await saveServerState(db, 'features', JSON.stringify(next)).run();
 	// A paused dispatcher keeps its schedules, attempts and recipient progress but no alarm.

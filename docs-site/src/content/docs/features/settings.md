@@ -102,7 +102,7 @@ Under **Features → Reading**.
 | --- | --- | --- | --- |
 | **Enable reading** | Pauses or resumes Reading and article downloads. | All devices | Off |
 | **Reading folder** | Where Crate looks for Reading notes. Changing it doesn't move notes. | This device; the server and web app follow it | `Reading` |
-| **Article images** | **Save in the vault** or **Load from the website**, for articles saved from then on. See [Article images](/docs/features/reading/#article-images). | All devices | Save in the vault |
+| **Article images** | **Save in the vault** or **Load from the website**, for articles saved from then on. See [Article images](/docs/features/reading/#article-images). | All devices | Load from the website |
 
 ### Notifications
 

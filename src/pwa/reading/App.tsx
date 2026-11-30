@@ -56,7 +56,7 @@ function ReadingAppContent() {
 	const { session, readOnly, ready, connecting, cache, pending, error, libraryFailed, recovery, connectionState, adding, url, setUrl, run, connect,
 		isCurrentSession, reportSessionError, openCapture: openCaptureForm, closeCapture, sharedLinkReady, takeSharedLink } = connection;
 	const { refreshManually, isOffline } = sync;
-	const remoteImages = useSharedFeatures().readingImages === 'remote';
+	const remoteImages = useSharedFeatures().readingImages !== 'save';
 	const { reader, readerClosing, readerMotion, open, closeReader, finishReaderClose, setOffline } = useReadingArticle({ session, cache, pending, isCurrentSession, reportSessionError, run, remoteImages });
 	const [focusHighlight, setFocusHighlight] = useState<ReadingHighlight>();
 	const [settingsOpen, setSettingsOpen] = useSettingsOpen();

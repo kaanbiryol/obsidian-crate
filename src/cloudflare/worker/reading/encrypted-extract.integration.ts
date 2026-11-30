@@ -9,6 +9,7 @@ import { sha256Hex } from '@/platform/sha256';
 import { TRANSFER_PATHS } from '../coordinator/coordinator';
 import { forwardTransferRequest } from '../sync/transfer-dispatch';
 import { extractInTransfer, forwardEncryptedExtract } from './encrypted-extract';
+import { saveServerState } from '../d1/server-state';
 
 // Pool objects run the built Worker without this test's network stub, so the
 // extraction pool's handler runs here with the environment the request carried.
@@ -121,6 +122,7 @@ it('returns the images finished by the deadline and leaves a slow one on its lin
 
 it('downloads no images for a retry, which keeps its note\'s images', async () => {
 	const { fetch, extract } = await setup();
+	await saveServerState(env.DB, 'features', JSON.stringify({ reading: true, reminders: true, revision: 'images', readingImages: 'save' })).run();
 	const withImages = article.replace('</article>', '<img src="https://images.example/a.png" alt="Chart"></article>');
 	fetch.mockImplementation(async (request: Request) => request.url === link
 		? new Response(withImages, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }) : new Response('Missing', { status: 404 }));

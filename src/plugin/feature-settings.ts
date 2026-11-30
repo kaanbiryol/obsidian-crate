@@ -85,15 +85,15 @@ async function apply(plugin: CratePlugin, policy: FeaturePolicy, activate: boole
 	const reminders = policy.reminders && plugin.remindersSettings.confirmed;
 	const changed = plugin.settings.reading.enabled !== reading || plugin.remindersSettings.enabled !== reminders;
 	// The image choice applies to captures and the reader; neither needs a restart.
-	const images = policy.readingImages ?? 'save';
+	const images = policy.readingImages ?? 'remote';
 	if (plugin.settings.reading.enabled === reading && readingImageMode(plugin.settings.reading.images) !== images) {
 		const { images: _previous, ...rest } = plugin.settings.reading; void _previous;
-		await plugin.writeSettings({ reading: images === 'save' ? rest : { ...rest, images } }, assertCurrent);
+		await plugin.writeSettings({ reading: images === 'remote' ? rest : { ...rest, images } }, assertCurrent);
 		assertCurrent();
 	}
 	if (plugin.settings.reading.enabled !== reading) {
 		const { images: _previous, ...rest } = plugin.settings.reading; void _previous;
-		await plugin.writeSettings({ reading: { ...rest, enabled: reading, ...(images === 'save' ? {} : { images }) } }, assertCurrent);
+		await plugin.writeSettings({ reading: { ...rest, enabled: reading, ...(images === 'remote' ? {} : { images }) } }, assertCurrent);
 		assertCurrent();
 		restartReading(plugin, activate && reading);
 		if (reading) republishReadingNotes(plugin, plugin.settings.reading.folderPath);

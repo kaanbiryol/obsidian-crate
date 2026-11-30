@@ -13,3 +13,8 @@ it('requires a string or null policy revision', () => {
 	expect(parseFeaturePolicy({ reading: true, reminders: false })).toBeNull();
 	expect(parseFeaturePolicy({ reading: true, reminders: false, revision: 1 })).toBeNull();
 });
+
+it('keeps only the save image choice, since a missing one means remote', () => {
+	expect(parseFeaturePolicy({ reading: true, reminders: true, revision: null, readingImages: 'save' })).toEqual({ reading: true, reminders: true, revision: null, readingImages: 'save' });
+	expect(parseFeaturePolicy({ reading: true, reminders: true, revision: null, readingImages: 'remote' })).toEqual({ reading: true, reminders: true, revision: null });
+});

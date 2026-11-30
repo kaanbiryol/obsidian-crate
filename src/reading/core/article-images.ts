@@ -2,9 +2,9 @@ import { Marked, type Token, type Tokens } from 'marked';
 import type { ReadingImageMode } from '@/protocol/feature-policy';
 
 export type { ReadingImageMode };
-export const DEFAULT_READING_IMAGE_MODE: ReadingImageMode = 'save';
+export const DEFAULT_READING_IMAGE_MODE: ReadingImageMode = 'remote';
 export function readingImageMode(value: unknown): ReadingImageMode {
-	return value === 'remote' ? 'remote' : DEFAULT_READING_IMAGE_MODE;
+	return value === 'save' ? 'save' : DEFAULT_READING_IMAGE_MODE;
 }
 
 /** Raster formats only: SVG can carry scripts. Identified by their bytes, not the server's type. */

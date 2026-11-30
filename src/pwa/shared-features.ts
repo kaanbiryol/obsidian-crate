@@ -3,7 +3,7 @@ import { AUTH_TOKEN_KEY } from './config';
 import { readingSession } from './reading/session/session';
 import { parseFeaturePolicy, type ReadingImageMode, type SharedFeatures as ServerFeatures } from '@/protocol/feature-policy';
 
-/** The shared switches, and how Reading shows images; a missing `readingImages` means `save`. */
+/** The shared switches, and how Reading shows images; a missing `readingImages` means `remote`. */
 type SharedFeatures = ServerFeatures & { readingImages?: ReadingImageMode };
 function parseSharedFeatures(value: unknown): SharedFeatures | null {
 	// The cached copy has no revision; only the server's answer carries one.

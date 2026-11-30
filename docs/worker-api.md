@@ -439,10 +439,10 @@ Closing Crate settings writes only the shared settings changed on this device si
 ### Shared feature policy
 
 The server advertises `shared-features-v1`. `GET /features` returns
-`{ reading: boolean, reminders: boolean, revision: string | null, readingImages?: "remote" }`. Vault,
+`{ reading: boolean, reminders: boolean, revision: string | null, readingImages?: "save" }`. Vault,
 Reading-library and reminders credentials can read; only vault credentials can
 POST `{ feature: "reading" | "reminders", enabled: boolean, revision }` or
-`{ readingImages: "save" | "remote", revision }`. A missing `readingImages` means `save`, which is
+`{ readingImages: "save" | "remote", revision }`. A missing `readingImages` means `remote`, which is
 never stored. Capture-only
 credentials cannot access this policy. Stale writes return 409. Writes are
 serialized through the projection coordinator, and a successful write wakes

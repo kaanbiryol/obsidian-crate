@@ -87,7 +87,7 @@ export async function runReadingExtraction(state: DurableObjectState, env: Env):
 	if (!features.reading) return;
 	const current = await policy(env.DB);
 	if (!current) return;
-	const saveImages = features.readingImages !== 'remote';
+	const saveImages = features.readingImages === 'save';
 	let captured = true;
 	try { captured = await runCapture(env, state, Boolean(current.enabled), saveImages); } catch { /* The durable lease retries an uncertain publication. */ }
 	// Saving images uses most of a run's subrequests (50 on the Workers Free plan), so a run
