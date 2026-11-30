@@ -2,7 +2,7 @@ import { EditorState, StateField, type EditorSelection, type Line, type Text, ty
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import { extractReminderId } from '../core/reminderIdentity';
 import { DescriptionBreakWidget, DescriptionMarkerWidget } from './description-widgets';
-import { TEXT_START, editableDescription, hasCommentMarker, hiddenDescriptionRanges, hiddenReminderMarkerRanges, reminderClipboard, revealedDescriptions, tailEndingAt } from './reminder-hidden-ranges';
+import { TEXT_START, editableDescription, hiddenDescriptionRanges, hiddenReminderMarkerRanges, reminderClipboard, revealedDescriptions, tailEndingAt, updatedDescriptionRanges, type DescriptionRange } from './reminder-hidden-ranges';
 import { protectReminderIdMarker } from './reminder-marker-protection';
 
 const hiddenMarker = Decoration.replace({});
@@ -13,25 +13,6 @@ const descriptionText = Decoration.mark({ class: 'crate-reminder-description-sou
 /** Revealed reminder line starts, moved through a change. */
 const mapRevealed = (revealed: string, transaction: Transaction) =>
 	revealed ? revealed.split(',').map(from => transaction.changes.mapPos(Number(from))).sort((a, b) => a - b).join() : '';
-
-/**
- * Whether a change can open, close or detach a description block. Blocks start
- * and end at comment markers and attach to the line above, so only a changed
- * line holding a marker, or next to one, can.
- */
-function touchesDescriptions(transaction: Transaction): boolean {
-	const near = (doc: Text, from: number, to: number) => {
-		for (let number = Math.max(1, doc.lineAt(from).number - 1), last = Math.min(doc.lines, doc.lineAt(to).number + 1); number <= last; number++) {
-			if (hasCommentMarker(doc.line(number).text)) return true;
-		}
-		return false;
-	};
-	let touched = false;
-	transaction.changes.iterChangedRanges((fromA, toA, fromB, toB) => {
-		touched ||= near(transaction.startState.doc, fromA, toA) || near(transaction.state.doc, fromB, toB);
-	});
-	return touched;
-}
 
 /** The first line of the reminder whose description ends where a description widget sits. */
 function describedReminder(view: EditorView, element: HTMLElement): Line | null {
@@ -100,39 +81,46 @@ export function createReminderMarkerHiding(isReminderEditor: (state: EditorState
 	// field may do. As a block below the title, the text is skipped by moving up and down.
 	// While a selection is on a reminder or in its description, the description shows on the reminder's line as its text to edit.
 	// Built from a transaction's new text and selection: a field may not read the state it is part of.
-	const decorateDescriptions = (enabled: boolean, doc: Text, selection: EditorSelection): { decorations: DecorationSet; revealed: string } => {
-		if (!enabled) return { decorations: Decoration.none, revealed: '' };
-		const revealed = revealedDescriptions(doc, selection);
-		const decorations = Decoration.set(hiddenDescriptionRanges(doc).flatMap(({ from, to, description }) => {
-			const editable = revealed.has(doc.lineAt(from).from) ? editableDescription(doc, doc.lineAt(from)) : null;
-			if (editable) {
-				// On the reminder's line after its bar, as it was typed there, with its line breaks marked.
-				const breaks: number[] = [];
-				for (let number = doc.lineAt(editable.from).number; number < doc.lineAt(editable.to).number; number++) breaks.push(doc.line(number).to);
-				return [
-					descriptionMarker.range(from, editable.textFrom),
-					...editable.textFrom < editable.textTo ? [descriptionText.range(editable.textFrom, editable.textTo)] : [],
-					...breaks.map(position => descriptionBreak.range(position, position + 1)),
-					hiddenMarker.range(editable.textTo, editable.to),
-				];
-			}
+	const decorateDescriptions = (doc: Text, ranges: readonly DescriptionRange[], revealed: ReadonlySet<number>): DecorationSet => Decoration.set(ranges.flatMap(({ from, to, description }) => {
+		const editable = revealed.has(doc.lineAt(from).from) ? editableDescription(doc, doc.lineAt(from)) : null;
+		if (editable) {
+			// On the reminder's line after its bar, as it was typed there, with its line breaks marked.
+			const breaks: number[] = [];
+			for (let number = doc.lineAt(editable.from).number; number < doc.lineAt(editable.to).number; number++) breaks.push(doc.line(number).to);
 			return [
-				hiddenMarker.range(from, to),
-				...description ? [Decoration.widget({ widget: new DescriptionWidget(description, openReminder), block: true, side: 1 }).range(to)] : [],
+				descriptionMarker.range(from, editable.textFrom),
+				...editable.textFrom < editable.textTo ? [descriptionText.range(editable.textFrom, editable.textTo)] : [],
+				...breaks.map(position => descriptionBreak.range(position, position + 1)),
+				hiddenMarker.range(editable.textTo, editable.to),
 			];
-		}), true);
-		return { decorations, revealed: [...revealed].sort((a, b) => a - b).join() };
+		}
+		return [
+			hiddenMarker.range(from, to),
+			...description ? [Decoration.widget({ widget: new DescriptionWidget(description, openReminder), block: true, side: 1 }).range(to)] : [],
+		];
+	}), true);
+	interface Descriptions { enabled: boolean; ranges: readonly DescriptionRange[]; decorations: DecorationSet; revealed: string }
+	const revealedKey = (revealed: ReadonlySet<number>) => [...revealed].sort((a, b) => a - b).join();
+	const describe = (enabled: boolean, doc: Text, selection: EditorSelection, ranges = enabled ? hiddenDescriptionRanges(doc) : []): Descriptions => {
+		if (!enabled) return { enabled, ranges, decorations: Decoration.none, revealed: '' };
+		const revealed = revealedDescriptions(doc, selection);
+		return { enabled, ranges, decorations: decorateDescriptions(doc, ranges, revealed), revealed: revealedKey(revealed) };
 	};
-	const descriptions = StateField.define<{ decorations: DecorationSet; revealed: string }>({
-		create: state => decorateDescriptions(isReminderEditor(state), state.doc, state.selection),
-		// Rescanning the note on every keystroke is slow in long notes; other edits only move the blocks.
+	const descriptions = StateField.define<Descriptions>({
+		create: state => describe(isReminderEditor(state), state.doc, state.selection),
+		// The blocks are kept and rescanned only around a change: rescanning a long note on every keystroke or cursor move is slow.
 		update: (value, transaction) => {
-			const { newDoc, newSelection } = transaction;
-			const redecorate = () => decorateDescriptions(isReminderEditor(transaction.startState), newDoc, newSelection);
-			if (transaction.docChanged && touchesDescriptions(transaction)) return redecorate();
-			const revealed = transaction.selection || transaction.docChanged ? [...revealedDescriptions(newDoc, newSelection)].sort((a, b) => a - b).join() : value.revealed;
-			if (revealed !== (transaction.docChanged ? mapRevealed(value.revealed, transaction) : value.revealed)) return redecorate();
-			return transaction.docChanged ? { decorations: value.decorations.map(transaction.changes), revealed } : value;
+			const { newDoc, newSelection } = transaction, enabled = isReminderEditor(transaction.startState);
+			if (enabled !== value.enabled) return describe(enabled, newDoc, newSelection);
+			if (!enabled || (!transaction.docChanged && !transaction.selection)) return value;
+			const { ranges, rescanned } = transaction.docChanged
+				? updatedDescriptionRanges(value.ranges, transaction.changes, transaction.startState.doc, newDoc)
+				: { ranges: value.ranges, rescanned: false };
+			const revealed = revealedDescriptions(newDoc, newSelection), key = revealedKey(revealed);
+			if (rescanned || key !== (transaction.docChanged ? mapRevealed(value.revealed, transaction) : value.revealed)) {
+				return { enabled, ranges, decorations: decorateDescriptions(newDoc, ranges, revealed), revealed: key };
+			}
+			return { enabled, ranges, decorations: transaction.docChanged ? value.decorations.map(transaction.changes) : value.decorations, revealed: key };
 		},
 		provide: field => EditorView.decorations.from(field, value => value.decorations),
 	});

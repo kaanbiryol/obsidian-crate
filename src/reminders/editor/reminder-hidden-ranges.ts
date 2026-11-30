@@ -1,4 +1,4 @@
-import type { EditorSelection, EditorState, Line, Text } from '@codemirror/state';
+import type { ChangeSet, EditorSelection, EditorState, Line, Text } from '@codemirror/state';
 import { readDescriptionBlock } from '../core/reminderDescription';
 import { findReminderIdMarker } from '../core/reminderIdentity';
 
@@ -196,21 +196,84 @@ export function hiddenReminderMarkerRanges(state: EditorState, visible: readonly
 	return ranges;
 }
 
-/** Valid description blocks to hide, each from its reminder's line end, with the text they hold. */
-export function hiddenDescriptionRanges(doc: Text): { from: number; to: number; description?: string }[] {
-	const ranges: { from: number; to: number; description?: string }[] = [];
-	for (let number = 2; number <= doc.lines; number++) {
+/** A valid description block to hide, from its reminder's line end, with the text it holds. */
+export interface DescriptionRange { from: number; to: number; description?: string }
+
+/** Valid description blocks from line `first` up to a block starting by line `last`, and the first line not looked at. */
+function scanDescriptions(doc: Text, first: number, last: number): { ranges: DescriptionRange[]; next: number } {
+	const ranges: DescriptionRange[] = [];
+	let number = Math.max(2, first);
+	for (; number <= Math.min(last, doc.lines); number++) {
 		if (!doc.line(number).text.startsWith(DESCRIPTION_PREFIX)) continue;
 		const block = descriptionBlock(doc, doc.line(number - 1));
 		if (!block) continue;
 		ranges.push(block);
 		number = doc.lineAt(block.to).number;
 	}
-	return ranges;
+	return { ranges, next: number };
+}
+
+/** Valid description blocks to hide, each from its reminder's line end, with the text they hold. */
+export function hiddenDescriptionRanges(doc: Text): DescriptionRange[] {
+	return scanDescriptions(doc, 2, doc.lines).ranges;
+}
+
+/** The first line of the description block, valid or not, that line `number` is in, or `number` when it is in none. */
+function descriptionStart(doc: Text, number: number): number {
+	for (let at = number; at > 1; at--) {
+		const { text } = doc.line(at);
+		if (text.startsWith(DESCRIPTION_PREFIX)) return at;
+		// Only a block's first line opens a comment, and an earlier close ends another block.
+		if (text.includes('<!--') || (at < number && text.includes('-->'))) break;
+	}
+	return number;
+}
+
+/** Whether a changed line, or a line next to one, holds a comment marker that can open, close or detach a description block. */
+function nearCommentMarker(doc: Text, from: number, to: number): boolean {
+	for (let number = Math.max(1, doc.lineAt(from).number - 1), last = Math.min(doc.lines, doc.lineAt(to).number + 1); number <= last; number++) {
+		if (hasCommentMarker(doc.line(number).text)) return true;
+	}
+	return false;
+}
+
+/**
+ * `hiddenDescriptionRanges` after `changes`, from the ranges before them.
+ * Rescans only the changed lines, the blocks they touch and a block they may
+ * close, so typing and moving through a long note stay fast. `rescanned` is
+ * false when the ranges only moved.
+ */
+export function updatedDescriptionRanges(ranges: readonly DescriptionRange[], changes: ChangeSet, startDoc: Text, doc: Text): { ranges: DescriptionRange[]; rescanned: boolean } {
+	let oldFrom = Infinity, oldTo = -1, newFrom = Infinity, newTo = -1, touched = false;
+	changes.iterChangedRanges((fromA, toA, fromB, toB) => {
+		oldFrom = Math.min(oldFrom, fromA); oldTo = Math.max(oldTo, toA);
+		newFrom = Math.min(newFrom, fromB); newTo = Math.max(newTo, toB);
+		touched ||= nearCommentMarker(startDoc, fromA, toA) || nearCommentMarker(doc, fromB, toB);
+	});
+	const map = (range: DescriptionRange) => ({ ...range, from: changes.mapPos(range.from), to: changes.mapPos(range.to) });
+	if (oldTo < 0) return { ranges: [...ranges], rescanned: false };
+	// A block depends on its reminder's line and its own lines; a change on any of them can rewrite or break it.
+	const lineFrom = startDoc.lineAt(oldFrom).from, lineTo = startDoc.lineAt(oldTo).to;
+	const hit = (range: DescriptionRange) => range.from <= lineTo && range.to >= lineFrom;
+	if (!touched && !ranges.some(hit)) return { ranges: ranges.map(map), rescanned: false };
+	const kept = ranges.filter(range => !hit(range)).map(map);
+	let first = descriptionStart(doc, doc.lineAt(newFrom).number), last = doc.lineAt(newTo).number + 1;
+	for (const range of ranges.filter(hit)) {
+		first = Math.min(first, doc.lineAt(changes.mapPos(range.from, -1)).number + 1);
+		last = Math.max(last, doc.lineAt(changes.mapPos(range.to, 1)).number + 1);
+	}
+	first = Math.max(2, first);
+	const { ranges: scanned, next } = scanDescriptions(doc, first, last);
+	// Blocks start at their reminder's line end: before `first` the reminder line is above `first - 1`, from `next` on it is `next - 1` or below.
+	const before = doc.line(first - 1).to, after = doc.line(Math.min(next, doc.lines + 1) - 1).to;
+	return {
+		ranges: [...kept.filter(range => range.from < before), ...scanned, ...kept.filter(range => range.from >= after)],
+		rescanned: true,
+	};
 }
 
 /** Whether a line holds a comment marker besides its reminder's ID and rule markers. */
-export function hasCommentMarker(text: string): boolean {
+function hasCommentMarker(text: string): boolean {
 	let rest = text;
 	for (const { from, to } of lineMarkers(text).reverse()) rest = rest.slice(0, from) + rest.slice(to);
 	return rest.includes('<!--') || rest.includes('-->');
