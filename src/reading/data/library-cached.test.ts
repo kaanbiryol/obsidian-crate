@@ -35,6 +35,16 @@ function vault(initial: Record<string, string>, { index = true } = {}) {
 const library = (fake: ReadingVault, background?: ReadingMaintenance) => new ReadingLibrary(fake, 'Reading', new AbortController().signal, background);
 const maintenance = (fake: ReadingVault, canAdopt: () => boolean = () => true) => new ReadingMaintenance(fake, 'Reading', new AbortController().signal, canAdopt);
 const titles = (target: ReadingLibrary) => target.getSnapshot().items.map(item => item.title);
+/** Slows reads down and records how many were in flight at once. */
+function trackReads(fake: ReadingVault) {
+	const read = fake.read.bind(fake);
+	const tracked = { inFlight: 0, most: 0 };
+	fake.read = async file => {
+		tracked.most = Math.max(tracked.most, ++tracked.inFlight);
+		try { await new Promise(resolve => setTimeout(resolve, 1)); return await read(file); } finally { tracked.inFlight--; }
+	};
+	return tracked;
+}
 
 describe('Reading library from cached frontmatter', () => {
 	it('lists notes without reading them', async () => {
@@ -70,6 +80,18 @@ describe('Reading library from cached frontmatter', () => {
 		const [nextC, nextB, nextA] = target.getSnapshot().items;
 		expect(nextC).toBe(c); expect(nextA).toBe(a);
 		expect(nextB).not.toBe(b); expect(nextB?.title).toBe('Renamed article');
+	});
+
+	it('reads notes the cache has not indexed a few at a time, keeping their order', async () => {
+		const notes = Object.fromEntries(Array.from({ length: 20 }, (_, index) => [`Reading/${index}.md`, note(index)]));
+		const h = vault(notes, { index: false });
+		const reads = trackReads(h.fake);
+		const target = library(h.fake);
+		await target.refresh();
+		// Before: one read at a time, so a large synced folder took minutes to list.
+		expect(reads.most).toBeGreaterThan(1);
+		expect(reads.most).toBeLessThanOrEqual(8);
+		expect(titles(target)).toEqual(Array.from({ length: 20 }, (_, index) => `Article ${19 - index}`));
 	});
 
 	it('removes a deleted note and reports a duplicate ID created by one note', async () => {
@@ -159,6 +181,21 @@ describe('Reading background work', () => {
 		await maintenance(h.fake).start();
 		expect(h.reads).toEqual(['Reading/Clip.md']);
 		expect(h.writes).toEqual(['Reading/Clip.md']);
+	});
+
+	it('imports several clips at a time', async () => {
+		const clips = Object.fromEntries(Array.from({ length: 20 }, (_, index) => [`Reading/Clip ${index}.md`, clip.replace('/clip', `/clip-${index}`)]));
+		const h = vault(clips);
+		const reads = trackReads(h.fake);
+		const work = maintenance(h.fake), target = library(h.fake, work);
+		await work.start();
+		expect(reads.most).toBeGreaterThan(1);
+		expect(reads.most).toBeLessThanOrEqual(8);
+		expect(h.writes).toHaveLength(20);
+		for (const path of Object.keys(clips)) h.indexNote(path);
+		await target.refresh();
+		expect(target.getSnapshot().items).toHaveLength(20);
+		expect(target.getSnapshot().issues).toEqual([]);
 	});
 
 	it('retries an import that waited for sync without reading other notes', async () => {

@@ -10,6 +10,7 @@ import { createReadingNote, parseReadingNote, updateReadingNote } from '../core/
 import { MAX_READING_BYTES, readingItemUrlIdentity, validateReadingMetadata, type ReadingChanges, type ReadingItem, type ReadingMetadata } from '../core/model';
 import { patchReadingFrontmatter, readReadingFrontmatter } from '../core/frontmatter';
 import { ReadingEntries, type ReadingEntry, type ReadingSnapshot } from './reading-entries';
+import { mapBounded } from '@/platform/map-bounded';
 
 export type { ReadingSnapshot } from './reading-entries';
 
@@ -38,6 +39,9 @@ export interface ReadingIssueSource { readonly issues: ReadonlyMap<string, strin
 // After the last view lets go, the list stays this long so reopening Reading is instant.
 const RELEASE_DELAY_MS = 30_000;
 const SIZE_ISSUE = 'File exceeds the 1 MB reading limit.';
+// Notes the host has not indexed yet are read this many at a time: one by one, a large
+// folder that just synced waits on every file read in turn.
+const READ_CONCURRENCY = 8;
 
 export class ReadingLibrary {
 	private snapshot: ReadingSnapshot = { items: [], issues: [], loading: true, error: null };
@@ -185,6 +189,10 @@ export class ReadingLibrary {
 			return { cached: false, issue: error instanceof Error ? error.message : 'Could not read this note.' };
 		}
 	}
+	/** Cards for `files`, in order, with a few reads in flight at once. */
+	private loadEntries(files: ReadingFile[]): Promise<ReadingEntry[]> {
+		return mapBounded(files, READ_CONCURRENCY, file => { this.assertActive(); return this.loadEntry(file); });
+	}
 	/** Replaces one note's entry; a removed note's failed download is no longer reported. */
 	private apply(path: string, entry: ReadingEntry | undefined): void {
 		this.entries.apply(path, entry);
@@ -211,12 +219,12 @@ export class ReadingLibrary {
 			for (const path of this.entries.paths()) if (!paths.has(path)) this.entries.remove(path);
 			// A failed download is reported until its note is retried, moved or deleted.
 			for (const path of this.captureErrors.keys()) if (!paths.has(path)) this.captureErrors.delete(path);
-			for (const file of files) {
-				this.assertActive();
+			const changed = files.filter(file => {
 				const existing = this.entries.get(file.path);
-				if (existing && this.reusable(existing, file)) continue;
-				this.entries.put(file.path, await this.loadEntry(file));
-			}
+				return !existing || !this.reusable(existing, file);
+			});
+			const loaded = await this.loadEntries(changed);
+			changed.forEach((file, index) => this.entries.put(file.path, loaded[index]!));
 			this.entries.rebuild();
 			this.listed = true;
 			this.stopIssues ??= this.background?.subscribe(() => { if (this.listed) this.publishLibrary(); });
@@ -232,11 +240,14 @@ export class ReadingLibrary {
 		if (!paths.length) return;
 		if (!this.listed || !this.vault.file || paths.some(path => !this.isNotePath(path))) return this.scan();
 		try {
-			for (const path of paths) {
+			const files = paths.map(path => {
 				this.assertActive();
-				const file = this.vault.file(path);
-				this.apply(path, file && this.isNotePath(file.path) ? await this.loadEntry(file) : undefined);
-			}
+				const file = this.vault.file!(path);
+				return file && this.isNotePath(file.path) ? file : undefined;
+			});
+			const present = files.filter(file => file !== undefined);
+			const loaded = new Map((await this.loadEntries(present)).map((entry, index) => [present[index]!, entry]));
+			paths.forEach((path, index) => { const file = files[index]; this.apply(path, file && loaded.get(file)); });
 			this.publishLibrary();
 		} catch (error) { this.failed(error); }
 	}

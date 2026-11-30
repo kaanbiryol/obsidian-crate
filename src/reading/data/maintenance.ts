@@ -2,10 +2,13 @@ import { adoptReadingClip, parseReadingNote, recordMarkdownHighlights } from '..
 import { MAX_READING_BYTES } from '../core/model';
 import type { ReadingFile, ReadingVault } from './library';
 import { isMarkdownNoteInFolder } from '@/protocol/note-paths';
+import { mapBounded } from '@/platform/map-bounded';
 
 type MaintenanceVault = Pick<ReadingVault, 'files' | 'read' | 'process' | 'editing' | 'cachedProperties' | 'file'>;
 const SYNC_WAIT = 'Note is waiting for import after sync.';
 const EDITOR_WAIT = 'Close this note to add it to Reading.';
+// Notes checked at once. One by one, a large import waits on every read and write in turn.
+const CHECK_CONCURRENCY = 8;
 
 /**
  * Reading's background work, which runs whether or not Reading is open: imports clips
@@ -73,19 +76,20 @@ export class ReadingMaintenance {
 		let changed = false;
 		const adopting = this.canAdopt();
 		if (adopting) this.syncWait.clear();
-		for (const path of [...this.todo]) {
+		// Each note's check reads and writes only that note, so several run at once.
+		await mapBounded([...this.todo], CHECK_CONCURRENCY, async path => {
 			if (!this.active()) return;
-			if (!adopting && this.syncWait.has(path)) continue;
+			if (!adopting && this.syncWait.has(path)) return;
 			const file = this.vault.file ? this.vault.file(path) ?? undefined : this.vault.files().find(entry => entry.path === path);
-			if (!file) { this.todo.delete(path); this.editorWait.delete(path); changed = this.set(path, undefined) || changed; continue; }
+			if (!file) { this.todo.delete(path); this.editorWait.delete(path); changed = this.set(path, undefined) || changed; return; }
 			const result = await this.check(file);
 			if (!this.active()) return;
 			if (result.done) this.todo.delete(path);
 			if (result.sync) this.syncWait.add(path);
 			if (result.message === EDITOR_WAIT || result.editor) this.editorWait.add(path); else this.editorWait.delete(path);
 			changed = this.set(path, result.message) || changed;
-		}
-		if (changed) for (const listener of this.listeners) listener();
+		});
+		if (changed && this.active()) for (const listener of this.listeners) listener();
 	}
 	/** One note's work. `done` is false while it waits for sync or an editor. */
 	private async check(file: ReadingFile): Promise<{ done: boolean; message?: string; editor?: boolean; sync?: boolean }> {
