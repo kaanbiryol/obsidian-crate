@@ -5,7 +5,8 @@
 	.crate-sync-error-notice {
 		display: flex;
 		align-items: flex-start;
-		max-height: min(45vh, 420px);
+		// Cap against the modal too, so a long error list never squeezes the Pending list out of view.
+		max-height: min(45vh, 420px, 40%);
 		overflow-y: auto;
 		gap: 8px;
 		margin: 8px var(--crate-activity-space-inline) 16px;

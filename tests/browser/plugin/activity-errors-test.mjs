@@ -49,7 +49,7 @@ for (const browserType of [chromium, webkit]) {
           * { box-sizing: border-box; } body { margin: 0; padding: 24px; background: var(--background-secondary); color: var(--text-normal); font: 14px/1.45 var(--font-interface); }
           button { font: inherit; color: inherit; background: var(--background-primary); border: 1px solid var(--background-modifier-border); border-radius: 6px; padding: 6px 12px; }
           .crate-reminders-ui { max-width: 850px; margin: auto; }
-          .crate-activity-modal { background: var(--background-primary); max-width: 850px; height: 740px; margin: auto; padding: 16px; border-radius: 16px; }
+          .crate-activity-modal { background: var(--background-primary); max-width: 850px; height: 560px; display: flex; flex-direction: column; margin: auto; padding: 16px; border-radius: 16px; }
           .fixture-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
           .crate-activity-body { padding: 16px; } h2 { font-size: 19px; margin: 0; }
           @media(max-width: 500px) { body { padding: 8px; } .crate-activity-modal { padding: 8px; } }
@@ -87,7 +87,7 @@ for (const browserType of [chromium, webkit]) {
         await page.getByRole('button', { name: 'Open file:' }).last().click();
         assert.match(await page.evaluate(() => window.opened), /long-folder-name/);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-        assert.ok(await page.locator('.crate-activity-body').evaluate(el => el.getBoundingClientRect().height) > 100);
+        assert.ok(await page.locator('.crate-activity-body').evaluate(el => el.getBoundingClientRect().height) >= 200, 'Errors leave room for the Pending list');
         // Return to the first error for a visual review of the initial state.
         await page.locator('.crate-sync-error-notice').evaluate(el => { el.scrollTop = 0; });
         await page.screenshot({ path: `.generated/activity-errors/${browserType.name()}-${width}-${theme}.png` });
