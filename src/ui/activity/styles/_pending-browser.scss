@@ -230,6 +230,8 @@ $select-all-gap: 16px;
         @media (hover: hover) and (pointer: fine) { &:hover:enabled { background: color-mix(in srgb, var(--text-normal) 10%, var(--background-primary)); } }
         &:active:enabled { background: color-mix(in srgb, var(--text-normal) 14%, var(--background-primary)); }
         min-width: 0;
+        // The spans clip for ellipsis, so they need a line box tall enough for descenders.
+        .crate-browser-sync-label, .crate-browser-sync-detail { line-height: 1.4; }
         .crate-browser-sync-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .crate-browser-sync-detail { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; &:empty { display: none; } }
         .crate-browser-sync-stop { display: none; }
