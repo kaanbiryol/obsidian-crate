@@ -66,4 +66,4 @@ Connect copies of the **same vault** to the same server, and give each unrelated
 
 ## Privacy
 
-Without [end-to-end encryption](/docs/features/encryption/), whoever runs your server can read your synced notes. Both options support it, and it starts off.
+Without [end-to-end encryption](/docs/features/encryption/), whoever runs your server can read your synced notes. Both options support it, and it starts off. Some features aren't available with encryption, so read [What works differently](/docs/features/encryption/#what-works-differently) before you turn it on.

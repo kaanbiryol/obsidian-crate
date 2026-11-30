@@ -18,7 +18,7 @@ Crate is early self-hosted software. Review the code, understand the Cloudflare 
 - **Reminders** stored as Markdown in your vault, with `reminders`, `reminders-today` and `reminders-upcoming` query blocks, push notifications through your own Worker, and desktop notifications from Obsidian without a server
 - **Reading** list for saved links, articles and YouTube transcripts, with highlights stored as ordinary Markdown
 - **Web app** for reminders and Reading on your phone, installable to the Home Screen and usable without Obsidian open
-- **Optional end-to-end encryption** for notes, attachments, history and reminder text
+- **Optional end-to-end encryption** for notes, attachments, history and reminder text. A few features aren't available with it; see [what works differently](https://crate.kaanbiryol.com/docs/features/encryption/#what-works-differently)
 
 ## Documentation
 

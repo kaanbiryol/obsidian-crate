@@ -7,6 +7,10 @@ Crate keeps the same vault on all your Obsidian devices, through a server you ow
 
 Just connected? Start with [your first sync](/docs/getting-started/first-sync/). After that, run **Crate: Sync now** whenever you like, or let Crate sync for you.
 
+:::note[Using encryption?]
+A few sync behaviors change in an [encrypted vault](/docs/features/encryption/). For example, renaming a file uploads it again and files can be at most 36 folders deep. See [Sync and storage](/docs/features/encryption/#sync-and-storage).
+:::
+
 ## Sync automatically
 
 Turn on **Settings → Crate → Sync → Automatic sync**. Crate then syncs a few seconds after you edit, when Obsidian starts or comes back to the foreground, and when it notices changes from your other devices.

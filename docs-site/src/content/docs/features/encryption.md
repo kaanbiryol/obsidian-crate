@@ -1,11 +1,53 @@
 ---
 title: Encryption
-description: Enable optional end-to-end encryption, connect your devices, and keep your recovery key safe.
+description: Enable optional end-to-end encryption, see what works differently, connect your devices, and keep your recovery key safe.
 ---
 
 End-to-end encryption means your server stores only scrambled data. Your devices encrypt notes before uploading them, so not even whoever runs the server can read them. It works on both Cloudflare and self-hosted servers.
 
-Encryption is optional and off by default. Updating Crate never turns it on. A few things work differently in an encrypted vault; [Limits with encryption](/docs/getting-started/limits/#with-encryption) lists them before you decide.
+Encryption is optional and off by default. Updating Crate never turns it on.
+
+:::caution[Some features aren't available with encryption]
+Because your server can't read your data, it can't do some work for you. For example, there's no iPhone **Save to Crate** shortcut, your server doesn't download saved articles in the background, and alerts show shorter text. Read [What works differently](#what-works-differently) before you turn encryption on, and check that you don't rely on any of it.
+:::
+
+## What works differently
+
+Everything not listed here works the same with or without encryption.
+
+### Sync and storage
+
+- **Files can be at most 36 folders deep.** Encrypted names take more room. Setup stops if a synced file is nested deeper, and deeper files created later don't sync.
+- **Storage use grows by about a third.** A 5 GB vault uses about 7 GB of file storage.
+- **Turning it on uploads the whole vault again.** A large vault can reach [Cloudflare's daily write limit](/docs/getting-started/limits/#cloudflares-free-daily-limits). Setup picks up where it stopped after 00:00 UTC.
+- **Renaming or moving a file uploads it again.** The server can't move encrypted files, so renaming a large file takes as long as uploading it.
+- **A self-hosted server syncs files up to 128 MB.** Without encryption, it can allow up to 1 GB on desktop. See [Sync larger files](/docs/reference/self-hosting/#sync-larger-files).
+- **Deleted file search works in steps.** File names are searched on your device, not the server. If a deleted file doesn't show up, select **Load more**.
+- **Crate updates install without asking.** Other devices install a Crate update on their next sync. See [Crate updates](/docs/features/sync/#crate-updates).
+
+### Reading
+
+- **No iPhone shortcut.** **Save to Crate** can't encrypt notes, so encrypted vaults don't offer it. Save links in the web app or in Obsidian.
+- **Your server doesn't download articles on its own.** It downloads only while you save in the web app, with one try of up to about a minute. A link that fails stays a link until a device selects **Try again**.
+- **Try again in the web app brings back text, not images.** Select **Try again** in Obsidian to save the article's images too.
+- **Your server keeps smaller article images.** See [Reading images](/docs/getting-started/limits/#reading-images).
+- **Deleting an article in the web app removes up to 30 of its images.** Any others stay in the article's image folder. Delete them in Obsidian.
+- **Reading notes over 1 MB don't open in the web app.** They don't appear, or show an older version that won't open. Read them in Obsidian.
+- **Offline copies need images under 12 MB.** An article with a larger image can't be saved for offline reading in the web app.
+
+### Reminders and alerts
+
+- **Up to 100,000 notes in the reminders folder.** Archive notes count too. Past that, the web app can't load your reminders.
+- **Alert text is shorter.** Alerts show up to about 800 characters of a reminder's title and 160 of its description, fewer with emoji or non-Latin text. Open Crate for the full text.
+- **Alerts can show generic text.** When the browser can't unlock the alert within 3 seconds, for example in Safari when the keys are in the Home Screen app, it reads "Crate reminder". Open Crate to see which one.
+- **Alerts need smaller project notes.** A project note with more than 10,000 reminders, or too much reminder data, stops sending encrypted alerts until you split it into smaller projects. Its reminders stay readable and editable.
+
+### Keys and devices
+
+- **Each device and web app must be unlocked.** Use your recovery key or approve it from an unlocked device. See [Connect another device](#connect-another-device).
+- **Unlock requests expire after 5 minutes.** Approve a **Connect with Obsidian** or **Request keys** request within 5 minutes. After three tries in 5 minutes, Crate asks you to wait before trying again.
+- **Keys can't be changed.** There's no way to replace your recovery key or the keys that encrypt your notes. Disconnecting a device or web app removes its access to the server, not keys it already has.
+- **Turning it off resets the server.** The server copy and its history are deleted, then one device uploads its vault without encryption. See [Turn encryption off](#turn-encryption-off).
 
 ## Enable encryption
 
@@ -22,6 +64,7 @@ Your local vault stays ordinary, readable files.
 
 ### Before you start
 
+- [ ] Read [What works differently](#what-works-differently) and check that you don't rely on a feature encryption changes.
 - [ ] Pick the Obsidian device whose vault should become the new server copy.
 - [ ] Update Crate on your devices and your server.
 - [ ] Sync your other devices, and let web apps finish pending saves, so their changes reach the server.

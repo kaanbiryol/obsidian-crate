@@ -73,7 +73,7 @@ Appears once a server is connected. **Sync options** holds everything except **A
 | **Keep history for** | How long the server keeps earlier file versions and saved vault states: 7, 14, 30, 60 or 90 days, and also 180 or 365 on a [self-hosted server](/docs/reference/self-hosting/#other-self-hosted-limits). Choosing a shorter period asks first, then removes older versions from the server for good. | All devices | 30 days |
 | **Excluded files and folders** | Files that stay local, one pattern per line. See [Keep files on one device](/docs/features/sync/#keep-files-on-one-device). | All devices | Common temporary and system files, such as `.git/`, `.trash/` and `.DS_Store` |
 | **Remove excluded server files** | Removes server copies of files you've since excluded. | All devices | - |
-| **End-to-end encryption** | Turns encryption on or off and manages keys. See [Encryption](/docs/features/encryption/). | All devices | Off |
+| **End-to-end encryption** | Turns encryption on or off and manages keys. Some features work differently with it on; see [What works differently](/docs/features/encryption/#what-works-differently). | All devices | Off |
 
 ### Crate web app
 

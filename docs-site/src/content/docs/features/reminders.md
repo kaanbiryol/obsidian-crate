@@ -7,6 +7,10 @@ Crate reminders are ordinary Markdown checkboxes in your vault. Plan your day in
 
 ![Obsidian showing today's reminders in a note and upcoming reminders in the Crate sidebar](../../../assets/screenshots/plugin-today.png)
 
+:::note[Using encryption?]
+Reminders work the same in an [encrypted vault](/docs/features/encryption/), but alerts show shorter text and need smaller project notes. See [Reminders and alerts](/docs/features/encryption/#reminders-and-alerts).
+:::
+
 ## Create a reminder
 
 1. Open **Settings → Crate → Reminders** and turn on **Enable reminders**. Crate adds hidden tracking IDs to checkboxes in your reminders folder, so it names the folder and asks first. To use another folder, change **Reminders folder** before turning reminders on.

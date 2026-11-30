@@ -7,6 +7,10 @@ Save articles to read later, and keep their full text in your Obsidian vault as 
 
 ![An article open in the Crate reading view in Obsidian, with a highlighted passage](../../../assets/screenshots/plugin-reading.png)
 
+:::note[Using encryption?]
+Some Reading features aren't available in an [encrypted vault](/docs/features/encryption/), such as the iPhone shortcut and background article downloads on your server. See [Reading with encryption](/docs/features/encryption/#reading).
+:::
+
 ## Save your first article
 
 1. Open **Settings → Crate → Reading** and turn on **Enable reading**. Crate adds reading properties to every Markdown note in your Reading folder, so it names the folder and asks first. To use another folder, change **Reading folder** before turning Reading on.
@@ -32,7 +36,7 @@ Saving in Obsidian downloads the article on that device, and vault sync carries 
 
 By default, Crate keeps only the links to an article's images and loads them from the website when you open the article. The websites hosting the images then see your IP address each time, and the images need a connection. In the web app, **Save for offline** also keeps a copy of them.
 
-To save the images in your vault instead, go to **Settings** → **Crate** → **Reading** and set **Article images** to **Save in the vault**. The choice applies to every device and to articles saved from then on. Crate then downloads the images with the article. They go in an `attachments` folder inside the Reading folder, one folder per article, and sync like any other file. Images work offline in Obsidian, and in the web app in articles you save for offline. Deleting an article deletes its images too: the web app deletes them on the server, and Obsidian moves them to the trash you chose in **Settings** → **Files and links** → **Deleted files**. In an [encrypted vault](/docs/getting-started/limits/#with-encryption), the web app deletes up to 30 of them.
+To save the images in your vault instead, go to **Settings** → **Crate** → **Reading** and set **Article images** to **Save in the vault**. The choice applies to every device and to articles saved from then on. Crate then downloads the images with the article. They go in an `attachments` folder inside the Reading folder, one folder per article, and sync like any other file. Images work offline in Obsidian, and in the web app in articles you save for offline. Deleting an article deletes its images too: the web app deletes them on the server, and Obsidian moves them to the trash you chose in **Settings** → **Files and links** → **Deleted files**. In an [encrypted vault](/docs/features/encryption/#reading), the web app deletes up to 30 of them.
 
 An image that is too large, in an unsupported format such as SVG, or fails to download keeps its link. [Reading images](/docs/getting-started/limits/#reading-images) lists the sizes and formats.
 

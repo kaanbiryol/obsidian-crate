@@ -9,6 +9,10 @@ It works with your Reading and Reminders folders only. For your whole vault, use
 
 ![Reminders in the web app on iPhone](../../../assets/screenshots/phone-reminders-today.png) ![Reading library in the web app on iPhone](../../../assets/screenshots/phone-reading-library.png)
 
+:::note[Using encryption?]
+The web app needs to be unlocked in an [encrypted vault](/docs/features/encryption/), and a few features aren't available, such as the iPhone shortcut. See [What works differently](/docs/features/encryption/#what-works-differently).
+:::
+
 ## Connect for the first time
 
 1. On a connected Obsidian device, finish a sync.
@@ -50,7 +54,7 @@ With iOS 27 or later, open **Settings → Install → Save to Crate shortcut** i
 
 You can also get the shortcut from [Crate’s iPhone shortcut page](/shortcuts/v1/): select **Download shortcut**, then **Add Shortcut**, and return to **Save to Crate shortcut** in the web app to connect it. If the page says the shortcut isn't available yet, use **Reading → Save a link** until it is. Logging out of the web app you paired from, or removing that session from connected devices in Obsidian, also disconnects the shortcut.
 
-The shortcut isn't offered in [encrypted vaults](/docs/getting-started/limits/#with-encryption). Save links in the web app or in Obsidian instead.
+The shortcut isn't offered in [encrypted vaults](/docs/features/encryption/#reading). Save links in the web app or in Obsidian instead.
 
 ### Android
 

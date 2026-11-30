@@ -7,6 +7,10 @@ Get a nudge on your phone or computer when a reminder is due, even with Obsidian
 
 Alerts are on for your vault by default, so setup is mostly allowing notifications on each device that should receive them. Nothing is sent until a device allows them.
 
+:::note[Using encryption?]
+In an [encrypted vault](/docs/features/encryption/), alerts show shorter text, can show generic text, and need smaller project notes. See [Reminders and alerts](/docs/features/encryption/#reminders-and-alerts).
+:::
+
 ## Enable alerts for your vault
 
 1. In Obsidian, open **Settings → Crate → Reminders** and check that **Enable reminders** is on.
