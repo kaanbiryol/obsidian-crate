@@ -49,7 +49,12 @@ only: a relative source resolves against the note to a vault image (PNG, JPEG, G
 which the host loads (`ReadingImageHost`: a resource URL in Obsidian, a blob URL in the web app),
 and an `https` source loads with `referrerpolicy="no-referrer"` only while **Article images** is
 **Load from the website**. Without a host the reader shows no images. The web app shows an image
-from the article's offline copy when it holds one. When a note in the Reading folder is deleted,
+from the article's offline copy when it holds one. With **Load from the website**, its web images
+also go through the host (`loadsRemote`), which shows a saved copy or else the website's URL, and
+**Save for offline** stores up to 30 of them, 40 MiB in all, fetched through
+`GET /reading/remote-image`. Web images show as soon as they resolve, without waiting for vault
+downloads. The reader status shows **Saving for offline…** meanwhile, and then how many images the
+offline copy lacks, counted from the stored copy each time it opens. When a note in the Reading folder is deleted,
 including by sync, Obsidian moves `attachments/<reading id>` to the user's trash once sync is not
 writing the vault and no indexed note still has that Reading ID (`src/reading/data/image-cleanup.ts`).
 A note deleted elsewhere while Obsidian was closed is covered when sync deletes it here. One

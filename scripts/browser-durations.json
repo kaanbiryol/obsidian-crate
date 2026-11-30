@@ -16,6 +16,7 @@
     "tests/browser/pwa/pwa-encryption-onboarding-test.mjs": 30,
     "tests/browser/pwa/pwa-pairing-test.mjs": 65,
     "tests/browser/reading/reading-content-security-test.mjs": 8,
+    "tests/browser/reading/reading-web-images-test.mjs": 3,
     "tests/browser/pwa/pwa-sync-coordinator-test.mjs": 12.4,
     "tests/browser/pwa/pwa-sheet-field-test.mjs": 18.9,
     "tests/browser/pwa/pwa-ios27-header-test.mjs": 15.5,

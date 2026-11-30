@@ -2,7 +2,7 @@ import type { ReadingLibraryChanges } from '@/reading/core/library-changes';
 import type { ReadingItem } from '@/reading/core/model';
 import { isRecord } from '@/platform/validation';
 import { base64ToArrayBuffer } from '@/platform/base64';
-import { readingImageType } from '@/reading/core/article-images';
+import { isReadingImageMediaType, readingImageType } from '@/reading/core/article-images';
 import { decodeReadingValue, encodeReadingValue, forgetEncryptionChecks } from './private-storage';
 import { readingDatabase, readReadingValue } from './database';
 import { abortTransaction } from '../../storage/abort-transaction';
@@ -30,18 +30,20 @@ interface OfflineReadingImage { type: string; data: string }
 export interface OfflineReadingImages { save: ReadonlyMap<string, OfflineReadingImage>; keep: ReadonlySet<string> }
 const imagePrefix = (session: ReadingSession, id: string) => `${readingKeys.articleImagePrefix(session.id)}${id}:`;
 
-/** Vault paths of the images stored with an article's offline copy. */
+/** Vault paths and web image URLs of the images stored with an article's offline copy. */
 export async function offlineReadingImagePaths(session: ReadingSession, id: string): Promise<Set<string>> {
 	const db = await readingDatabase(); assertReadingSession(session);
 	const prefix = imagePrefix(session, id);
 	return new Set((await db.getAllKeys('values', readingKeyRange(prefix))).map(key => key.slice(prefix.length)));
 }
 
-/** An image stored with an article's offline copy, or undefined when there is none. */
+/** An image stored with an article's offline copy, or undefined when there is none. `path` is
+ * a vault path, typed by its name, or a web image's `https` URL, typed by the server. */
 export async function readOfflineReadingImage(session: ReadingSession, id: string, path: string): Promise<Blob | undefined> {
 	const value = await readReadingValue(`${imagePrefix(session, id)}${path}`);
-	const type = readingImageType(path);
-	if (!type || !isRecord(value) || typeof value.data !== 'string' || value.type !== type) return undefined;
+	if (!isRecord(value) || typeof value.data !== 'string' || typeof value.type !== 'string') return undefined;
+	const type = path.startsWith('https:') ? isReadingImageMediaType(value.type) ? value.type : null : readingImageType(path);
+	if (!type || value.type !== type) return undefined;
 	return new Blob([base64ToArrayBuffer(value.data)], { type });
 }
 

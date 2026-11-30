@@ -192,3 +192,15 @@ it('separates authenticated sync traffic and still honors immediate token revoca
 	expect((await attempt()).status).toBe(401);
 	expect(limit).toHaveBeenCalledTimes(2);
 });
+
+it('charges offline copies\' web images to their own daily pool, so they never block captures', async () => {
+	const actor = await sha256Hex('library');
+	await env.DB.prepare('INSERT INTO request_rate_limits(key,count,expires_at) VALUES (?,?,?)').bind(`reading-daily:${actor}`, 500, Date.now() + 86400000).run();
+	const image = () => new Request(`https://test/reading/remote-image?${new URLSearchParams({ url: 'https://cdn.example/a.png' })}`);
+	expect(await chargeRouteAction(image(), env.DB, 'library')).toBeNull();
+	expect(await env.DB.prepare('SELECT count FROM request_rate_limits WHERE key = ?').bind(`reading-images-daily:${actor}`).first()).toEqual({ count: 1 });
+	await env.DB.prepare('UPDATE request_rate_limits SET count = 3000 WHERE key = ?').bind(`reading-images-daily:${actor}`).run();
+	expect((await chargeRouteAction(image(), env.DB, 'library'))?.status).toBe(429);
+	// Captures still spend only the Reading pool, here already spent.
+	expect(await env.DB.prepare('SELECT count FROM request_rate_limits WHERE key = ?').bind(`reading-daily:${actor}`).first()).toEqual({ count: 500 });
+});

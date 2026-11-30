@@ -154,3 +154,15 @@ it('keeps an offline copy\'s images with it and removes them with it', async () 
 	await removeReadingArticle(session, id);
 	expect([...values.keys()]).toEqual([]);
 });
+
+it('stores web images by URL, typed by the server, and refuses a type that is not a supported image', async () => {
+	const id = item(1).crate_reading_id, web = 'https://cdn.example/photo?size=large', other = 'https://cdn.example/page';
+	await cacheReadingArticle(session, item(1), 'One', { images: { save: new Map([[web, { type: 'image/webp', data: 'iVBORwE=' }], [other, { type: 'text/html', data: 'iVBORwE=' }]]), keep: new Set([web, other]) } });
+	expect((await readOfflineReadingImage(session, id, web))?.type).toBe('image/webp');
+	expect(await readOfflineReadingImage(session, id, other)).toBeUndefined();
+	// A web image goes with its copy like a vault image.
+	await removeEarlierSessionCopies(session);
+	expect(await offlineReadingImagePaths(session, id)).toEqual(new Set([web, other]));
+	await removeReadingArticle(session, id);
+	expect(await offlineReadingImagePaths(session, id)).toEqual(new Set());
+});

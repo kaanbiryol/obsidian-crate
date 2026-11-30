@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ReadingItem } from '@/reading/core/model';
 import { loadReading, queryReadingItems, queryReadingTags, reloadReadingAfterWrites, takeCommittedReadingArticle } from './api';
 import { sha256Hex } from '@/platform/sha256';
-import { removeEarlierSessionCopies } from './storage/storage';
+import { removeEarlierSessionCopies, removeReadingArticle } from './storage/storage';
 import { type ReadingSession } from './session/session';
 
 vi.mock('./session/encryption-session', () => ({
@@ -14,6 +14,7 @@ vi.mock('./session/encryption-session', () => ({
 vi.mock('./session/session', async importOriginal => ({ ...await importOriginal<typeof import('./session/session')>(), assertReadingSession: vi.fn() }));
 vi.mock('./storage/storage', () => ({
 	removeEarlierSessionCopies: vi.fn(async () => {}),
+	removeReadingArticle: vi.fn(async () => {}),
 }));
 
 const session: ReadingSession = { id: 'session', token: 'token', generation: 'generation', folderPath: 'Reading', expiresAt: 1 };
@@ -106,4 +107,15 @@ it('keeps a committed body for the open reader once, and only when it matches it
 	respond({ items: [edited], issues: [], cursor: null });
 	await reloadReadingAfterWrites(own, [{ itemId: edited.crate_reading_id, article: { item: edited, etag: '"new"', markdownHash, markdown: 'Tampered.' } }]);
 	expect(takeCommittedReadingArticle(own, edited.crate_reading_id)).toEqual({ item: edited, etag: '"new"', markdownHash });
+});
+
+it('removes the offline copy of an article once the server confirms its delete, and only then', async () => {
+	const deleted = item(1), edited = item(2);
+	respond({ items: [edited], issues: [], cursor: null });
+	await reloadReadingAfterWrites(session, [{ itemId: deleted.crate_reading_id, deleted: true }, { itemId: edited.crate_reading_id, article: { item: edited } }]);
+	expect(removeReadingArticle).toHaveBeenCalledExactlyOnceWith(session, deleted.crate_reading_id);
+	// A copy that cannot be removed now never blocks the library reload.
+	vi.mocked(removeReadingArticle).mockRejectedValueOnce(new Error('Storage is blocked.'));
+	respond({ items: [edited], issues: [], cursor: null });
+	await expect(reloadReadingAfterWrites(session, [{ itemId: deleted.crate_reading_id, deleted: true }])).resolves.toMatchObject({ items: [edited] });
 });

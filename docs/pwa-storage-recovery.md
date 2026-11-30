@@ -106,12 +106,16 @@ earlier sign-in's reviewed changes also removes its saved request attempts.
 The library list stays on the server and in memory; only articles saved for
 offline are stored. A list response never removes an offline copy: a source issue
 remains visible while the saved copy is retained, and a page without the article
-does not prove it was deleted. Unknown article records remain available for export.
-An offline copy also stores the vault images its note links to, one record per image
-(`article-image:<session>:<reading id>:<path>`), sealed like the copy. Refreshing the copy
-downloads only images it does not hold and drops ones it no longer links to; removing the
+does not prove it was deleted. Neither does the change feed, whose removed paths include
+notes moved away or hidden as duplicates. Only a delete sent from this device and confirmed by
+the server removes the copy and its images (`reloadReadingAfterWrites`); an article deleted on
+another device keeps its copy until the user removes it. Unknown article records remain available for export.
+An offline copy also stores the vault images its note links to and, while **Article images** is
+**Load from the website**, its web images, one record per image
+(`article-image:<session>:<reading id>:<path or https URL>`), sealed like the copy. Refreshing the
+copy downloads only images it does not hold and drops ones it no longer links to; removing the
 copy, or the earlier sign-in pass removing it, removes its images. Images are left out of the
-recovery export, since the vault keeps them.
+recovery export, since the vault keeps them or the note links to them.
 HTTP failures and rejected pages leave stored copies, pending changes and drafts
 unchanged.
 `tests/browser/reading/reading-cache-recovery-test.mjs` and

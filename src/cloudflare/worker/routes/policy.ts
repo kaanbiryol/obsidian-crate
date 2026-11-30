@@ -141,6 +141,9 @@ const routes: Readonly<Partial<Record<string, ApiRoutePolicy>>> = {
 	'GET /reading/item': { scopes: LIBRARY, plaintextOnly: true },
 	// Images in the Reading folder, for the web app reader.
 	'GET /reading/file': { scopes: LIBRARY, plaintextOnly: true },
+	// Web images for the web app's offline copies, in either vault mode. Outside the coordinator,
+	// so a slow website holds no lock; charged to its own daily pool, not the Reading one.
+	'GET /reading/remote-image': { scopes: LIBRARY, rateLimit: 120 },
 	[`POST ${shortcut.preparePath}`]: { scopes: ['reading_capture'], execution: COORDINATOR, rateLimit: 30 },
 	[`POST ${shortcut.exchangePath}`]: { scopes: VAULT, execution: READING_GRANT, rateLimit: 10 },
 };

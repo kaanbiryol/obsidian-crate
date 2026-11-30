@@ -44,7 +44,7 @@ describe('worker route tables', () => {
 			'POST /reading/policy': 10, 'POST /features': 10, 'POST /history-retention': 10,
 			'POST /notifications/reminders-exchange': 10, 'POST /auth/device-pairing': 10, 'POST /notifications/reminders-enrollment-token': 10,
 			'POST /notifications/subscribe': 30, 'DELETE /notifications/subscribe': 30,
-			'POST /notifications/test': 3,
+			'POST /notifications/test': 3, 'GET /reading/remote-image': 120,
 		});
 	});
 

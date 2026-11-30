@@ -93,3 +93,19 @@ it('starts no download for a view that is already gone', async () => {
 	expect(fetchImage).not.toHaveBeenCalled();
 	expect(next).toBe(0);
 });
+
+it('passes through a URL shown as it is, holding and revoking nothing for it', async () => {
+	let saved = false;
+	const urls = createImageUrls(async path => !saved && path.startsWith('https:') ? path : new Blob(['x']), 0);
+	const view = new AbortController();
+	expect(await urls.load('https://cdn.example/a.png', view.signal)).toBe('https://cdn.example/a.png');
+	// No object URL was created.
+	expect(next).toBe(0);
+	await settle();
+	// A copy saved since is found on the next load, even while a view still shows the URL.
+	saved = true;
+	expect(await urls.load('https://cdn.example/a.png', new AbortController().signal)).toBe('blob:1');
+	view.abort(); await settle();
+	urls.clear(); await settle();
+	expect(revoked).toEqual(['blob:1']);
+});

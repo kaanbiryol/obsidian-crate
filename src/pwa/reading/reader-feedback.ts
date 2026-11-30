@@ -56,13 +56,15 @@ export function readingFailureFeedback(op: PendingReading): ReaderToast {
 }
 
 /** The open article's download state: a link saved only here, a capture the server is
- * still downloading, or a copy kept for offline reading. */
-export function readerStatus(reader: { item: ReadingItem; availableOffline: boolean }, cache: { items: readonly ReadingItem[] } | null | undefined): string | undefined {
+ * still downloading, a copy saving or kept for offline reading, with the images it lacks. */
+export function readerStatus(reader: { item: ReadingItem; availableOffline: boolean; savingOffline?: boolean; offlineMissing?: number }, cache: { items: readonly ReadingItem[] } | null | undefined): string | undefined {
 	const video = youtubeVideoId(reader.item.source_url);
 	if (!reader.item.path) {
 		if (!cache?.items.some(item => item.crate_reading_id === reader.item.crate_reading_id)) return 'Saved on this device';
 		return video ? 'Fetching video details' : 'Fetching article';
 	}
-	if (reader.availableOffline) return video ? 'Details available offline' : 'Available offline';
+	if (reader.savingOffline) return 'Saving for offline…';
+	const missing = reader.offlineMissing ?? 0;
+	if (reader.availableOffline) return `${video ? 'Details available offline' : 'Available offline'}${missing ? ` · ${missing} ${missing === 1 ? 'image' : 'images'} unavailable` : ''}`;
 	return undefined;
 }

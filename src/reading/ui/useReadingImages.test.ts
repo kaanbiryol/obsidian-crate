@@ -47,3 +47,22 @@ it('starts no more image loads once the article closes', async () => {
 	for (const finish of waiting.splice(0)) await act(async () => { finish(); await Promise.resolve(); });
 	expect(waiting).toHaveLength(0);
 });
+
+it('shows web images before slow vault images finish', async () => {
+	const { document } = parseHTML('<html><body></body></html>');
+	const content = document.createDocumentFragment();
+	for (const path of ['https://cdn.example/web.png', 'Reading/slow.png']) {
+		const image = document.createElement('img');
+		image.setAttribute(READING_IMAGE_PATH_ATTRIBUTE, path);
+		content.append(image);
+	}
+	let finishVault = () => {};
+	const load = (path: string) => path.startsWith('https:') ? Promise.resolve(path)
+		: new Promise<string>(resolve => { finishVault = () => resolve(`blob:${path}`); });
+	const hook = renderHook(() => useReadingImages(content, { remote: true, loadsRemote: true, notePath: 'Reading/Article.md', load }));
+	await act(async () => { await Promise.resolve(); });
+	const sources = () => Array.from(hook.current.querySelectorAll('img'), image => image.getAttribute('src'));
+	expect(sources()).toEqual(['https://cdn.example/web.png', null]);
+	await act(async () => { finishVault(); await Promise.resolve(); });
+	expect(sources()).toEqual(['https://cdn.example/web.png', 'blob:Reading/slow.png']);
+});

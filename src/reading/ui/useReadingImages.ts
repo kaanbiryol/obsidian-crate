@@ -9,14 +9,17 @@ const IMAGE_LOADS = 4;
 export interface ReadingImageLoader {
 	/** Load `https` images from their websites (the **Load from the website** setting). */
 	remote: boolean;
-	/** Resolves to a URL the reader can display, or null when the image is unavailable.
-	 * `itemId` names the article that shows it, whose offline copy may hold it. */
+	/** Web images also go through `load`, by URL, so the host can show a saved copy. */
+	loadsRemote?: boolean;
+	/** Resolves to a URL the reader can display, or null when the image is unavailable. `path`
+	 * is a vault path, or a web image's URL with `loadsRemote`. `itemId` names the article that
+	 * shows it, whose offline copy may hold it. */
 	load: (path: string, signal: AbortSignal, itemId?: string) => Promise<string | null>;
 }
 /** The images of one article, whose links resolve against `notePath`. */
 export interface ReadingImageHost extends ReadingImageLoader { notePath: string }
 
-/** Loads the vault images `content` names and returns a copy that shows them. */
+/** Loads the images `content` leaves to the host and returns a copy that shows them. */
 export function useReadingImages(content: DocumentFragment | null, host: ReadingImageHost | undefined): DocumentFragment | null {
 	const paths = useMemo(() => content ? [...new Set(Array.from(content.querySelectorAll(`[${READING_IMAGE_PATH_ATTRIBUTE}]`))
 		.map(image => image.getAttribute(READING_IMAGE_PATH_ATTRIBUTE)!))] : [], [content]);
@@ -25,13 +28,21 @@ export function useReadingImages(content: DocumentFragment | null, host: Reading
 	useEffect(() => {
 		if (!load || !paths.length) return;
 		const controller = new AbortController();
-		// One update once every image settles, so the article and its highlights repaint once.
-		void mapBounded(paths, IMAGE_LOADS, async path => [path, controller.signal.aborted ? null
+		const urls = new Map<string, string>();
+		const loadAll = (list: string[]) => mapBounded(list, IMAGE_LOADS, async path => {
 			// A closed article starts no more loads.
-			: await load(path, controller.signal).catch(() => null)] as const).then(results => {
-			if (controller.signal.aborted) return;
-			setLoaded({ content, urls: new Map(results.filter((entry): entry is [string, string] => entry[1] !== null)) });
+			const url = controller.signal.aborted ? null : await load(path, controller.signal).catch(() => null);
+			if (url) urls.set(path, url);
 		});
+		const show = () => { if (!controller.signal.aborted) setLoaded({ content, urls: new Map(urls) }); };
+		// One update once every image settles, so the article and its highlights repaint once. Web
+		// images, which resolve at once to a saved copy or their website, show first instead of
+		// waiting for slow vault downloads.
+		const web = paths.filter(path => path.startsWith('https:')), vault = paths.filter(path => !path.startsWith('https:'));
+		void (async () => {
+			if (web.length && vault.length) { await loadAll(web); show(); await loadAll(vault); } else await loadAll(paths);
+			show();
+		})();
 		return () => controller.abort();
 	}, [content, paths, load]);
 	return useMemo(() => {

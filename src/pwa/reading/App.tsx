@@ -56,11 +56,12 @@ function ReadingAppContent() {
 	const { session, readOnly, ready, connecting, cache, pending, error, libraryFailed, recovery, connectionState, adding, url, setUrl, run, connect,
 		isCurrentSession, reportSessionError, openCapture: openCaptureForm, closeCapture, sharedLinkReady, takeSharedLink } = connection;
 	const { refreshManually, isOffline } = sync;
-	const { reader, readerClosing, readerMotion, open, closeReader, finishReaderClose, setOffline } = useReadingArticle({ session, cache, pending, isCurrentSession, reportSessionError, run });
+	const remoteImages = useSharedFeatures().readingImages === 'remote';
+	const { reader, readerClosing, readerMotion, open, closeReader, finishReaderClose, setOffline } = useReadingArticle({ session, cache, pending, isCurrentSession, reportSessionError, run, remoteImages });
 	const [focusHighlight, setFocusHighlight] = useState<ReadingHighlight>();
 	const [settingsOpen, setSettingsOpen] = useSettingsOpen();
 	useDocumentReaderScroll(ready && !!session && active && !!reader, reader?.item.crate_reading_id);
-	const { host: images, loader: imageLoader } = usePwaReadingImages(session, reader?.item.path ? { id: reader.item.crate_reading_id, notePath: reader.item.path } : undefined, useSharedFeatures().readingImages === 'remote');
+	const { host: images, loader: imageLoader } = usePwaReadingImages(session, reader?.item.path ? { id: reader.item.crate_reading_id, notePath: reader.item.path } : undefined, remoteImages);
 	const canSaveLink = (() => {
 		try { readingUrl(url); return !saving; } catch { return false; }
 	})();

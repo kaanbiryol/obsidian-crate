@@ -23,9 +23,9 @@ function HighlightImage({ item, highlight, images }: { item: ReadingMetadata & {
 		setUrl(null);
 		const target = images && path ? readingImageSource(source, path) : null;
 		if (!images || !target || target.kind === 'remote' && !images.remote) return;
-		if (target.kind === 'remote') { setUrl(target.url); return; }
+		if (target.kind === 'remote' && !images.loadsRemote) { setUrl(target.url); return; }
 		const controller = new AbortController();
-		images.load(target.path, controller.signal, id).then(value => { if (!controller.signal.aborted) setUrl(value); }, () => {});
+		images.load(target.kind === 'remote' ? target.url : target.path, controller.signal, id).then(value => { if (!controller.signal.aborted) setUrl(value); }, () => {});
 		return () => controller.abort();
 	}, [images, source, path, id]);
 	return url

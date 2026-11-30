@@ -23,6 +23,10 @@ export function readingImageFormat(bytes: Uint8Array): { extension: string; type
 	const format = FORMATS.find(candidate => candidate.matches(bytes));
 	return format ? { extension: format.extension, type: format.type } : null;
 }
+/** True for a media type of a supported raster format. */
+export function isReadingImageMediaType(type: string): boolean {
+	return FORMATS.some(format => format.type === type);
+}
 export function readingImageType(path: string): string | null {
 	const extension = /\.([a-z0-9]+)$/i.exec(path)?.[1]?.toLowerCase();
 	return FORMATS.find(format => format.extension === extension)?.type ?? null;
@@ -138,6 +142,16 @@ export function readingImageSource(src: string, notePath: string): { kind: 'remo
 	}
 	const path = segments.join('/');
 	return path && readingImageType(path) ? { kind: 'vault', path } : null;
+}
+
+/** The `https` images a note links to, each once, in document order. */
+export function linkedRemoteImages(markdown: string): string[] {
+	const urls: string[] = [];
+	for (const image of markdownImages(markdown)) {
+		const url = remoteImageUrl(image.href);
+		if (url && !urls.includes(url)) urls.push(url);
+	}
+	return urls;
 }
 
 /** The vault images a note links to, each once, in document order. */

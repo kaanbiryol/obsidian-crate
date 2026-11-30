@@ -1,11 +1,11 @@
 import type { PendingReading } from './outbox';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { readingUrlIdentity, type ReadingItem } from '@/reading/core/model';
 import type { ReadingSection } from '@/reading/core/reading-presentation';
-import { loadReadingArticle, loadReadingImage, queryReadingItems, takeCommittedReadingArticle, type LoadedReadingArticle } from './api';
+import { loadReadingArticle, loadReadingImage, loadRemoteReadingImage, queryReadingItems, takeCommittedReadingArticle, type LoadedReadingArticle } from './api';
 import { readReadingArticle, cacheReadingArticle, removeReadingArticle, offlineReadingImagePaths, type OfflineReadingImages, type ReadingCache } from './storage/storage';
-import { linkedVaultImages, readingImageType } from '@/reading/core/article-images';
+import { linkedRemoteImages, linkedVaultImages } from '@/reading/core/article-images';
 import { arrayBufferToBase64 } from '@/platform/base64';
 import { mapBounded } from '@/platform/map-bounded';
 import { sha256Hex } from '@/platform/sha256';
@@ -13,8 +13,11 @@ import { assertReadingSession, type ReadingSession } from './session/session';
 import { presentReadingItems } from './pending-view';
 import { dismissReadingArticleHistory, hasReadingArticleHistory, openReadingArticleHistory } from './storage/article-history';
 
-/** `etag` is the server revision of the shown text, kept with an offline copy saved from it. */
-interface OpenReadingArticle { item: ReadingItem; markdown: string | null; availableOffline: boolean; etag?: string; error?: string; sourceHighlights?: string; sourceExtractionStatus?: ReadingItem['extraction_status'] }
+/** `etag` is the server revision of the shown text, kept with an offline copy saved from it.
+ * `savingOffline` is set while Save for offline downloads; `offlineMissing` counts the images
+ * the offline copy shows but does not hold. */
+interface OpenReadingArticle { item: ReadingItem; markdown: string | null; availableOffline: boolean; etag?: string; error?: string; sourceHighlights?: string; sourceExtractionStatus?: ReadingItem['extraction_status'];
+	savingOffline?: boolean; offlineMissing?: number }
 /** The highlights and extraction state a body was shown for; the reader reloads the body when the item's differ. */
 const bodySource = (item: ReadingItem) => ({ sourceHighlights: JSON.stringify(item.highlights ?? []), sourceExtractionStatus: item.extraction_status });
 interface ReadingArticleOptions {
@@ -22,17 +25,44 @@ interface ReadingArticleOptions {
 	isCurrentSession: (session: ReadingSession) => boolean;
 	reportSessionError: (session: ReadingSession, error: string | null) => void;
 	run: (action: () => Promise<void>) => Promise<void>;
+	/** Web images show (**Load from the website**), so an offline copy stores them too. */
+	remoteImages: boolean;
 }
 
-/** The vault images an offline copy of `markdown` shows: stored ones are kept and the rest
- * downloaded. One that cannot be downloaded is left out and loads from the server when online. */
-async function offlineImages(session: ReadingSession, item: ReadingItem, markdown: string): Promise<OfflineReadingImages> {
-	const linked = item.path ? linkedVaultImages(markdown, item.path) : [];
+/** Web images one offline copy stores, by count and in all; later ones still load from the
+ * website when online. The server caps each at 5 MiB; the total bounds memory while saving. */
+const OFFLINE_REMOTE_IMAGES = 30, OFFLINE_REMOTE_BYTES = 40 * 1024 * 1024;
+
+/** The images an offline copy of `markdown` shows: its vault images and, with `remote`, its web images. */
+function offlineImageSources(item: ReadingItem, markdown: string, remote: boolean): string[] {
+	return [...item.path ? linkedVaultImages(markdown, item.path) : [], ...remote ? linkedRemoteImages(markdown).slice(0, OFFLINE_REMOTE_IMAGES) : []];
+}
+
+/** How many images an offline copy shows that it does not hold. */
+async function missingOfflineImages(session: ReadingSession, item: ReadingItem, markdown: string, remote: boolean): Promise<number> {
+	const linked = offlineImageSources(item, markdown, remote);
+	if (!linked.length) return 0;
+	const stored = await offlineReadingImagePaths(session, item.crate_reading_id);
+	return linked.filter(path => !stored.has(path)).length;
+}
+
+/** The images to store with an offline copy (`offlineImageSources`), web ones fetched by the
+ * server. Stored ones are kept and the rest downloaded. One that cannot be downloaded is left
+ * out and loads when online. */
+async function offlineImages(session: ReadingSession, item: ReadingItem, markdown: string, remote: boolean): Promise<OfflineReadingImages> {
+	const linked = offlineImageSources(item, markdown, remote);
 	const stored = linked.length ? await offlineReadingImagePaths(session, item.crate_reading_id) : new Set<string>();
 	const save = new Map<string, { type: string; data: string }>();
+	let remoteBytes = 0;
 	await mapBounded(linked.filter(path => !stored.has(path)), 4, async path => {
-		try { save.set(path, { type: readingImageType(path)!, data: arrayBufferToBase64(await (await loadReadingImage(session, path)).arrayBuffer()) }); }
-		catch { /* Shown from the server when online. */ }
+		const web = path.startsWith('https:');
+		try {
+			// Stop fetching web images once the total is spent.
+			if (web && remoteBytes >= OFFLINE_REMOTE_BYTES) throw new Error('Offline image limit reached.');
+			const image = web ? await loadRemoteReadingImage(session, path) : await loadReadingImage(session, path);
+			if (web && (remoteBytes += image.size) > OFFLINE_REMOTE_BYTES) throw new Error('Offline image limit reached.');
+			save.set(path, { type: image.type, data: arrayBufferToBase64(await image.arrayBuffer()) });
+		} catch { /* Loads when online. */ }
 	});
 	return { save, keep: new Set(linked) };
 }
@@ -47,7 +77,10 @@ async function committedBody(session: ReadingSession, reader: OpenReadingArticle
 }
 
 /** Article navigation and stale-request guards share one lifetime. */
-export function useReadingArticle({ session, cache, pending, isCurrentSession, reportSessionError, run }: ReadingArticleOptions) {
+export function useReadingArticle({ session, cache, pending, isCurrentSession, reportSessionError, run, remoteImages }: ReadingArticleOptions) {
+	// Read when a copy saves, so changing the setting does not restart an open.
+	const remote = useRef(remoteImages);
+	useLayoutEffect(() => { remote.current = remoteImages; });
 	const [reader, setReader] = useState<OpenReadingArticle | null>(null);
 	const [readerClosing, setReaderClosing] = useState(false);
 	const [readerMotion, setReaderMotion] = useState<'slide' | 'none'>('none');
@@ -118,7 +151,7 @@ export function useReadingArticle({ session, cache, pending, isCurrentSession, r
 				setReader({ item: article.item, markdown: article.markdown, availableOffline: cached, etag: article.etag, ...bodySource(article.item) });
 				// Only a copy the user saved is kept, and only when the article changed.
 				if (cached && article !== saved) {
-					try { await cacheReadingArticle(session, article.item, article.markdown, { etag: article.etag, refresh: true, images: await offlineImages(session, article.item, article.markdown) }); }
+					try { await cacheReadingArticle(session, article.item, article.markdown, { etag: article.etag, refresh: true, images: await offlineImages(session, article.item, article.markdown, remote.current) }); }
 					catch { if (current()) reportSessionError(session, 'Offline copy could not be updated.'); }
 				}
 			} catch (cause) {
@@ -152,7 +185,7 @@ export function useReadingArticle({ session, cache, pending, isCurrentSession, r
 				if (!active || request !== navigation.current) return;
 				let cached = false, failed = false;
 				if (saved) {
-					try { cached = await cacheReadingArticle(session, article.item, article.markdown, { etag: article.etag, refresh: true, images: await offlineImages(session, article.item, article.markdown) }); } catch { failed = true; }
+					try { cached = await cacheReadingArticle(session, article.item, article.markdown, { etag: article.etag, refresh: true, images: await offlineImages(session, article.item, article.markdown, remote.current) }); } catch { failed = true; }
 				}
 				assertReadingSession(session);
 				if (!active || request !== navigation.current) return;
@@ -219,16 +252,30 @@ export function useReadingArticle({ session, cache, pending, isCurrentSession, r
 	const setOffline = useCallback(async (keep: boolean) => {
 		if (!session || !reader?.item.path || reader.markdown === null) return;
 		const { item, markdown, etag } = reader;
+		const update = (changes: Partial<OpenReadingArticle>) => setReader(current => current?.item.crate_reading_id === item.crate_reading_id ? { ...current, ...changes } : current);
 		if (keep) {
+			update({ savingOffline: true });
 			// Only the browser's storage quota limits saved copies.
-			try { await cacheReadingArticle(session, item, markdown, { etag, images: await offlineImages(session, item, markdown) }); }
+			try { await cacheReadingArticle(session, item, markdown, { etag, images: await offlineImages(session, item, markdown, remote.current) }); }
 			catch (error) {
+				update({ savingOffline: false });
 				if (error instanceof DOMException && error.name === 'QuotaExceededError') throw new Error('This device is out of storage. Remove an offline copy to save this one.');
 				throw error;
 			}
 		} else await removeReadingArticle(session, item.crate_reading_id);
 		assertReadingSession(session);
-		setReader(current => current?.item.crate_reading_id === item.crate_reading_id ? { ...current, availableOffline: keep } : current);
+		update({ availableOffline: keep, savingOffline: false });
 	}, [session, reader]);
+	// Counted from the stored copy, so the count shows again whenever the copy is opened.
+	const shownId = reader?.item.crate_reading_id, shownItem = reader?.item, shownMarkdown = reader?.markdown;
+	const offlineCopy = Boolean(reader?.availableOffline && !reader.savingOffline);
+	useEffect(() => {
+		if (!session || !offlineCopy || !shownItem || shownMarkdown == null) return;
+		let active = true;
+		void missingOfflineImages(session, shownItem, shownMarkdown, remote.current).then(missing => {
+			if (active) setReader(current => current && current.item.crate_reading_id === shownId && current.markdown === shownMarkdown && (current.offlineMissing ?? 0) !== missing ? { ...current, offlineMissing: missing } : current);
+		}, () => {});
+		return () => { active = false; };
+	}, [session, offlineCopy, shownId, shownItem, shownMarkdown]);
 	return { reader, readerClosing, readerMotion, open, closeReader, finishReaderClose, setOffline };
 }

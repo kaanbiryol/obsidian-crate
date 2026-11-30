@@ -6,6 +6,7 @@ export const browserDurations = JSON.parse(readFileSync(new URL('./browser-durat
 
 export const browserScripts = [
 	'tests/browser/reading/reading-content-security-test.mjs',
+	'tests/browser/reading/reading-web-images-test.mjs',
 	'tests/browser/pwa/pwa-encryption-test.mjs',
 	'tests/browser/pwa/pwa-reading-encryption-test.mjs',
 	'tests/browser/pwa/pwa-reading-encryption-storage-test.mjs',

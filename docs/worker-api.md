@@ -147,6 +147,7 @@ All sync routes require `vault`.
 | `GET` | `/reading/taken?path=…` | `vault`, `reminders` | Which of up to 20 server paths are taken, for naming encrypted notes (encrypted vaults only) |
 | `GET` | `/reading/item` | `vault`, `reminders` | Read one indexed note or queued capture (plaintext only) |
 | `GET` | `/reading/file?path=…` | `vault`, `reminders` | Read one image file in the Reading folder (plaintext only) |
+| `GET` | `/reading/remote-image?url=…` | `vault`, `reminders` | Fetch one web image for a web app offline copy |
 | `POST` | `/reading/capture` | `vault`, `reminders`, `reading_capture` | Save a link `{ url, title?, fetchArticle?, operationId }` (plaintext only) |
 | `POST` | `/reading/update` | `vault`, `reminders` | Change a note's status, favorite, tags or highlights against its `before` values (plaintext only) |
 | `POST` | `/reading/retry` | `vault`, `reminders` | Retry article extraction for a note (plaintext only) |
@@ -788,6 +789,17 @@ request per batch.
 `GET /reading/file?path=…` (library credential, plaintext vaults) returns one image file inside
 the Reading folder, typed by its name with `X-Content-Type-Options: nosniff` and a sandboxing
 CSP. Other paths return 400.
+
+`GET /reading/remote-image?url=…` (library credential, either vault mode) fetches one `https`
+image an article links to, for a web app offline copy while **Article images** is **Load from the
+website**. Websites rarely let the app read their images, and this way the device never contacts
+them. It uses the same guarded fetch as saved images: one redirect, 5 MiB, never the server's own
+origin. The response is a PNG, JPEG, GIF, WebP or AVIF typed by its bytes, with the same headers as
+`/reading/file`. A URL that is not `https`, carries credentials or is over 2,048 characters returns
+400; a failed fetch returns 502, another format 415, 403 while article fetching is off, and 409
+while **Article images** is **Save in the vault**. It allows 120 requests a minute and 3,000 a day
+per credential, from its own daily pool rather than the Reading one, so offline copies never block
+captures.
 
 ### Reading capture handoffs
 

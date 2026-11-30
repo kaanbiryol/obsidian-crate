@@ -2,14 +2,14 @@ import { reportExpiredConnection, SESSION_RECOVERY_MESSAGE } from '../connection
 import { onReadingEncryptionReset } from './session/encryption-lifecycle';
 import { prepareReadingEncryption, readingEncryptionHeaders, readingNoteFolder } from './session/encryption-session';
 import { readReadingAttempt, writeReadingAttempt } from './storage/storage';
-import { cacheReadingArticle, readReadingArticle, removeEarlierSessionCopies, type ReadingCache } from './storage/storage';
+import { cacheReadingArticle, readReadingArticle, removeEarlierSessionCopies, removeReadingArticle, type ReadingCache } from './storage/storage';
 import { assertReadingSession, type ReadingSession } from './session/session';
 import { ReadingApiError } from './session/api-error';
 import type { ReadingItem } from '@/reading/core/model';
 import { rankReadingTags, type ReadingSection, type ReadingTag } from '@/reading/core/reading-presentation';
 import { ENCRYPTED_READING_ACTIONS, EncryptedReadingApi } from '@/pwa/reading/encrypted-api';
 import { captureServerArticle } from './capture-article';
-import { readingImageType } from '@/reading/core/article-images';
+import { isReadingImageMediaType, readingImageType } from '@/reading/core/article-images';
 export { ReadingApiError } from './session/api-error';
 import { isReadingArticle, isReadingItem, parseReadingChanges, parseReadingListPage, type ReadingArticle, type ReadingChangesAnswer } from './storage/record-validation';
 import { applyReadingChanges } from '@/reading/core/library-changes';
@@ -204,11 +204,13 @@ async function refreshSavedArticle(session: ReadingSession, item: ReadingItem, e
 	} catch { /* The copy is only a cache; the reader downloads the article instead. */ }
 }
 
-/** Saved copies of edited items move to their committed revision, then the first page reloads. */
+/** Saved copies of edited items move to their committed revision, and those of deleted items,
+ * with their images, are removed, then the first page reloads. */
 export async function reloadReadingAfterWrites(session: ReadingSession, writes: ReadingWrite[]): Promise<ReadingCache> {
 	const latest = new Map(writes.map(write => [write.itemId, write]));
 	await mapBounded([...latest.values()], ITEM_RELOAD_CONCURRENCY, async write => {
-		if (write.deleted) return;
+		// The server confirmed this delete, so the copy can only show an article that is gone.
+		if (write.deleted) { await removeReadingArticle(session, write.itemId).catch(() => {}); return; }
 		const article = committedArticle(write.article, readingNoteFolder(session), write.itemId);
 		if (!article?.etag || !article.markdownHash) return;
 		await refreshSavedArticle(session, article.item, article.etag, article.markdownHash);
@@ -229,6 +231,22 @@ export async function loadReadingImage(session: ReadingSession, path: string, si
 		if (!response.ok) { const failure = await responseError(response, 'Image is unavailable.'); throw new ReadingApiError(failure.message, response.status, failure.code); }
 		return new Uint8Array(await response.arrayBuffer());
 	});
+	assertReadingSession(session);
+	return new Blob([bytes], { type });
+}
+
+/** A web image an article links to, fetched through the server for an offline copy: websites
+ * rarely let the app read their images. Typed by the server from its bytes. */
+export async function loadRemoteReadingImage(session: ReadingSession, url: string, signal?: AbortSignal): Promise<Blob> {
+	const response = await retryAfterEncryptionChange(async refresh => {
+		// An encrypted vault's requests carry its key authority.
+		await prepareReadingEncryption(session, refresh);
+		return rawReadingRequest(`/reading/remote-image?${new URLSearchParams({ url })}`, session, undefined, {}, signal);
+	});
+	if (!response.ok) { const failure = await responseError(response, 'Image is unavailable.'); throw new ReadingApiError(failure.message, response.status, failure.code); }
+	const type = response.headers.get('Content-Type') ?? '';
+	if (!isReadingImageMediaType(type)) throw new ReadingApiError('Image is unavailable.', 415);
+	const bytes = await response.arrayBuffer();
 	assertReadingSession(session);
 	return new Blob([bytes], { type });
 }

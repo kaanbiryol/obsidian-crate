@@ -106,13 +106,13 @@ export function ReadingReader({
 		// Transfer opening focus without taking it from a control used while loading.
 		if (showHeader && article.current?.ownerDocument.activeElement === article.current) heading.current?.focus({ preventScroll: true });
 	}, [showHeader]);
-	const notePath = images?.notePath, remoteImages = images?.remote;
+	const notePath = images?.notePath, remoteImages = images?.remote, loadRemote = images?.loadsRemote;
 	const rendered = useMemo(() => {
 		if (markdown === null) return null;
-		const result = renderReadingContent(markdown, item.source_url, highlightCode, notePath === undefined ? undefined : { notePath, remote: Boolean(remoteImages) });
+		const result = renderReadingContent(markdown, item.source_url, highlightCode, notePath === undefined ? undefined : { notePath, remote: Boolean(remoteImages), loadRemote });
 		if (videoId) decorateTranscript(result, markdown, segments);
 		return result;
-	}, [markdown, item.source_url, highlightCode, videoId, segments, notePath, remoteImages]);
+	}, [markdown, item.source_url, highlightCode, videoId, segments, notePath, remoteImages, loadRemote]);
 	const content = useReadingImages(rendered, images);
 	const {
 		highlightsOpen, openHighlights, closeHighlights, annotation, note, setNote, noteOverHighlights, openNote, closeNote, canSaveNote,

@@ -20,6 +20,7 @@ import { isLibraryRead, loadLibraryRead, readLibrary } from '../reading/library-
 import { PLAINTEXT_ONLY_PATHS } from './policy';
 import { takenReadingPaths } from '../reading/taken-names';
 import { readReadingImage } from '../reading/image-file';
+import { readRemoteReadingImage } from '../reading/remote-image';
 import { resolveFeaturePolicy } from '../server/feature-policy';
 
 export interface ReadingRouteOptions {
@@ -105,6 +106,11 @@ async function handleBearerReadingRoute(request: Request, env: Env, url: URL, pr
 	if (principal.scope === 'reading_capture') throw new ReadingError('This credential can only save links.', 403);
 	if (path === '/reading/session' && request.method === 'GET') return readingResponse({ id: principal.tokenId, folderPath: current.folder_path, generation: current.generation, expiresAt: principal.expiresAt ?? null, day: Math.floor(Date.now() / 86400_000) });
 	if (path === '/reading/file' && request.method === 'GET') return await readReadingImage(env, current, url);
+	if (path === '/reading/remote-image' && request.method === 'GET') {
+		// Only articles that keep web links need it.
+		if ((await resolveFeaturePolicy(env.DB, featurePolicyValue)).readingImages !== 'remote') throw new ReadingError('Article images are saved in the vault.', 409, 'reading_images_saved');
+		return await readRemoteReadingImage(env, current, url);
+	}
 	if (action) return await mutateReading(env, principal, current, body, action, mutation?.mutation);
 	if (loaded) return await readLibrary(request, env, current, loaded, state, forward, !!encryption);
 	if (path === '/reading/taken' && request.method === 'GET') {

@@ -14,6 +14,7 @@ import { readReadingFrontmatter } from '@/reading/core/frontmatter';
 import { sha256Hex } from '@/platform/sha256';
 import { featurePolicy } from '../server/feature-policy';
 import { handleFeaturePolicy } from '../server/feature-policy-handler';
+import type { Env } from '../types';
 
 const principal = { tokenId: 'vault', scope: 'vault' as const };
 const operation = () => createReminderOperationId(Math.floor(Date.now() / 86400_000));
@@ -105,4 +106,30 @@ it('cleans up staged images whose folder changed before publication', async () =
 	await publishCapture(env, row.id, row.generation, article, undefined, images);
 	expect(await getStoredFileRow(env.DB, images[0]!.path)).toBeNull();
 	expect(await env.DB.prepare('SELECT 1 FROM object_cleanup_queue WHERE storage_key = ?').bind(images[0]!.objectKey).first()).not.toBeNull();
+});
+
+it('fetches web images for offline copies, typed by their bytes, and refuses anything else', async () => {
+	const remoteFeatures = await handleFeaturePolicy(new Request('https://test/features', { method: 'POST', body: JSON.stringify({ readingImages: 'remote', revision: (await featurePolicy(env.DB)).revision }) }), env);
+	expect(remoteFeatures.status).toBe(200);
+	const remote = (url: string, overrides: Partial<Env> = {}) => handleReadingRoute(
+		new Request(`https://test/reading/remote-image?${new URLSearchParams({ url })}`), { ...env, READING_FETCH: { fetch: fetchPublic }, ...overrides }, principal);
+	const served = await remote('https://cdn.example/chart.png');
+	expect(served.status).toBe(200);
+	expect(served.headers.get('Content-Type')).toBe('image/png');
+	expect(served.headers.get('X-Content-Type-Options')).toBe('nosniff');
+	expect(new Uint8Array(await served.arrayBuffer())).toEqual(png);
+	// SVG can carry scripts, and a missing image is not stored.
+	expect((await remote('https://cdn.example/logo.svg')).status).toBe(415);
+	expect((await remote('https://cdn.example/missing.png')).status).toBe(502);
+	for (const refused of ['http://cdn.example/chart.png', 'https://user:pass@cdn.example/chart.png', 'not a url', `https://cdn.example/${'a'.repeat(2048)}.png`]) {
+		expect((await remote(refused)).status, refused).toBe(400);
+	}
+	// The server's own origin is never fetched.
+	expect((await remote('https://crate.example/chart.png', { CRATE_PUBLIC_ORIGIN: 'https://crate.example' })).status).toBe(502);
+	// Articles that save their images never need it.
+	expect((await handleFeaturePolicy(new Request('https://test/features', { method: 'POST', body: JSON.stringify({ readingImages: 'save', revision: (await featurePolicy(env.DB)).revision }) }), env)).status).toBe(200);
+	expect((await remote('https://cdn.example/chart.png')).status).toBe(409);
+	expect((await handleFeaturePolicy(new Request('https://test/features', { method: 'POST', body: JSON.stringify({ readingImages: 'remote', revision: (await featurePolicy(env.DB)).revision }) }), env)).status).toBe(200);
+	expect((await command('policy', { enabled: false, folderPath: 'Reading', revision: (await env.DB.prepare('SELECT revision FROM reading_policy').first<{ revision: string }>())!.revision })).status).toBe(200);
+	expect((await remote('https://cdn.example/chart.png')).status).toBe(403);
 });

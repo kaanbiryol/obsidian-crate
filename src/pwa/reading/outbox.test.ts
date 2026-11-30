@@ -20,6 +20,7 @@ vi.mock('./storage/storage', () => ({
 	pendingReading: async (session: ReadingSession) => structuredClone(storage.values.get(`pending:${session.id}`) ?? []) as PendingReading[],
 	savePendingReading: vi.fn(async (session: ReadingSession, value: PendingReading[]) => { storage.values.set(`pending:${session.id}`, structuredClone(value)); }),
 	removeEarlierSessionCopies: async () => {},
+	removeReadingArticle: vi.fn(async (_session: ReadingSession, id: string) => { storage.values.delete(`article:${id}`); }),
 	readReadingArticle: async (_session: ReadingSession, id: string) => storage.values.get(`article:${id}`),
 	cacheReadingArticle: vi.fn(async (_session: ReadingSession, item: { crate_reading_id: string }, markdown: string, options: { etag?: string; refresh?: boolean } = {}) => {
 		if (options.refresh && !storage.values.has(`article:${item.crate_reading_id}`)) return false;
@@ -312,6 +313,7 @@ it('sends a delete once and reloads the first page without it', async () => {
 	const item = { crate_reading_version: 1, crate_reading_id: '12345678-1234-4123-8123-000000000002', title: 'Article', path: 'Reading/article.md',
 		source_url: 'https://example.com/article', saved_at: '2026-10-01T12:00:00Z', reading_status: 'inbox', favorite: false, tags: [], extraction_status: 'ready' };
 	storage.values.set('cache', { items: [item], issues: [], savedAt: 1, revision: '"r1"' });
+	storage.values.set(`article:${item.crate_reading_id}`, { item, markdown: 'Saved for offline.', usedAt: 1 });
 	network.mockImplementation(async path => {
 		if (path === '/reading/session') return response({ day: 20_000, generation: session.generation });
 		if (path === '/reading/delete') return response({ deleted: true, id: item.crate_reading_id, library: { before: '"r1"', after: '"r2"' } });
@@ -322,8 +324,11 @@ it('sends a delete once and reloads the first page without it', async () => {
 	await queueReading(session, { action: 'delete', intent: { id: item.crate_reading_id, before, markdownHash } });
 	// A deleted item accepts no further edits.
 	await expect(queueReading(session, { action: 'update', intent: { id: item.crate_reading_id, before: { favorite: false }, changes: { favorite: true } } })).rejects.toThrow();
+	// Queued, the offline copy stays until the server confirms the delete.
+	expect(storage.values.has(`article:${item.crate_reading_id}`)).toBe(true);
 	const cache = await drainReading(session);
 	expect(cache).toMatchObject({ items: [] });
+	expect(storage.values.has(`article:${item.crate_reading_id}`)).toBe(false);
 	expect(JSON.parse(network.mock.calls.find(([path]) => path === '/reading/delete')![1]!.body as string)).toMatchObject({ id: item.crate_reading_id, before, markdownHash });
 	expect(network.mock.calls.map(([path]) => typeof path === 'string' ? path.split('?')[0] : path)).not.toContain('/reading/item');
 	expect(await pendingReading(session)).toEqual([]);

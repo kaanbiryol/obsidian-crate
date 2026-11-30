@@ -3,14 +3,16 @@ import { readingMarkdown } from '../core/markdown';
 import { READING_DROP_CONTENTS, READING_HTML_TAGS } from '../core/html-policy';
 import { readingImageSource } from '../core/article-images';
 
-/** Set on an image saved in the vault; the host loads it, since each host reads vault files differently. */
+/** Set on an image the host loads: a vault path, since each host reads vault files differently,
+ * or a web image's URL when the host loads web images too (`loadRemote`). */
 export const READING_IMAGE_PATH_ATTRIBUTE = 'data-crate-image-path';
 
 /** The image's `src` as the note links it, which an image highlight names. */
 export const READING_IMAGE_SOURCE_ATTRIBUTE = 'data-crate-image-source';
 
-/** Which images an article shows: vault copies relative to `notePath`, and web images only with `remote`. */
-export interface ReadingContentImages { notePath: string; remote: boolean }
+/** Which images an article shows: vault copies relative to `notePath`, and web images only with
+ * `remote`. With `loadRemote`, web images load through the host too, which may hold a saved copy. */
+export interface ReadingContentImages { notePath: string; remote: boolean; loadRemote?: boolean }
 
 /** All article HTML is untrusted, including content captured by Web Clipper. Without `images`
  * the article shows no images and loads nothing. */
@@ -47,7 +49,8 @@ export function renderReadingContent(markdown: string, source: string, highlight
 		if (target.kind === 'vault') { image.setAttribute(READING_IMAGE_PATH_ATTRIBUTE, target.path); continue; }
 		// The website sees the request, but not which page or vault it came from.
 		image.setAttribute('referrerpolicy', 'no-referrer');
-		image.setAttribute('src', target.url);
+		if (images?.loadRemote) image.setAttribute(READING_IMAGE_PATH_ATTRIBUTE, target.url);
+		else image.setAttribute('src', target.url);
 	}
 	let remainingCode = 100_000;
 	for (const code of Array.from(container.querySelectorAll('code'))) {

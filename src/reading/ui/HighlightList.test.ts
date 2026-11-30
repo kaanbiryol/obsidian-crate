@@ -1,4 +1,4 @@
-import { createElement, Fragment } from 'react';
+import { act, createElement, Fragment } from 'react';
 import { expect, it, vi } from 'vitest';
 import { renderHook } from '../../test/react-hooks';
 import type { ReadingItem } from '../core/model';
@@ -27,4 +27,21 @@ it('re-renders only the rows whose highlight changed when the list renders again
 	highlights = [first, { ...second, note: 'Edited' }];
 	hook.rerender();
 	expect(rendered.rows).toBe(3);
+});
+
+it('loads a web image highlight through the host when it holds web images', async () => {
+	const image: ReadingHighlight = { id: 'image', start: 0, end: 0, text: 'Chart', image: 'https://cdn.example/chart.png' };
+	const load = vi.fn(async (path: string) => `blob:${path}`);
+	const list = (loadsRemote: boolean) => createElement(HighlightList<ReadingItem>, { entries: [{ item, highlight: image }], images: { remote: true, loadsRemote, load } });
+	const dom = () => { for (const name of ['HTMLElement', 'Element', 'Node']) vi.stubGlobal(name, (window as unknown as Record<string, unknown>)[name]); };
+	let loadsRemote = true;
+	const hook = renderHook(() => null, dom, children => createElement(Fragment, null, children, list(loadsRemote)));
+	await act(async () => { await Promise.resolve(); });
+	expect(load).toHaveBeenCalledWith('https://cdn.example/chart.png', expect.any(AbortSignal), item.crate_reading_id);
+	expect(document.querySelector('img')?.getAttribute('src')).toBe('blob:https://cdn.example/chart.png');
+	// A host without web images shows the website's own URL.
+	loadsRemote = false; load.mockClear();
+	await act(async () => { hook.rerender(); await Promise.resolve(); });
+	expect(load).not.toHaveBeenCalled();
+	expect(document.querySelector('img')?.getAttribute('src')).toBe('https://cdn.example/chart.png');
 });

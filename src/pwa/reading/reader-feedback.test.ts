@@ -76,4 +76,9 @@ describe('reader download status', () => {
 		expect(readerStatus({ item: video, availableOffline: true }, undefined)).toBe('Details available offline');
 		expect(readerStatus({ item: article, availableOffline: false }, { items: [article] })).toBeUndefined();
 	});
+	it('reports a copy still saving and the images it could not save', () => {
+		expect(readerStatus({ item: article, availableOffline: false, savingOffline: true }, undefined)).toBe('Saving for offline…');
+		expect(readerStatus({ item: article, availableOffline: true, offlineMissing: 1 }, undefined)).toBe('Available offline · 1 image unavailable');
+		expect(readerStatus({ item: article, availableOffline: true, offlineMissing: 2 }, undefined)).toBe('Available offline · 2 images unavailable');
+	});
 });

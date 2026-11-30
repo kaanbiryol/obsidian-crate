@@ -47,10 +47,10 @@ beforeEach(() => {
 	vi.stubGlobal('cancelAnimationFrame', vi.fn());
 });
 
-function harness() {
+function harness(remoteImages = false) {
 	let cache: ReadingCache = { items: [item], issues: [], savedAt: 1 };
 	const hook = renderHook(() => useReadingArticle({ session, cache, pending: [], isCurrentSession: () => true,
-		reportSessionError, run: async action => action() }));
+		reportSessionError, run: async action => action(), remoteImages }));
 	return { hook, update: (next: ReadingItem) => { cache = { ...cache, items: [next] }; hook.rerender(); },
 		replace: (items: ReadingItem[]) => { cache = { ...cache, items }; hook.rerender(); } };
 }
@@ -157,6 +157,63 @@ it('saves the vault images an offline copy shows, downloading only those not sto
 		save: new Map([[`${folder}/1.png`, { type: 'image/png', data: 'iVBORwE=' }]]), keep: new Set([`${folder}/1.png`, `${folder}/2.png`]) } });
 });
 
+it('saves web images through the server when they show, and counts the ones it could not save', async () => {
+	const markdown = 'Text\n\n![One](https://cdn.example/1.png)\n\n![Two](https://cdn.example/2.png)\n\n![Again](https://cdn.example/1.png)\n';
+	vi.mocked(readReadingArticle).mockResolvedValue(undefined);
+	network.mockImplementation(async input => {
+		const url = input as string;
+		if (!url.startsWith('/reading/remote-image')) return Response.json({ item, markdown });
+		return new URL(url, 'https://example.test').searchParams.get('url') === 'https://cdn.example/1.png'
+			? new Response(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1]), { headers: { 'Content-Type': 'image/png' } })
+			: Response.json({ error: 'Image is unavailable.' }, { status: 502 });
+	});
+	// The stored copy holds what the save wrote.
+	vi.mocked(offlineReadingImagePaths).mockImplementation(async () => new Set(vi.mocked(cacheReadingArticle).mock.calls.at(-1)?.[3]?.images?.save.keys() ?? []));
+	const { hook } = harness(true);
+	await act(async () => { await hook.current.open(item); });
+	let saving: Promise<void>;
+	act(() => { saving = hook.current.setOffline(true); });
+	expect(hook.current.reader).toMatchObject({ savingOffline: true });
+	await act(async () => { await saving; });
+	expect(network.mock.calls.map(call => call[0] as string).filter(url => url.startsWith('/reading/remote-image'))).toEqual([
+		`/reading/remote-image?${new URLSearchParams({ url: 'https://cdn.example/1.png' })}`, `/reading/remote-image?${new URLSearchParams({ url: 'https://cdn.example/2.png' })}`]);
+	expect(cacheReadingArticle).toHaveBeenCalledWith(session, item, markdown, { images: {
+		save: new Map([['https://cdn.example/1.png', { type: 'image/png', data: 'iVBORwE=' }]]), keep: new Set(['https://cdn.example/1.png', 'https://cdn.example/2.png']) } });
+	await vi.waitFor(() => expect(hook.current.reader).toMatchObject({ availableOffline: true, savingOffline: false, offlineMissing: 1 }));
+});
+
+it('counts the images a reopened offline copy lacks', async () => {
+	const markdown = 'Text\n\n![One](https://cdn.example/1.png)\n\n![Two](https://cdn.example/2.png)\n';
+	vi.mocked(readReadingArticle).mockResolvedValue({ item, markdown, usedAt: 1 });
+	vi.mocked(offlineReadingImagePaths).mockResolvedValue(new Set(['https://cdn.example/1.png']));
+	vi.stubGlobal('navigator', { onLine: false });
+	const { hook } = harness(true);
+	await act(async () => { await hook.current.open(item); });
+	await vi.waitFor(() => expect(hook.current.reader).toMatchObject({ availableOffline: true, offlineMissing: 1 }));
+});
+
+it('stops saving web images once their total passes the offline limit', async () => {
+	const big = new Uint8Array(21 * 1024 * 1024); big.set([0x89, 0x50, 0x4e, 0x47]);
+	vi.mocked(readReadingArticle).mockResolvedValue(undefined);
+	network.mockImplementation(async input => (input as string).startsWith('/reading/remote-image')
+		? new Response(big.slice(), { headers: { 'Content-Type': 'image/png' } })
+		: Response.json({ item, markdown: 'Text\n\n![One](https://cdn.example/1.png)\n\n![Two](https://cdn.example/2.png)\n' }));
+	const { hook } = harness(true);
+	await act(async () => { await hook.current.open(item); });
+	await act(async () => { await hook.current.setOffline(true); });
+	// Each fits on its own, but only one fits in the 40 MiB total.
+	expect(vi.mocked(cacheReadingArticle).mock.calls.at(-1)?.[3]?.images?.save.size).toBe(1);
+});
+
+it('leaves web images out of an offline copy when they do not show', async () => {
+	vi.mocked(readReadingArticle).mockResolvedValue(undefined);
+	network.mockResolvedValue(Response.json({ item, markdown: 'Text\n\n![Web](https://cdn.example/1.png)\n' }));
+	const { hook } = harness();
+	await act(async () => { await hook.current.open(item); });
+	await act(async () => { await hook.current.setOffline(true); });
+	expect(network.mock.calls.some(call => (call[0] as string).startsWith('/reading/remote-image'))).toBe(false);
+});
+
 it('reports a device out of storage instead of removing another saved copy', async () => {
 	vi.mocked(readReadingArticle).mockResolvedValue(undefined);
 	network.mockResolvedValue(Response.json({ item, markdown: 'Online text.' }));
@@ -246,7 +303,7 @@ it('reopens the article named in the address from its saved copy while offline',
 	vi.stubGlobal('navigator', { onLine: false });
 	const cache: ReadingCache = { items: [], issues: [], savedAt: 1 };
 	const hook = renderHook(() => useReadingArticle({ session, cache, pending: [], isCurrentSession: () => true,
-		reportSessionError, run: async action => action() }));
+		reportSessionError, run: async action => action(), remoteImages: false }));
 	// Before: an offline reload stayed in the library because the offline cache lists nothing.
 	await vi.waitFor(() => expect(hook.current.reader).toMatchObject({ item, markdown: saved.markdown, availableOffline: true }));
 	expect(network).not.toHaveBeenCalled();
