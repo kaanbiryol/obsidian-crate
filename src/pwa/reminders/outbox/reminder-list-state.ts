@@ -13,6 +13,25 @@ export function toSharedReminder(reminder: ReminderRecord): SharedReminder {
 	return shared;
 }
 
+function sameSharedReminder(previous: SharedReminder, next: SharedReminder): boolean {
+	return (Object.keys({ ...previous, ...next }) as (keyof SharedReminder)[]).every(key => previous[key] === next[key]
+		|| (key === 'recurrence' && JSON.stringify(previous[key]) === JSON.stringify(next[key])));
+}
+
+/**
+ * A refreshed note returns new records for all its reminders, and every outbox step
+ * rebuilds the list. Keep the previous card data where its values are unchanged, and
+ * the previous list when none changed, so memoized lists and cards skip the render.
+ */
+export function reuseSharedReminders(previous: SharedReminder[], next: SharedReminder[]): SharedReminder[] {
+	const before = new Map(previous.map(reminder => [reminder.id, reminder]));
+	const reused = next.map(reminder => {
+		const kept = before.get(reminder.id);
+		return kept && sameSharedReminder(kept, reminder) ? kept : reminder;
+	});
+	return reused.length === previous.length && reused.every((reminder, index) => reminder === previous[index]) ? previous : reused;
+}
+
 export function reorderProjectReminders(reminders: ReminderRecord[], project: string, orderedIds: string[]): ReminderRecord[] {
 	const order = new Map(orderedIds.map((id, index) => [id, index]));
 	const activeProjectReminders = reminders

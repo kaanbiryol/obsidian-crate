@@ -1,5 +1,5 @@
 import { reminderUpdateReadiness } from '../update/update-readiness';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { isStandaloneApp } from '../shell/device';
 import { useAppConnection, useConnectionReset } from '../connection/AppConnection';
 import { usePushNotifications } from './usePushNotifications';
@@ -14,7 +14,8 @@ import { fetchPageTitle } from './reminder-api';
 import { useSyncFeedback } from '../sync/SyncFeedback';
 import { isInitialPwaContentReady } from './initial-content-readiness';
 import { useSharedFeatures } from '../shared-features';
-import { toSharedReminder } from './outbox/reminder-list-state';
+import { reuseSharedReminders, toSharedReminder } from './outbox/reminder-list-state';
+import type { Reminder as SharedReminder } from '@/reminders/core/model';
 import { useFeatureSettings, useSettingsOpen } from '../settings/settings-context';
 import { reminderFeatureStatus, reminderSyncStatus } from '../sync/reminder-status';
 import { reminderNeedsAttention, reminderRetryAt } from './outbox/reminder-outbox';
@@ -147,7 +148,8 @@ function useRemindersController() {
 	const editorActions = useReminderEditorActions({
 		editor, mutations, selectedProject, folderPath: config.folderPath, ensureCanMutate, showToast,
 	});
-	const sharedReminders = useMemo(() => visibleReminders.map(toSharedReminder), [visibleReminders]);
+	const previousShared = useRef<SharedReminder[]>([]);
+	const sharedReminders = useMemo(() => previousShared.current = reuseSharedReminders(previousShared.current, visibleReminders.map(toSharedReminder)), [visibleReminders]);
 
 	const syncStatus = reminderSyncStatus({ changes, isOffline, refreshing, loading, indexingProgress, dataMode, error, storageError });
 	const needsRecovery = recoveryChanges.length > 0 || quarantinedChanges.length > 0;

@@ -88,6 +88,12 @@
     }
 }
 
+// Base UI hides each checkbox's input with fixed positioning, and every fixed element in a
+// scrolling list gets its own compositor layer. Keep it inside the card instead.
+.premium-reminder-content > input[type="checkbox"][aria-hidden="true"] {
+    position: absolute !important;
+}
+
 // Custom checkbox
 .premium-checkbox {
     --premium-checkbox-size: var(--checkbox-size, var(--icon-size-s, 18px));

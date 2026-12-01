@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { applyReminderListEffect, applyReminderListEffects, reorderProjectReminders, toSharedReminder, type ReminderListEffect } from './reminder-list-state';
+import { applyReminderListEffect, applyReminderListEffects, reorderProjectReminders, reuseSharedReminders, toSharedReminder, type ReminderListEffect } from './reminder-list-state';
 import type { ReminderRecord } from '../types';
 import { timezone } from '@/reminders/core/dates/time';
 
@@ -9,6 +9,20 @@ it('reuses card data for an unchanged reminder record', () => {
 	expect(shared).toMatchObject({ id: 'one', project: 'Inbox' });
 	expect(toSharedReminder(record)).toBe(shared);
 	expect(toSharedReminder({ ...record, content: 'Changed' })).not.toBe(shared);
+});
+
+it('keeps the previous card data and list when a refresh changes no values', () => {
+	const record = (id: string, content = id) => ({ id, content, completed: false, priority: 4, filePath: 'Reminders/Inbox.md', project: 'Inbox', recurrence: { frequency: 'daily' } }) as ReminderRecord;
+	const previous = [record('a'), record('b')].map(toSharedReminder);
+	expect(reuseSharedReminders(previous, [record('a'), record('b')].map(toSharedReminder))).toBe(previous);
+	const edited = reuseSharedReminders(previous, [record('a'), record('b', 'Changed'), record('c')].map(toSharedReminder));
+	expect(edited.map(reminder => reminder.content)).toEqual(['a', 'Changed', 'c']);
+	expect(edited[0]).toBe(previous[0]);
+	expect(edited[1]).not.toBe(previous[1]);
+	const moved = reuseSharedReminders(previous, [record('b'), record('a')].map(toSharedReminder));
+	expect(moved).toEqual([previous[1], previous[0]]);
+	expect(moved).not.toBe(previous);
+	expect(reuseSharedReminders(previous, [record('a')].map(toSharedReminder))).toEqual([previous[0]]);
 });
 
 it('gives a recurrence without a time zone the local one, like the plugin', () => {
