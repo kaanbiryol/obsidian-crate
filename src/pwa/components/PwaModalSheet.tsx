@@ -7,6 +7,21 @@ import { trackSheetPresentation } from '../navigation/sheet-presentation';
 import { useKeyboardHeight } from '@/pwa/hooks/useKeyboardHeight';
 import { PwaSheetSurface } from './PwaSheetSurface';
 
+// Base UI registers its drawer swipe variables when the first drawer mounts, which
+// restyles the whole document inside that opening tap. Register the same definitions
+// at startup instead; Base UI ignores the duplicate registration error.
+if (typeof CSS !== 'undefined' && 'registerProperty' in CSS) {
+	for (const [name, syntax, initialValue] of [
+		['--drawer-swipe-movement-x', '<length>', '0px'],
+		['--drawer-swipe-movement-y', '<length>', '0px'],
+		['--drawer-snap-point-offset', '<length>', '0px'],
+		['--drawer-swipe-progress', '<number>', '0'],
+		['--drawer-swipe-strength', '<number>', '1'],
+	] as const) {
+		try { CSS.registerProperty({ name, syntax, inherits: false, initialValue }); } catch { /* already registered */ }
+	}
+}
+
 export function PwaModalSheet({
 	isOpen, onClose, onCloseEnd, onOpenEnd, children, variant, presentation = 'card', sheetClassName,
 	keyboardInset: keyboardInsetOverride, dismissible = true, viewportPortal = false, recedeCanvas = true, recedeCovered = true, label, role = 'dialog', descriptionId,

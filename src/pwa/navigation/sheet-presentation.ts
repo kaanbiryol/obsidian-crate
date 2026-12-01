@@ -1,4 +1,6 @@
 const channels = (color: string) => color.match(/[\d.]+/g)?.map(Number) ?? [];
+/** Sheets receding each canvas. A `:has()` rule on the shell would restyle the whole app while a sheet mounts. */
+const receding = new WeakMap<HTMLElement, number>();
 
 /** Keep background depth tied to the painted sheet, including interrupted drags. */
 export function trackSheetPresentation(popup: HTMLElement, recedeCanvas = true, coveredPopup?: HTMLElement | null): () => void {
@@ -26,6 +28,10 @@ export function trackSheetPresentation(popup: HTMLElement, recedeCanvas = true, 
 		statusBar.style.setProperty('--pwa-status-bar-tint', `rgb(${mixed.join(', ')})`);
 	};
 	const canvas = recedeCanvas ? sheet?.closest('.crate-feature-shell')?.querySelector<HTMLElement>('.crate-modal-canvas') : null;
+	if (canvas) {
+		receding.set(canvas, (receding.get(canvas) ?? 0) + 1);
+		canvas.setAttribute('data-sheet-receded', '');
+	}
 	// A nested sheet pushes the sheet it covers back, like a stacked iOS page sheet.
 	coveredPopup?.setAttribute('data-sheet-covered', '');
 	const coveredSheet = coveredPopup?.closest<HTMLElement>('.pwa-modal-sheet');
@@ -123,6 +129,11 @@ export function trackSheetPresentation(popup: HTMLElement, recedeCanvas = true, 
 		popup.removeEventListener('transitioncancel', schedule);
 		popup.removeAttribute('data-sheet-moving');
 		canvas?.style.removeProperty('--pwa-sheet-position');
+		if (canvas) {
+			const remaining = (receding.get(canvas) ?? 1) - 1;
+			receding.set(canvas, remaining);
+			if (!remaining) canvas.removeAttribute('data-sheet-receded');
+		}
 		backdrop?.style.removeProperty('--pwa-sheet-position');
 		if (coveredPopup) dimStatusBar(0);
 		else statusBar?.style.removeProperty('--pwa-status-bar-tint');

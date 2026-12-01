@@ -61,7 +61,8 @@
 	transform-origin: center top;
 }
 @media (max-width: 759px) and (prefers-reduced-motion: no-preference) {
-	.crate-feature-shell:has(.pwa-modal-sheet[data-recede-canvas]) > .crate-modal-canvas {
+	// trackSheetPresentation marks the canvas while a sheet recedes it.
+	.crate-feature-shell > .crate-modal-canvas[data-sheet-receded] {
 		// Follow the sheet's rendered position; never switch to a separate
 		// animation or reset depth when the gesture's progress resets.
 		overflow: hidden;
