@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { checkServerRevision, revisionBase } from './check-server-revision.mjs';
+import { betaBase, checkBetaRevision, checkServerRevision, revisionBase } from './check-server-revision.mjs';
 import { collectServerInputs } from './server-build-inputs.mjs';
 
 const roots = [];
@@ -187,6 +187,33 @@ test('ignores pre-release tags, so beta releases leave the pre-launch baseline i
   assert.equal(revisionBase(h.root, { CRATE_PUBLISHED_RELEASES: JSON.stringify([
     { tagName: '0.1.0', isDraft: false }, { tagName: '0.2.0', isDraft: false, isPrerelease: true },
   ]) }), h.base);
+});
+
+test('requires the next revision when server inputs change after a published beta', () => {
+  const h = fixture();
+  h.release({ revision: 2 }); const beta = h.commit(); h.git('tag', '0.2.0');
+  h.git('tag', '0.1.9', h.base);
+  const releases = JSON.stringify([{ tagName: '0.1.9', isDraft: false, isPrerelease: true }, { tagName: '0.2.0', isDraft: false, isPrerelease: true }, { tagName: '0.3.0', isDraft: true, isPrerelease: true }]);
+  assert.deepEqual(betaBase(h.root, h.base, { CRATE_PUBLISHED_RELEASES: releases }), { tag: '0.2.0', commit: beta });
+  assert.deepEqual(checkBetaRevision(h.root, beta, h.inputs).changed, []);
+  h.write('src/shared.ts', 'export const value = 2;');
+  assert.throws(() => checkBetaRevision(h.root, beta, h.inputs), /published beta at revision 2; set revision 3/);
+  h.write('package-lock.json', { packages: { 'node_modules/example': { version: '2.0.0' } } });
+  h.release({ revision: 3 });
+  assert.deepEqual(checkBetaRevision(h.root, beta, h.inputs).changed, ['src/shared.ts', 'src/cloudflare/server-release.json', 'package-lock.json']);
+  h.release({ revision: 1 });
+  assert.throws(() => checkBetaRevision(h.root, beta, h.inputs), /cannot decrease below a published beta/);
+});
+
+test('ignores betas at or before the stable baseline, unpublished betas and the tag being released', () => {
+  const h = fixture();
+  h.git('tag', '0.1.0');
+  const releases = tags => JSON.stringify(tags.map(([tagName, isPrerelease]) => ({ tagName, isDraft: false, isPrerelease })));
+  assert.equal(betaBase(h.root, h.base, { CRATE_PUBLISHED_RELEASES: releases([['0.1.0', true]]) }), undefined);
+  h.release({ revision: 2 }); h.commit(); h.git('tag', '0.2.0');
+  assert.equal(betaBase(h.root, h.base, { CRATE_PUBLISHED_RELEASES: releases([]) }), undefined);
+  assert.equal(betaBase(h.root, h.base, { CRATE_PUBLISHED_RELEASES: releases([['0.2.0', true]]), RELEASE_TAG: '0.2.0' }), undefined);
+  assert.equal(betaBase(h.root, h.base, { CRATE_PUBLISHED_RELEASES: releases([['0.2.0', true]]) }).tag, '0.2.0');
 });
 
 test('refuses edits to a schema fixture a published release froze', () => {
