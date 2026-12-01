@@ -174,10 +174,11 @@
 		"zustand": "^5.1.0"
 	},
 	"overrides": {
-		"minimatch": "11.0.3",
+		"minimatch": "11.0.10",
 		"miniflare": {
 			"sharp": "0.35.5",
-			"undici": "7.30.1"
+			"undici": "7.30.1",
+			"ws": "8.23.1"
 		},
 		"obsidian": {
 			"moment": "2.31.0"
