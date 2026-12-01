@@ -122,6 +122,8 @@ uses compact per-feature status rows and one shared setup note; locked and setti
 guidance stays visible, while unlocked folder and notification details expand in place.
 **Install → Add to home screen** pushes a dedicated instructions page with retained
 settings scroll/focus and browser Back/Forward. Installed apps hide this entry.
+Android has no **Save to Crate shortcut** row: links are shared to the installed
+app, so **Install** shows a **Save links from other apps** hint instead.
 
 `PwaPushStack` owns retained sheet pages, push/pop motion and focus return.
 Each opaque page includes its fixed header and scrolling body. It slides over

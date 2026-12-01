@@ -19,6 +19,7 @@ import { readingConnectionView } from './connection-view';
 import { TabTransition } from '../../ui/shared/navigation/TabTransition';
 import { PwaUpdateButton } from '../update/PwaUpdateNotice';
 import { AUTH_TOKEN_KEY } from '../config';
+import { isAndroid } from '../shell/device';
 import { useSettingsOpen } from '../settings/settings-context';
 import { AppSyncIndicator } from '../sync/AppSyncIndicator';
 import { PwaReadingDialog } from './PwaReadingDialog';
@@ -162,7 +163,9 @@ function ReadingWelcome({ share, notices }: { share: boolean; notices: ReactNode
 			? 'Reading uses this app’s existing connection. Open Obsidian once to confirm your Reading folder.'
 			: 'In Obsidian, open Crate settings → Crate web app → Open app to connect this browser.'}</p>
 		{share && <p>Your shared link is kept on this device. Connect Reading here, then return to save it.</p>}
-		{!remindersConnected && <p>To install on iPhone, open your Crate setup link in Safari, then use Share → Add to Home Screen within 10 minutes.</p>}
+		{!remindersConnected && <p>{isAndroid()
+			? 'To install on Android, open your Crate setup link in Chrome, then use menu (⋮) → Add to home screen.'
+			: 'To install on iPhone, open your Crate setup link in Safari, then use Share → Add to Home Screen within 10 minutes.'}</p>}
 		{notices}
 	</section>;
 }

@@ -85,6 +85,8 @@
 	.settings-row__copy { gap: var(--crate-space-4); }
 	.settings-row__copy > strong { @include list-item.title; }
 	.settings-row__copy > span { color: var(--text-muted); font-size: var(--crate-font-xs); line-height: 1.45; }
+	// A UI label named inside a description keeps the description's size, like settings help text.
+	.settings-row__copy > span strong { color: var(--text-normal); font: inherit; font-weight: 500; letter-spacing: inherit; }
 	.settings-theme-picker {
 		width: 100%; gap: 4px; padding: 4px; box-sizing: border-box;
 		border: 0; border-radius: 12px;

@@ -21,6 +21,7 @@ import { ReminderSettings } from '../reminders/ReminderSettings';
 import { ReadingSettings } from '../reading/ReadingSettings';
 import { HomeScreenInstallSteps } from '../components/HomeScreenInstall';
 import { useHomeScreenInstall } from '../hooks/useHomeScreenInstall';
+import { isAndroid } from '../shell/device';
 import { usePwaPreferences } from './usePwaPreferences';
 import { useSheetTransition } from '../hooks/useSheetTransition';
 import { useSettingsSelector, useSettingsStore } from './settings-context';
@@ -125,7 +126,8 @@ export function SettingsSheet({ onReviewReminders, onOpenEnd, navigation }: { na
 						{homeScreen.platform && <Button className="settings-navigation-row" onClick={() => navigate('install')}>
 							<span>Add to home screen</span><ChevronRight size={16} aria-hidden="true" />
 						</Button>}
-						<ReadingSettings ready={Boolean(reading?.ready)} connected={Boolean(reading?.connected)} encrypted={!!reading?.encryption && reading.encryption.status !== 'unencrypted'} unavailable={reading?.unavailable} onShortcut={() => navigate('shortcut')} />
+						<ReadingSettings ready={Boolean(reading?.ready)} connected={Boolean(reading?.connected)} encrypted={!!reading?.encryption && reading.encryption.status !== 'unencrypted'} unavailable={reading?.unavailable}
+							share={isAndroid() ? homeScreen.platform ? 'install' : 'ready' : undefined} onShortcut={() => navigate('shortcut')} />
 					</SettingsSection>
 					<div data-settings-sync=""><SettingsSection title="Sync">
 						<SettingsRow title="Status"><span className="settings-value">{syncStatus.label}</span></SettingsRow>

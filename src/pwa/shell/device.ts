@@ -5,6 +5,10 @@ export function isIosOrIpados(deviceNavigator: DeviceNavigator = navigator): boo
 		|| (/Macintosh/i.test(deviceNavigator.userAgent) && deviceNavigator.maxTouchPoints > 1);
 }
 
+export function isAndroid(deviceNavigator: Pick<Navigator, 'userAgent'> = navigator): boolean {
+	return /Android/i.test(deviceNavigator.userAgent);
+}
+
 export function detectDeviceName(deviceNavigator: DeviceNavigator = navigator): string {
 	const ua = deviceNavigator.userAgent;
 	if (/iPhone/i.test(ua)) return 'iPhone';

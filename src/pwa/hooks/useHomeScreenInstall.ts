@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { isIosOrIpados, isStandaloneApp } from '../shell/device';
+import { isAndroid, isIosOrIpados, isStandaloneApp } from '../shell/device';
 
 export type HomeScreenPlatform = 'ios' | 'android';
 
 function getMobilePlatform(): HomeScreenPlatform | null {
 	if (isIosOrIpados()) return 'ios';
-	if (/Android/i.test(navigator.userAgent)) return 'android';
+	if (isAndroid()) return 'android';
 	return null;
 }
 

@@ -18,6 +18,11 @@ export async function checkInstallSettings(browser, origin, name) {
 			const install = page.getByRole('dialog', { name: 'Add to home screen', exact: true });
 			const open = settings.getByRole('button', { name: 'Add to home screen', exact: true });
 			await expect(settings.locator('.pwa-home-screen-instructions')).toHaveCount(0);
+			// Android shares links to the installed app, so only iPhone offers the shortcut.
+			const shortcut = settings.getByRole('button', { name: 'Save to Crate shortcut', exact: true });
+			const share = settings.getByText('Add Crate to your home screen, then share links to it from any app.', { exact: true });
+			await expect(platform === 'android' ? share : shortcut).toBeVisible();
+			await expect(platform === 'android' ? shortcut : share).toHaveCount(0);
 			// Encryption details appear only once a folder is encrypted; until then Sync points to setup.
 			await expect(settings.getByRole('region', { name: 'Encryption', exact: true })).toHaveCount(0);
 			await expect(settings.getByRole('region', { name: 'Sync', exact: true }).getByText('Encryption is off. Set it up in Obsidian under Crate settings → Sync → Manage encryption.', { exact: true })).toHaveCount(1);
@@ -56,6 +61,7 @@ export async function checkInstallSettings(browser, origin, name) {
 			// A completed browser installation removes the entry immediately.
 			await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
 			await expect(open).toHaveCount(0);
+			if (platform === 'android') await expect(settings.getByText('Select Share → Crate in any app to save a link.', { exact: true })).toBeVisible();
 		} finally { await context.close(); }
 	}
 	const installed = await browser.newContext({ userAgent: iphone, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block' });
