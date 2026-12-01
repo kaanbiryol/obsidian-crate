@@ -14,6 +14,7 @@ import type { ReadingItem } from '../core/model';
 import type { ReadingSnapshot } from '../data/library';
 import { groupReadingItems, readingSections, readingSource, readingTitle, type ReadingSection } from '../core/reading-presentation';
 import { LoadingIndicator } from '@/ui/shared/LoadingIndicator';
+import { scrollPort } from '@/ui/shared/scroll-port';
 import { useContentReveal } from '@/ui/shared/useContentReveal';
 import { HighlightList } from './HighlightList';
 import type { ReadingImageLoader } from './useReadingImages';
@@ -158,11 +159,23 @@ export function ReadingLibraryPanel({
 		// A hidden list has no height and would look scrolled to its end.
 		if (!list || !list.clientHeight || listContent || loading || pageLoading || pageError) return;
 		if (visible >= count && !more) return;
-		if (list.scrollHeight - list.scrollTop - list.clientHeight > NEAR_END_PX) return;
+		// A PWA phone screen can hand the list's scrolling to the document.
+		const port = scrollPort(list);
+		if (port.scrollHeight - port.scrollTop - port.clientHeight > NEAR_END_PX) return;
 		if (visible >= count) loadMore();
 		setVisible(value => value + PAGE_SIZE);
 	}, [shownSection, listContent, loading, pageLoading, pageError, visible, count, more, loadMore]);
 	useEffect(() => { loadNearEnd(); }, [loadNearEnd]);
+	// The list's own scroll events stop while the document scrolls it.
+	const latestLoadNearEnd = useRef(loadNearEnd);
+	latestLoadNearEnd.current = loadNearEnd;
+	useEffect(() => {
+		const document = lists.current.get(shownSection)?.ownerDocument;
+		if (!document) return;
+		const onScroll = () => { if (lists.current.get(shownSection)?.dataset.documentScroll === 'true') latestLoadNearEnd.current(); };
+		document.addEventListener('scroll', onScroll, { passive: true });
+		return () => document.removeEventListener('scroll', onScroll);
+	}, [shownSection]);
 	const run = (key: string, action: () => Promise<void>) => {
 		if (pending.current.has(key)) return;
 		pending.current.add(key); setBusy(new Set(pending.current)); setError(null);
@@ -173,7 +186,11 @@ export function ReadingLibraryPanel({
 	const latestOpen = useRef((_item: ReadingItem) => {});
 	useLayoutEffect(() => { latestOpen.current = item => run('open', () => onOpen(item, undefined, shownSection)); });
 	const openRow = useCallback((item: ReadingItem) => latestOpen.current(item), []);
-	const resetList = () => { setVisible(PAGE_SIZE); lists.current.get(shownSection)?.scrollTo({ top: 0 }); };
+	const resetList = () => {
+		setVisible(PAGE_SIZE);
+		const list = lists.current.get(shownSection);
+		if (list) scrollPort(list).scrollTo({ top: 0 });
+	};
 	const selectTag = (value: string | null) => {
 		if (value === tag) return;
 		setTag(value); resetList();

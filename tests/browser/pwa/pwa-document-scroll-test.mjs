@@ -30,7 +30,7 @@ const errands = ['Pick up coffee beans', 'Print photos'].map((content, index) =>
 
 const browser = await webkit.launch();
 
-async function openApp(userAgent, path, { statusBarInset = 0, reducedMotion = 'reduce' } = {}) {
+async function openApp(userAgent, path, { statusBarInset = 0, reducedMotion = 'reduce', readingItems } = {}) {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, userAgent,
     serviceWorkers: 'block', timezoneId: 'UTC', reducedMotion,
@@ -42,10 +42,10 @@ async function openApp(userAgent, path, { statusBarInset = 0, reducedMotion = 'r
   }));
   await context.route('**/reading/session', route => route.fulfill({ json: readingSession }));
   await context.route('**/reading/tags*', route => route.fulfill({ json: { tags: ['essays'], counts: [articles.filter(item => item.tags.length).length] } }));
-  await context.route('**/reading/items*', route => {
+  await context.route('**/reading/items*', readingItems ?? (route => {
     const tag = new URL(route.request().url()).searchParams.get('tag');
     return route.fulfill({ json: { items: articles.filter(item => !tag || item.tags.includes(tag)), issues: [], cursor: null } });
-  });
+  }));
   await context.route('**/reading/item?*', route => route.fulfill({ json: {
     item: articles.find(item => item.crate_reading_id === new URL(route.request().url()).searchParams.get('id')),
     markdown: 'A long article for document scrolling. '.repeat(600),
@@ -273,6 +273,31 @@ try {
   assert.ok(departing[0].offsets.length > 0 && departing[0].offsets.every(offset => Math.abs(offset) <= 1), `the leaving rows fade where they were drawn (${departing[0].offsets})`);
   assert.deepEqual(tagged.errors, []);
   await tagged.context.close();
+
+  // Scrolling the document near the end of a paged library reads its next page, showing a
+  // spinner meanwhile. The list's own scroll events stop once the document scrolls it.
+  let releasePage;
+  const nextPage = new Promise(resolve => { releasePage = resolve; });
+  const more = articles.map((item, index) => ({ ...item, crate_reading_id: `67de6c50-c70c-4c85-93f3-${String(index + 1).padStart(12, '0')}`, title: `Next page article ${index}` }));
+  const paged = await openApp(IPHONE, '/notifications?section=reading', { readingItems: async route => {
+    if (!new URL(route.request().url()).searchParams.get('cursor')) return route.fulfill({ json: { items: articles, issues: [], cursor: 'page-2' } });
+    await nextPage;
+    return route.fulfill({ json: { items: more, issues: [], cursor: null } });
+  } });
+  const pagedList = paged.page.locator('.crate-feature-panel[data-active="true"] .crate-reading__list-scroll');
+  await expect(pagedList.locator('.crate-reading__open')).toHaveCount(articles.length);
+  await expectOwner(paged.page, 'crate-reading__list-scroll');
+  await paged.page.evaluate(() => scrollTo({ top: 100000, behavior: 'instant' }));
+  await expect(pagedList.getByRole('status', { name: 'Loading more' })).toHaveCount(1);
+  releasePage();
+  await expect(pagedList.locator('.crate-reading__open')).toHaveCount(articles.length + more.length);
+  await expect(pagedList.getByRole('status', { name: 'Loading more' })).toHaveCount(0);
+  // A tag starts from the top of its list, rather than near its end where it would read more pages.
+  await paged.page.evaluate(() => scrollTo({ top: 1500, behavior: 'instant' }));
+  await paged.page.getByRole('group', { name: 'Filter by tag' }).getByRole('button', { name: 'essays', exact: true }).tap();
+  assert.equal(await documentOffset(paged.page), 0);
+  assert.deepEqual(paged.errors, []);
+  await paged.context.close();
   console.log('PWA document scroll checks passed.');
 } finally {
   await browser.close();
