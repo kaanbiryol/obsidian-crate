@@ -1,6 +1,6 @@
 {
 	"name": "obsidian-crate",
-	"version": "0.17.3",
+	"version": "0.17.4",
 	"description": "Sync vault files and reminders with Cloudflare R2.",
 	"main": "main.js",
 	"type": "module",
