@@ -4,6 +4,9 @@
 /* Keep keyboard geometry local to the stage rather than invalidating inherited
    styles throughout the editor on each viewport update. */
 @property --pwa-keyboard-inset{syntax:"<length>";inherits:false;initial-value:0px}
+/* The canvas and backdrop each read their own value. Inherited, every write
+   while dragging would restyle the whole app under the canvas. */
+@property --pwa-sheet-position{syntax:"<number>";inherits:false;initial-value:1}
 /* Retarget from the painted position; never animate direct finger tracking. */
 .pwa-sheet-portal{position:fixed;inset:0;z-index:tokens.$layer-sheet;pointer-events:none}
 .pwa-modal-sheet{position:fixed;inset:0;z-index:tokens.$layer-sheet;pointer-events:none}

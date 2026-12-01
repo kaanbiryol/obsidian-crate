@@ -11,13 +11,16 @@ export function trackSheetPresentation(popup: HTMLElement, recedeCanvas = true, 
 	// cannot reach it, so tint the strip to match the backdrop.
 	const statusBar = backdrop && document.documentElement.dataset.pwaIos27Standalone === 'true'
 		? document.getElementById('pwa-status-bar') : null;
-	const dimStatusBar = (progress: number) => {
-		if (!statusBar || !backdrop?.isConnected) return;
-		const base = channels(getComputedStyle(document.body).backgroundColor);
-		const [r = 0, g = 0, b = 0, alpha = 1] = channels(getComputedStyle(backdrop).backgroundColor);
+	const statusBarColors = () => statusBar && backdrop?.isConnected ? {
+		base: channels(getComputedStyle(document.body).backgroundColor),
+		dim: channels(getComputedStyle(backdrop).backgroundColor),
+	} : null;
+	const dimStatusBar = (progress: number, colors = statusBarColors()) => {
+		if (!statusBar || !colors) return;
+		const [r = 0, g = 0, b = 0, alpha = 1] = colors.dim;
 		const amount = alpha * (1 - progress);
 		const mixed = [r, g, b].map((value, i) => {
-			const from = base[i] ?? 0;
+			const from = colors.base[i] ?? 0;
 			return Math.round(from + (value - from) * amount);
 		});
 		statusBar.style.setProperty('--pwa-status-bar-tint', `rgb(${mixed.join(', ')})`);
@@ -54,12 +57,15 @@ export function trackSheetPresentation(popup: HTMLElement, recedeCanvas = true, 
 		const style = getComputedStyle(popup);
 		const travel = Number.parseFloat(style.getPropertyValue('--pwa-sheet-travel')) || height;
 		const progress = String(position(style.transform, travel));
-		canvas?.style.setProperty('--pwa-sheet-position', progress);
-		backdrop?.style.setProperty('--pwa-sheet-position', progress);
-		dimStatusBar(Number(progress));
-		coveredSheet?.style.setProperty('--pwa-covering-sheet-position', progress);
+		// Finish every style read before writing: a read after these writes
+		// forces a second style pass in each frame of the slide.
 		const transition = popup.getAnimations().find(animation =>
 			'transitionProperty' in animation && animation.transitionProperty === 'transform' && animation.playState === 'running');
+		const colors = statusBarColors();
+		canvas?.style.setProperty('--pwa-sheet-position', progress);
+		backdrop?.style.setProperty('--pwa-sheet-position', progress);
+		dimStatusBar(Number(progress), colors);
+		coveredSheet?.style.setProperty('--pwa-covering-sheet-position', progress);
 		// iOS only repaints the status bar from style changes, so follow the slide per frame.
 		if (statusBar && transition) schedule();
 		popup.toggleAttribute('data-sheet-moving', Boolean(transition)
@@ -75,11 +81,14 @@ export function trackSheetPresentation(popup: HTMLElement, recedeCanvas = true, 
 		const keyframes = (transition.effect as KeyframeEffect).getKeyframes();
 		const timing = { ...transition.effect.getTiming(), fill: 'both' as const };
 		const depthCanvas = depth.matches && !document.documentElement.classList.contains('pwa-document-reader') ? canvas : null;
+		// One effect that also animates the radius cannot run on the compositor,
+		// so the canvas would stall while the sheet's content mounts.
 		if (depthCanvas) mirrors.push(depthCanvas.animate(keyframes.map(keyframe => {
 			const p = position(String(keyframe.transform), travel);
-			return { offset: keyframe.offset, easing: keyframe.easing,
-				transform: `translateY(${8 * (1 - p)}px) scale(${.94 + .06 * p})`, borderRadius: `${24 * (1 - p)}px` };
-		}), timing));
+			return { offset: keyframe.offset, easing: keyframe.easing, transform: `translateY(${8 * (1 - p)}px) scale(${.94 + .06 * p})` };
+		}), timing), depthCanvas.animate(keyframes.map(keyframe => ({
+			offset: keyframe.offset, easing: keyframe.easing, borderRadius: `${24 * (1 - position(String(keyframe.transform), travel))}px`,
+		})), timing));
 		if (depth.matches && coveredPopup) mirrors.push(coveredPopup.animate(keyframes.map(keyframe => {
 			const p = position(String(keyframe.transform), travel);
 			return { offset: keyframe.offset, easing: keyframe.easing, translate: `0 ${-10 * (1 - p)}px`, scale: String(.94 + .06 * p) };
