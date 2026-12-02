@@ -43,6 +43,12 @@ a **+** chip that opens the tag editor.
 Obsidian keeps separate library and reader scroll containers. The PWA reader uses
 document scrolling while preserving the covered library’s filters and list position.
 Browser history remains in the PWA adapter.
+The saved-link list (`ReadingRows.tsx`) and the Highlights list draw only the date headers
+and rows near the screen (`useLibraryWindow.ts`, using TanStack Virtual), with spacers holding
+the rest of the list's height, so a long library costs the same as a short one. It follows whichever scrolls the list: the
+list itself, or the document once a PWA phone screen hands its scrolling over. Each drawn
+entry is measured, and the browser keeps rows on screen in place as sizes above change.
+A row that leaves while off screen settles at once; only drawn rows collapse.
 
 Article HTML still passes through the existing sanitizer. It keeps `img` with `src` and `alt`
 only: a relative source resolves against the note to a vault image (PNG, JPEG, GIF, WebP or AVIF),

@@ -27,6 +27,10 @@ export function useCollapseDepartedRows(lists: SectionLists, section: ReadingSec
 		if (!listed) { settle([...departed]); return; }
 		const list = lists.current.get(section);
 		if (!list) return;
+		// A long list draws only the rows near the screen; one that left off screen has nothing to collapse.
+		const drawn = new Set([...list.querySelectorAll<HTMLElement>('[data-departed]')].map(row => row.dataset.departed));
+		const offScreen = [...departed].filter(id => !drawn.has(id));
+		if (offScreen.length) settle(offScreen);
 		const owner = list.ownerDocument.defaultView ?? window, listStyle = owner.getComputedStyle(list);
 		const duration = parseFloat(listStyle.getPropertyValue('--pwa-motion-dismiss-duration'));
 		const easing = listStyle.getPropertyValue('--pwa-motion-surface-ease').trim() || 'ease-out';

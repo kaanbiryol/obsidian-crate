@@ -144,9 +144,9 @@ Found in the same review; each grew with the library, the scroll depth or the ar
   on its first page. Every list page, not only Highlights, ends before 512 KB. The duplicate
   recount reads the groups a commit touches: an unrelated edit read 3,522 more rows with 40
   flagged copies, and now reads the same as with none.
-- Web app: saved-link rows are memoized, so an update re-renders only changed rows; Highlights
-  rows skip layout and paint off screen (`content-visibility`; on saved-link rows it moved text
-  by a fraction of a pixel and a restored scroll position by one, so they keep their layout); the
+- Web app: saved-link rows are memoized, so an update re-renders only changed rows; saved-link
+  and Highlights lists draw only the rows near the screen (`useLibraryWindow`, which replaced
+  `content-visibility` on Highlights rows); the
   Highlights rows are sorted once per loaded list instead of on each keystroke or edit; a page's
   encrypted cards open in parallel and no per-session map of listed notes grows; image object
   URLs are released once no view shows them (the last 60, up to 40 MiB in all, stay for reuse) and an abandoned image

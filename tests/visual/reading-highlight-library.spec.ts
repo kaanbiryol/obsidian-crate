@@ -36,3 +36,38 @@ for (const engine of [chromium, webkit]) for (const host of ['plugin', 'pwa']) {
 		} finally { await browser.close(); }
 	});
 }
+
+for (const engine of [chromium, webkit]) for (const host of ['plugin', 'pwa']) {
+	test(`${engine.name()} ${host} long highlight feed draws only nearby rows and keeps its place`, async ({ baseURL }) => {
+		const browser = await engine.launch();
+		try {
+			const page = await browser.newPage({ baseURL, viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+			await page.route('**/favicon.ico', route => route.abort());
+			await page.goto(`/?host=${host}&scene=reading&theme=dark&highlight-library=1&rows=400`);
+			await page.getByRole('button', { name: 'Highlights', exact: true }).click();
+			await expect(page.getByText('400 highlights')).toBeVisible();
+			const rows = page.locator('.crate-reading-highlights__item'), list = page.locator('.crate-reading__list-scroll');
+			// Scroll to the end, past every loaded page.
+			let height = 0;
+			for (let attempt = 0; attempt < 30; attempt++) {
+				const next = await list.evaluate(element => { element.scrollTop = element.scrollHeight; return element.scrollHeight; });
+				if (next === height) break;
+				height = next;
+				await page.waitForTimeout(100);
+			}
+			await expect(rows.last()).toBeInViewport();
+			expect(await rows.count()).toBeLessThan(50);
+			// Opening a passage from the middle returns to the same place.
+			await list.evaluate(element => { element.scrollTop = element.scrollHeight / 2; });
+			await page.waitForTimeout(100);
+			const position = await list.evaluate(element => element.scrollTop);
+			const opened = rows.nth(10);
+			const index = await opened.getAttribute('data-index');
+			await opened.getByRole('button', { name: 'View in article' }).click();
+			await expect(page.locator('.crate-reading-reader')).toBeVisible();
+			await page.getByRole('button', { name: 'Back to reading' }).click();
+			await expect(page.locator(`.crate-reading-highlights__item[data-index="${index}"]`)).toBeInViewport();
+			expect(await list.evaluate(element => element.scrollTop)).toBe(position);
+		} finally { await browser.close(); }
+	});
+}

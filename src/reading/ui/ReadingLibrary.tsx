@@ -12,14 +12,14 @@ import { FloatingActionButton } from '../../ui/shared/FloatingActionButton';
 import { EmptyState } from '../../ui/shared/EmptyState';
 import type { ReadingItem } from '../core/model';
 import type { ReadingSnapshot } from '../data/library';
-import { groupReadingItems, readingSections, readingSource, readingTitle, type ReadingSection } from '../core/reading-presentation';
+import { groupReadingItems, readingSections, type ReadingSection } from '../core/reading-presentation';
 import { LoadingIndicator } from '@/ui/shared/LoadingIndicator';
 import { scrollPort } from '@/ui/shared/scroll-port';
 import { useContentReveal } from '@/ui/shared/useContentReveal';
 import { HighlightList } from './HighlightList';
 import type { ReadingImageLoader } from './useReadingImages';
 import type { ReadingHighlight } from '../core/highlights';
-import { ReadingItemContent } from './ReadingItemContent';
+import { ReadingRows } from './ReadingRows';
 import type { ReadingLibrarySource } from './useLibraryPages';
 import { useReadingLibraryQuery } from './useReadingLibraryQuery';
 import { useDepartedRows } from './useDepartedRows';
@@ -64,19 +64,6 @@ const navigationItems = readingSections.map(item => ({ ...item, iconName: sectio
 const PAGE_SIZE = 50;
 // Scrolling within this distance of the list's end loads the next page.
 const NEAR_END_PX = 800;
-
-/** One saved link. Memoized: a library update re-renders only the rows whose props changed. */
-const ReadingRow = React.memo(function ReadingRow({ item, selected, departs, groupDeparts, opening, onOpen }: {
-	item: ReadingItem; selected: boolean; departs: boolean; groupDeparts: boolean; opening: boolean; onOpen: (item: ReadingItem) => void;
-}) {
-	return <li className="crate-reading__item" data-selected={selected}
-		inert={departs} data-departed={departs ? item.crate_reading_id : undefined} data-departing={departs && !groupDeparts || undefined}>
-		<Button className="crate-reading__open" data-reading-id={item.crate_reading_id} aria-label={`${readingSource(item.source_url)} ${readingTitle(item)}`}
-			aria-current={selected ? 'true' : undefined} aria-disabled={opening} onClick={() => onOpen(item)}>
-			<ReadingItemContent item={item} />
-		</Button>
-	</li>;
-});
 
 /** Shared workspace. Uses the same stacked app layout at every width. */
 export function ReadingLibraryPanel({
@@ -240,7 +227,7 @@ export function ReadingLibraryPanel({
 					{snapshot.issues.length > 0 && <ReadingIssues issues={snapshot.issues} />}
 					{listContent ?? (loading ? <LoadingIndicator label="Loading Reading" immediate={immediateLoading} /> : <>
 						{shownSection === 'highlights' && (count > 0
-							? <HighlightList entries={excerpts.slice(0, visible)} disabled={busy.has('open')} images={images}
+							? <HighlightList windowed entries={excerpts.slice(0, visible)} disabled={busy.has('open')} images={images}
 								onView={(item, highlight) => run('open', () => onOpen(item, highlight, shownSection))} onOpenItem={item => run('open', () => onOpen(item, undefined, shownSection))} />
 							: !more && <EmptyState className="crate-reading__empty" icon="highlighter" title={highlightsCopy.title} description={highlightsCopy.description} />)}
 						{shownSection !== 'highlights' && rows.length === 0 && <EmptyState className="crate-reading__empty" icon="book-open" title={linksCopy.title} description={linksCopy.description}>
@@ -248,14 +235,7 @@ export function ReadingLibraryPanel({
 								<ThemeIcon id="plus" size="m" aria-hidden="true" />Save your first link
 							</Button>}
 						</EmptyState>}
-						{shownSection !== 'highlights' && groups.map(group => {
-							const groupDeparts = group.items.every(item => departed.has(item.crate_reading_id));
-							return <section className="crate-reading__group" key={group.label} aria-label={group.label} inert={groupDeparts} data-departing={groupDeparts || undefined}>
-							<h3>{group.label}</h3>
-							<ul className="crate-reading__list">{group.items.map(item => <ReadingRow key={rowKey(item.crate_reading_id)} item={item}
-								selected={activeId === item.crate_reading_id} departs={departed.has(item.crate_reading_id)} groupDeparts={groupDeparts} opening={busy.has('open')} onOpen={openRow} />)}</ul>
-						</section>;
-						})}
+						{shownSection !== 'highlights' && <ReadingRows groups={groups} departed={departed} activeId={activeId} rowKey={rowKey} onOpen={openRow} />}
 						{more && loadingMore && <LoadingIndicator label="Loading more" />}
 					</>)}
 				</div>

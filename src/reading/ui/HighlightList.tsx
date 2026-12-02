@@ -10,6 +10,7 @@ import { IconButton } from '../../ui/shared/IconButton';
 import { ThemeIcon } from '@/ui/shared/ThemeIcon';
 import { readingTitle } from '../core/reading-presentation';
 import { ReadingSourceIcon } from './ReadingSourceIcon';
+import { layoutHeight, useLibraryWindow } from './useLibraryWindow';
 
 // Built once: creating a formatter per row costs more than the row itself.
 const SHORT_DATE = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
@@ -50,18 +51,20 @@ interface HighlightActions<T> {
 interface HighlightRowProps<T> {
 	item: T; highlight: ReadingHighlight; rowKey: string; seconds?: number; copied: boolean; disabled: boolean; images?: ReadingImageLoader;
 	actions: HighlightActions<T>; can: { view: boolean; openItem: boolean; annotate: boolean; remove: boolean };
+	/** A windowed list's position and measuring ref for the row. */
+	index?: number; measure?: (node: Element | null) => void;
 }
 
 /** One row. It is memoized, and its props stay equal while its highlight does: actions are
  * stable and the list passes which ones exist, so typing a search re-renders no other row. */
-const HighlightRow = memo(function HighlightRow<T extends ReadingMetadata & { path?: string }>({ item, highlight, rowKey, seconds, copied, disabled, images, actions, can }: HighlightRowProps<T>) {
+const HighlightRow = memo(function HighlightRow<T extends ReadingMetadata & { path?: string }>({ item, highlight, rowKey, seconds, copied, disabled, images, actions, can, index, measure }: HighlightRowProps<T>) {
 	const withActions = can.annotate || can.remove;
 	const viewLabel = youtubeVideoId(item.source_url) ? 'View in transcript' : 'View in article';
 	const momentControls = seconds !== undefined && <>
 		<Button className="crate-reading-highlights__seek" aria-label={`Seek to ${timestampLabel(seconds)}`} onClick={() => actions.play(seconds)}><ThemeIcon id="play" size="xs" aria-hidden="true" /><span>{timestampLabel(seconds)}</span></Button>
 		<a className="crate-reading-highlights__link" href={youtubeMomentUrl(item.source_url, seconds)} target="_blank" rel="noopener noreferrer" aria-label="Open moment on YouTube" title="Open moment on YouTube"><ThemeIcon id="external-link" size="s" aria-hidden="true" /></a>
 	</>;
-	return <li className="crate-reading-highlights__item" data-openable={can.view ? '' : undefined}>
+	return <li className="crate-reading-highlights__item" data-openable={can.view ? '' : undefined} data-index={index} ref={measure}>
 		{can.view && <Button className="crate-reading-highlights__open" data-reading-id={item.crate_reading_id} disabled={disabled} onClick={() => actions.view(item, highlight)}>
 			<span className="crate-reading__sr-only">{viewLabel}</span>
 		</Button>}
@@ -92,7 +95,9 @@ const HighlightRow = memo(function HighlightRow<T extends ReadingMetadata & { pa
  * date, then note, copy and delete controls as separate targets. With `onOpenItem`
  * each row names its article, which opens from that line.
  */
-export function HighlightList<T extends ReadingMetadata & { path?: string }>({ entries, onView, onOpenItem, onAnnotate, onDelete, onCopy, disabled = false, moment, onPlay, images }: {
+export function HighlightList<T extends ReadingMetadata & { path?: string }>({ entries, onView, onOpenItem, onAnnotate, onDelete, onCopy, disabled = false, moment, onPlay, images, windowed = false }: {
+	/** Draws only the rows near the screen, for the library's list, which can hold thousands. */
+	windowed?: boolean;
 	/** Shows highlighted images; without it they show as placeholders. */
 	images?: ReadingImageLoader;
 	moment?: (highlight: ReadingHighlight) => number | undefined;
@@ -130,9 +135,30 @@ export function HighlightList<T extends ReadingMetadata & { path?: string }>({ e
 	}), []);
 	const view = Boolean(onView), openItem = Boolean(onOpenItem), annotate = Boolean(onAnnotate), remove = Boolean(onDelete);
 	const can = useMemo(() => ({ view, openItem, annotate, remove }), [view, openItem, annotate, remove]);
-	return <ul className="crate-reading-highlights" aria-label="Highlights">{entries.map(({ item, highlight }, index) => {
-		const key = `${item.crate_reading_id}:${highlight.id ?? index}`;
+	const row = (index: number, measure?: (node: Element | null) => void) => {
+		const { item, highlight } = entries[index]!, key = highlightKey(entries[index]!, index);
 		return <HighlightRow key={key} rowKey={key} item={item} highlight={highlight} seconds={moment?.(highlight)} copied={copied === key}
-			disabled={disabled} images={images} actions={actions} can={can} />;
-	})}</ul>;
+			disabled={disabled} images={images} actions={actions} can={can} index={measure && index} measure={measure} />;
+	};
+	return windowed
+		? <WindowedHighlights entries={entries} row={row} />
+		: <ul className="crate-reading-highlights" aria-label="Highlights">{entries.map((_, index) => row(index))}</ul>;
+}
+
+const highlightKey = ({ item, highlight }: HighlightEntry<ReadingMetadata>, index: number) => `${item.crate_reading_id}:${highlight.id ?? index}`;
+// Until drawn, a row takes about a short passage's height; drawn rows keep their measured size.
+const ESTIMATED_HIGHLIGHT_PX = 100;
+
+/** The rows near the screen, with the list's padding holding the rest of its height (see `useLibraryWindow`). */
+function WindowedHighlights<T extends ReadingMetadata>({ entries, row }: { entries: HighlightEntry<T>[]; row: (index: number, measure: (node: Element | null) => void) => ReactElement }) {
+	const { container, indexes, before, after, measure } = useLibraryWindow<HTMLUListElement>({
+		count: entries.length,
+		estimateSize: () => ESTIMATED_HIGHLIGHT_PX,
+		getItemKey: index => highlightKey(entries[index]!, index),
+		// Rows stack in a grid without margins, so a row's space is its height.
+		measure: (element, _index, resize) => layoutHeight(element, resize),
+	});
+	return <ul className="crate-reading-highlights" aria-label="Highlights" ref={container} style={{ paddingTop: before, paddingBottom: after }}>
+		{indexes.map(index => row(index, measure))}
+	</ul>;
 }

@@ -71,12 +71,22 @@ const reading = ['one good thing', 'another'];
 <form action="https://tracking.invalid"><input autofocus name="name"></form>
 `;
 
+// `many` lists 250 rows that repeat six links; `rows=<count>` sets the count and gives each row its own link, to profile long libraries.
+// With `highlight-library`, `rows` gives each of those rows a highlight.
+function manyItems(): ReadingItem[] {
+	const rows = Number(new URLSearchParams(location.search).get('rows'));
+	return Array.from({ length: rows || 250 }, (_, i) => {
+		const item = initial[i % initial.length]!;
+		return { ...item, title: `Saved essay ${i + 1}`, crate_reading_id: `67de6c50-c70c-4c85-93f2-${i.toString().padStart(12, '0')}`, ...(rows ? { source_url: `${item.source_url}/${i + 1}` } : {}) };
+	});
+}
+
 export function ReadingFixture({ onAdd, renderNavigation, renderLibraryContent, listStyle, pwaActions = false }: { listStyle?: ReadingLibraryProps['listStyle']; onAdd: () => void;
 	/** Match the PWA reader, which also offers offline copies and deletion. */
 	pwaActions?: boolean; renderNavigation?: ReadingLibraryProps['renderNavigation']; renderLibraryContent?: ReadingLibraryProps['renderLibraryContent'] }) {
 	const videoFixture = new URLSearchParams(location.search).has('reading-video');
 	const immediateReaderReturn = new URLSearchParams(location.search).has('reading-back');
-	const [items, setItems] = useState(() => videoFixture ? videos : new URLSearchParams(location.search).has('highlight-library') ? initial.slice(0, 3).map((item, index) => ({ ...item, highlights: [{ start: 0, end: 14, text: 'A good article', note: index === 0 ? 'Revisit this idea' : undefined, createdAt: `2026-09-${23 - index}T10:00:00Z` }] })) : new URLSearchParams(location.search).has('empty') ? [] : new URLSearchParams(location.search).has('many') ? Array.from({ length: 250 }, (_, i) => ({ ...initial[i % initial.length]!, title: `Saved essay ${i + 1}`, crate_reading_id: `67de6c50-c70c-4c85-93f2-${i.toString().padStart(12, '0')}` })) : new URLSearchParams(location.search).has('vault-note') ? [{ ...initial[0]!, title: 'A vault note', source_url: '' }] : new URLSearchParams(location.search).has('fetching') ? [{ ...initial[1]!, crate_reading_id: 'fetching', title: 'journal.example.org', source_url: 'https://journal.example.org/new' }, initial[1]!] : initial);
+	const [items, setItems] = useState(() => videoFixture ? videos : new URLSearchParams(location.search).has('highlight-library') ? (new URLSearchParams(location.search).has('rows') ? manyItems() : initial.slice(0, 3)).map((item, index) => ({ ...item, highlights: [{ start: 0, end: 14, text: 'A good article', note: index === 0 ? 'Revisit this idea' : undefined, createdAt: `2026-09-${String(Math.max(1, 23 - index)).padStart(2, '0')}T10:00:00Z` }] })) : new URLSearchParams(location.search).has('empty') ? [] : new URLSearchParams(location.search).has('many') ? manyItems() : new URLSearchParams(location.search).has('vault-note') ? [{ ...initial[0]!, title: 'A vault note', source_url: '' }] : new URLSearchParams(location.search).has('fetching') ? [{ ...initial[1]!, crate_reading_id: 'fetching', title: 'journal.example.org', source_url: 'https://journal.example.org/new' }, initial[1]!] : initial);
 	const [article, setArticle] = useState<ReadingItem | null>(() => new URLSearchParams(location.search).has('reader-failed') ? failedArticle : new URLSearchParams(location.search).has('reader-pending') ? pendingArticle : new URLSearchParams(location.search).has('reader') ? initial[0]! : null);
 	const [adding, setAdding] = useState(false), [url, setUrl] = useState('');
 	const [savedOffline, setSavedOffline] = useState(true);

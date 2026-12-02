@@ -101,3 +101,24 @@ it('fades a departed row and slides the content after it up by transform, leavin
 	hook.rerender();
 	expect(animations.every(animation => animation.cancel.mock.calls.length === 1)).toBe(true);
 });
+
+it('settles a departed row that a long list does not draw, while a drawn one still collapses', () => {
+	const lists = { current: new Map<ReadingSection, HTMLDivElement>() };
+	const settle = vi.fn();
+	const animations: Array<{ onfinish: (() => void) | null }> = [];
+	renderHook(() => useCollapseDepartedRows(lists, 'inbox', new Set(['drawn', 'far-below']), settle, false, true), () => {
+		vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: (name: string) => name === '--pwa-motion-dismiss-duration' ? '200' : '', marginTop: '0px', marginBottom: '0px' }));
+		const list = document.createElement('div');
+		const row = document.createElement('li');
+		row.dataset.departing = 'true';
+		row.dataset.departed = 'drawn';
+		Object.assign(row, { animate: () => { const animation = { cancel: vi.fn(), onfinish: null }; animations.push(animation); return animation; } });
+		list.append(row);
+		document.body.append(list);
+		lists.current.set('inbox', list);
+	});
+	expect(settle).toHaveBeenCalledWith(['far-below']);
+	expect(animations).toHaveLength(1);
+	animations[0]!.onfinish?.();
+	expect(settle).toHaveBeenLastCalledWith(['drawn']);
+});
