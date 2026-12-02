@@ -49,7 +49,7 @@ export function ReadingRows({ groups, departed, activeId, rowKey, onOpen }: {
 	groups: readonly ReadingGroup[]; departed: ReadonlySet<string>; activeId?: string; rowKey: (id: string) => string; onOpen: (item: ReadingItem) => void;
 }) {
 	const entries = useMemo(() => readingEntries(groups), [groups]);
-	const { container, indexes, before, after, measure } = useLibraryWindow<HTMLDivElement>({
+	const { container, indexes, before, after, size, measure } = useLibraryWindow<HTMLDivElement>({
 		count: entries.length,
 		estimateSize: index => entries[index]?.kind === 'header' ? ESTIMATED_HEADER_PX : ESTIMATED_ROW_PX,
 		getItemKey: index => { const entry = entries[index]!; return entry.kind === 'header' ? `group:${entry.group.label}` : rowKey(entry.item.crate_reading_id); },
@@ -64,7 +64,9 @@ export function ReadingRows({ groups, departed, activeId, rowKey, onOpen }: {
 		if (entry.kind === 'header') section.header = index;
 		else section.rows.push(index);
 	}
-	return <div className="crate-reading__rows" ref={container}>
+	// React sets this after replacing the rows, so the list never shrinks mid-commit. WebKit can
+	// lay out in between, and a jump onto undrawn rows would clamp the document scroll there.
+	return <div className="crate-reading__rows" ref={container} style={{ minHeight: size }}>
 		{before > 0 && <div aria-hidden="true" style={{ height: before }} />}
 		{sections.map(({ group, header, rows }) => {
 			const groupDeparts = group.items.every(item => departed.has(item.crate_reading_id));

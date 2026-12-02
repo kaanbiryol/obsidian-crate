@@ -107,7 +107,7 @@ try {
   await checkSeamless('/notifications?folder=Reminders&tab=today', 'reminders-view-scroll',
     page => expect(page.locator('.reminder-render-item')).toHaveCount(reminders.length));
   await checkSeamless('/notifications?section=reading', 'crate-reading__list-scroll',
-    page => expect(page.locator('.crate-reading__open')).toHaveCount(articles.length));
+    page => expect(page.locator('.crate-reading__open').first()).toBeVisible()); // the list is windowed
 
   const { context, page, errors } = await openApp(IPHONE, '/notifications?folder=Reminders&tab=today');
   const today = page.locator('.crate-feature-panel[data-active="true"] .reminders-view-scroll');
@@ -228,7 +228,7 @@ try {
   // where they were drawn instead of a header's height lower.
   const tagged = await openApp(IPHONE, '/notifications?section=reading', { reducedMotion: 'no-preference' });
   const readingList = tagged.page.locator('.crate-feature-panel[data-active="true"] .crate-reading__list-scroll:not([data-departing-list])');
-  await expect(readingList.locator('.crate-reading__open')).toHaveCount(articles.length);
+  await expect(readingList.locator('.crate-reading__open').first()).toBeVisible();
   await expectOwner(tagged.page, 'crate-reading__list-scroll');
   const firstRow = () => tagged.page.evaluate(() => {
     const row = document.querySelector('.crate-feature-panel[data-active="true"] .crate-reading__list-scroll .crate-reading__open');
@@ -285,12 +285,13 @@ try {
     return route.fulfill({ json: { items: more, issues: [], cursor: null } });
   } });
   const pagedList = paged.page.locator('.crate-feature-panel[data-active="true"] .crate-reading__list-scroll');
-  await expect(pagedList.locator('.crate-reading__open')).toHaveCount(articles.length);
+  await expect(pagedList.locator('.crate-reading__open').first()).toBeVisible();
   await expectOwner(paged.page, 'crate-reading__list-scroll');
   await paged.page.evaluate(() => scrollTo({ top: 100000, behavior: 'instant' }));
   await expect(pagedList.getByRole('status', { name: 'Loading more' })).toHaveCount(1);
   releasePage();
-  await expect(pagedList.locator('.crate-reading__open')).toHaveCount(articles.length + more.length);
+  // The list is windowed: the next page's rows draw near the end, where the document is scrolled.
+  await expect(pagedList.locator('.crate-reading__open').filter({ hasText: 'Next page article' }).first()).toBeAttached();
   await expect(pagedList.getByRole('status', { name: 'Loading more' })).toHaveCount(0);
   // A tag starts from the top of its list, rather than near its end where it would read more pages.
   await paged.page.evaluate(() => scrollTo({ top: 1500, behavior: 'instant' }));

@@ -49,7 +49,7 @@ export function useLibraryWindow<T extends HTMLElement>({ count, estimateSize, g
 		// The document's scroller is its window. Its observers take the window, typed as an element here.
 		getScrollElement: () => port ? port.document ? port.list.ownerDocument.defaultView as unknown as HTMLElement : port.list : null,
 		observeElementRect: (port?.document ? observeWindowRect : keepShownRect) as typeof observeElementRect,
-		observeElementOffset: (port?.document ? observeWindowOffset : keepShownOffset) as typeof observeElementOffset,
+		observeElementOffset: (port?.document ? followDocumentOffset(port.list) : keepShownOffset) as typeof observeElementOffset,
 		scrollToFn: (port?.document ? windowScroll : elementScroll) as typeof elementScroll,
 		estimateSize,
 		getItemKey,
@@ -70,7 +70,7 @@ export function useLibraryWindow<T extends HTMLElement>({ count, estimateSize, g
 	const shown = virtualizer.getVirtualItems();
 	const before = shown.length ? shown[0]!.start - scrollMargin : 0;
 	const after = Math.max(0, virtualizer.getTotalSize() - (shown.length ? shown[shown.length - 1]!.end - scrollMargin : 0));
-	return { container, indexes: shown.map(entry => entry.index), before, after, measure: virtualizer.measureElement as (node: Element | null) => void };
+	return { container, indexes: shown.map(entry => entry.index), before, after, size: virtualizer.getTotalSize(), measure: virtualizer.measureElement as (node: Element | null) => void };
 }
 
 /** A drawn entry's layout height, which transforms such as a departing row's shrink do not change. */
@@ -86,8 +86,18 @@ function keepShownRect(instance: Virtualizer<HTMLElement, HTMLElement>, callback
 	return observeElementRect(instance, rect => { if (rect.height > 0) callback(rect); });
 }
 
+/** The document's scroll position while it scrolls `list`. Handing the scroll back moves the
+ * document to the top before this follows the list again; that offset is not the list's. */
+const followDocumentOffset = (list: HTMLElement) => (instance: Virtualizer<Window, HTMLElement>, callback: (offset: number, isScrolling: boolean) => void) =>
+	observeWindowOffset(instance, (offset, isScrolling) => { if (list.dataset.documentScroll === 'true') callback(offset, isScrolling); });
+
 /** The list's scroll position while it is drawn. A hidden list reads as scrolled to the top, yet
- * returns to where it was, so the rows there stay drawn for focus to return to. */
+ * returns to where it was, so the rows there stay drawn for focus to return to. A list handed to
+ * the document also reads as the top before this follows the window; switching would scroll the
+ * document there, so the handoff's own offset is kept. */
 function keepShownOffset(instance: Virtualizer<HTMLElement, HTMLElement>, callback: (offset: number, isScrolling: boolean) => void) {
-	return observeElementOffset(instance, (offset, isScrolling) => { if (instance.scrollElement?.getClientRects().length) callback(offset, isScrolling); });
+	return observeElementOffset(instance, (offset, isScrolling) => {
+		const list = instance.scrollElement;
+		if (list?.getClientRects().length && list.dataset.documentScroll !== 'true') callback(offset, isScrolling);
+	});
 }
