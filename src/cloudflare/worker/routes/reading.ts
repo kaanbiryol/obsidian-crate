@@ -9,7 +9,7 @@ import type { AuthPrincipal } from '../auth/authenticate';
 import type { EncryptionServerState } from '../../../encryption/server-state';
 import { parseJsonObject, READING_EDIT_JSON_BODY_BYTES, SMALL_JSON_BODY_BYTES } from '../http/request-validation';
 import { policy, policyStatement, authority, readingResponse, ReadingError } from '../reading/common';
-import { prepareHandoff, updatePolicy, handoffAuthority, labelledPolicy } from '../reading/access';
+import { prepareHandoff, shortcutCapture, updatePolicy, handoffAuthority, labelledPolicy } from '../reading/access';
 import { readFolderLabel } from '../encryption/folder-labels';
 import { loadReadingMutation, mutateReading } from '../reading/mutations';
 
@@ -102,6 +102,8 @@ async function handleBearerReadingRoute(request: Request, env: Env, url: URL, pr
 	const current = await authority(env.DB, principal, featurePolicyValue, loaded ? loaded.policy : mutation?.policy);
 	if (path === '/reading/shortcut-pairing' && request.method === 'POST') return await issueShortcutPairing(env.DB, principal, current, url.origin);
 	if (shortcut?.kind === 'prepare' && request.method === 'POST') return await prepareHandoff(env.DB, principal, body, url.origin);
+	// The shortcut shows its own result, so it saves without the web page.
+	if (shortcut?.kind === 'save' && request.method === 'POST') return await mutateReading(env, principal, current, await shortcutCapture(body), 'capture');
 	if (path === '/reading/capture' && request.method === 'POST') return await mutateReading(env, principal, current, body, 'capture', mutation?.mutation);
 	if (principal.scope === 'reading_capture') throw new ReadingError('This credential can only save links.', 403);
 	if (path === '/reading/session' && request.method === 'GET') return readingResponse({ id: principal.tokenId, folderPath: current.folder_path, generation: current.generation, expiresAt: principal.expiresAt ?? null, day: Math.floor(Date.now() / 86400_000) });

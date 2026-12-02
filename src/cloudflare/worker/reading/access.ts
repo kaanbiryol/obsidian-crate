@@ -53,17 +53,22 @@ export async function labelledPolicy(db: D1Database, current: ReadingPolicy | nu
 export async function prepareHandoff(db: D1Database, principal: AuthPrincipal, body: Record<string, unknown>, origin: string) {
 	if (!canPrepareReadingHandoff(principal.scope)) throw new ReadingError('Reading access is required.', 403);
 	const current = await authority(db, principal);
-	const { MAX_READING_TITLE_LENGTH, readingUrl } = await import('@/reading/core/model');
-	const { createReminderOperationId } = await import('@/protocol/reminder-operation');
 	// The Shortcut persists this exact prepared operation in the capability. Reopening it is an exact retry.
-	let url: string;
-	try { url = readingUrl(body.url); } catch { throw new ReadingError('Share a complete HTTP or HTTPS link.'); }
-	const prepared = { url, ...(typeof body.title === 'string' ? { title: body.title.slice(0, MAX_READING_TITLE_LENGTH) } : {}),
-		operationId: createReminderOperationId(Math.floor(Date.now() / 86400_000)) };
+	const prepared = await shortcutCapture(body);
 	const token = createRandomHexToken(), expiresAt = Date.now() + 5 * 60_000;
 	await db.prepare("INSERT INTO grants(kind, key, payload, expires_at) VALUES ('reading_handoff', ?, json_object('principal', ?, 'generation', ?, 'body', json(?)), ?)")
 		.bind(await sha256Hex(token), principal.tokenId, current.generation, JSON.stringify(prepared), expiresAt).run();
 	return readingResponse({ launchUrl: `${origin}/notifications/save-reading#${token}`, expiresAt });
+}
+/** A shared link as a capture body. A retry gets a new operation; saving a link
+ * that is already saved returns its existing item. */
+export async function shortcutCapture(body: Record<string, unknown>): Promise<Record<string, unknown>> {
+	const { MAX_READING_TITLE_LENGTH, readingUrl } = await import('@/reading/core/model');
+	const { createReminderOperationId } = await import('@/protocol/reminder-operation');
+	let url: string;
+	try { url = readingUrl(body.url); } catch { throw new ReadingError('Share a complete HTTP or HTTPS link.'); }
+	return { url, ...(typeof body.title === 'string' ? { title: body.title.slice(0, MAX_READING_TITLE_LENGTH) } : {}),
+		operationId: createReminderOperationId(Math.floor(Date.now() / 86400_000)) };
 }
 export async function handoffAuthority(db: D1Database, request: Request) {
 	const token = request.headers.get('X-Crate-Capture') ?? '';

@@ -1,5 +1,5 @@
 import { handleReadingRoute } from './routes/reading';
-import { shortcutLaunchResponse, shortcutTransport } from './reading/shortcut-transport';
+import { isShortcutCapture, shortcutLaunchResponse, shortcutTransport } from './reading/shortcut-transport';
 import { ReadingError } from './reading/common';
 import { bindingIdentity, isD1DailyLimitError, withD1Usage } from './d1/d1-usage';
 import { coordinatedNewFiles } from './sync/staging/bulk-upload-dispatch';
@@ -110,7 +110,7 @@ async function routeWorkerRequest(request: Request, env: Env, admissionDb: D1Dat
 	// and authorize before entering the coordinator below.
 	const routePolicy = apiRoutePolicy(path, method);
 	const routeExecution = routePolicy?.execution;
-	const placement = requestPlacement(routeExecution, execution.kind, shortcut?.kind === 'prepare');
+	const placement = requestPlacement(routeExecution, execution.kind, isShortcutCapture(shortcut));
 	if (placement === 'forward-grant') return forwardedResponse(await forwardToCoordinator(env, request), context);
 	if (placement === 'redeem-grant' && execution.kind === 'coordinator') return handleReadingRoute(request, env, undefined, { state: execution.state });
 	const publicResponse = await handlePublicRoute(request, env, path, method);
@@ -141,7 +141,7 @@ async function routeWorkerRequest(request: Request, env: Env, admissionDb: D1Dat
 	const authResult = await authenticateWorkerRequest(request, db);
 	if (execution.kind !== 'coordinator') await rememberAuthenticatedRequest(request, admissionDb, !authResult.response);
 	if (authResult.response) return authResult.response;
-	if (shortcut?.kind === 'prepare' && authResult.principal.scope !== 'reading_capture') {
+	if (isShortcutCapture(shortcut) && authResult.principal.scope !== 'reading_capture') {
 		return corsResponse({ error: 'This endpoint requires shortcut capture access.', code: 'shortcut_access_required' }, 403);
 	}
 

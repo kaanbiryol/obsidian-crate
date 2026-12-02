@@ -31,17 +31,44 @@ export function shortcutSupportActions(launch, stage, { stop = false } = {}) {
   ];
 }
 
+export const SAVE_FAILED_TITLE = "Couldn't save to Crate";
+export const SAVE_FAILED_FALLBACK = "Crate didn't confirm the save. Share the link again.";
+
+// Success ends with no UI, so iOS shows its own checkmark. iOS shows that
+// checkmark however a shortcut ends, so every failure stops on an alert.
+export function shortcutSaveResultActions(response) {
+  const message = { Type: 'Variable', VariableName: 'Crate save error' };
+  const attachment = value => ({ Type: 'Variable', Variable: shortcutAttachment(value) });
+  const notSaved = randomUUID(), noMessage = randomUUID();
+  const result = shortcutAction('getvalueforkey', { WFInput: shortcutAttachment(response), WFDictionaryKey: 'result', WFGetDictionaryValueType: 'Value' });
+  const saved = shortcutAction('text.match', { WFMatchTextPattern: '^saved$', text: shortcutText(shortcutOutput(result)) });
+  const error = shortcutAction('getvalueforkey', { WFInput: shortcutAttachment(response), WFDictionaryKey: 'error', WFGetDictionaryValueType: 'Value' });
+  const fallback = shortcutAction('gettext', { WFTextActionText: SAVE_FAILED_FALLBACK });
+  return [result, saved,
+    shortcutAction('conditional', { GroupingIdentifier: notSaved, WFControlFlowMode: 0, WFCondition: 101, WFInput: attachment(shortcutOutput(saved)) }),
+    error, shortcutAction('setvariable', { WFVariableName: message.VariableName, WFInput: shortcutAttachment(shortcutOutput(error)) }),
+    shortcutAction('conditional', { GroupingIdentifier: noMessage, WFControlFlowMode: 0, WFCondition: 101, WFInput: attachment(shortcutOutput(error)) }),
+    fallback, shortcutAction('setvariable', { WFVariableName: message.VariableName, WFInput: shortcutAttachment(shortcutOutput(fallback)) }),
+    shortcutAction('conditional', { GroupingIdentifier: noMessage, WFControlFlowMode: 2 }),
+    shortcutAction('alert', { WFAlertActionTitle: SAVE_FAILED_TITLE, WFAlertActionMessage: shortcutText(message), WFAlertActionCancelButtonShown: false }),
+    shortcutAction('conditional', { GroupingIdentifier: notSaved, WFControlFlowMode: 2 }),
+  ];
+}
+
 export function readingShortcutTemplate(template) {
   const workflow = structuredClone(template);
   const actions = workflow.WFWorkflowActions;
-  actions[0].WFWorkflowActionParameters.WFTextActionText = `https://YOUR-CRATE-SERVER${contract.preparePath}`;
+  actions[0].WFWorkflowActionParameters.WFTextActionText = `https://YOUR-CRATE-SERVER${contract.savePath}`;
   workflow.WFWorkflowImportQuestions[0].DefaultValue = actions[0].WFWorkflowActionParameters.WFTextActionText;
   const request = actions.find(action => action.WFWorkflowActionIdentifier === 'is.workflow.actions.downloadurl');
   request.WFWorkflowActionParameters.WFHTTPHeaders.Value.WFDictionaryFieldValueItems = [
     request.WFWorkflowActionParameters.WFHTTPHeaders.Value.WFDictionaryFieldValueItems[0],
     ...shortcutDictionary([[contract.revisionHeader, String(contract.revision)]]).Value.WFDictionaryFieldValueItems,
   ];
-  const launch = actions.find(action => action.WFWorkflowActionParameters.WFDictionaryKey === 'launchUrl');
-  workflow.WFWorkflowActions = [...actions.slice(0, actions.indexOf(launch) + 1), ...shortcutSupportActions(shortcutOutput(launch), 'prepare')];
+  // Access saved by revision 1 names the preparation route; this revision saves natively.
+  const endpoint = shortcutAction('text.replace', { WFReplaceTextFind: `${contract.preparePath}$`, WFReplaceTextReplace: contract.savePath,
+    WFReplaceTextRegularExpression: true, WFInput: request.WFWorkflowActionParameters.WFURL });
+  request.WFWorkflowActionParameters.WFURL = shortcutText(shortcutOutput(endpoint));
+  workflow.WFWorkflowActions = [...actions.slice(0, actions.indexOf(request)), endpoint, request, ...shortcutSaveResultActions(shortcutOutput(request))];
   return workflow;
 }

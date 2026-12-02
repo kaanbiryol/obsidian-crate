@@ -157,7 +157,7 @@ it('authenticates an unrecognized bearer at the edge, a recognized one only insi
 	expect(edgeAuthentications()).toBe(3);
 });
 
-it.each(['/reading/shortcut/v1/prepare', '/reading/shortcut/v1/exchange'])('returns a safe launch page when %s is denied at the edge', async path => {
+it.each(['/reading/shortcut/v1/prepare', '/reading/shortcut/v1/save', '/reading/shortcut/v1/exchange'])('returns a safe launch page when %s is denied at the edge', async path => {
 	const prepare = vi.spyOn(env.DB, 'prepare');
 	const response = await worker.fetch(new Request(`https://denied.test${path}`, { method: 'POST',
 		headers: { Authorization: 'Bearer private-credential', 'X-Crate-Shortcut-Revision': '2' },

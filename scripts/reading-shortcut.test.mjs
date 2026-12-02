@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import contract from '../src/reading/shortcut-contract.json' with { type: 'json' };
 import { readingShortcutWithFirstRunSetup } from './reading-shortcut-first-run.mjs';
-import { readingShortcutTemplate } from './reading-shortcut-template.mjs';
+import { readingShortcutTemplate, SAVE_FAILED_FALLBACK, SAVE_FAILED_TITLE } from './reading-shortcut-template.mjs';
 import { releaseShortcutSource, shortcutSource, shortcutTemplate, shortcutIdentifier as identifier, shortcutRequest, shortcutValue } from '../tests/browser/support/reading-shortcut-fixture.mjs';
 
 const workflows = () => [shortcutTemplate, readingShortcutWithFirstRunSetup(shortcutSource), readingShortcutWithFirstRunSetup(shortcutSource, { pairing: true })];
@@ -64,43 +64,40 @@ test('every signed request uses the independent shortcut contract rather than an
   }
 });
 
-// Exercise the serialized native branch, including its variable wiring. This
-// only interprets the small presentation tail; it cannot establish iOS behavior.
-function presentation(actions, initial) {
-  const outputs = { ...initial }, variables = {}, conditions = [], pages = [];
+// Exercise the serialized result branch, including its variable wiring. This
+// only interprets the small tail after the save request; it cannot establish iOS behavior.
+function saveResult(actions, response) {
+  const outputs = {}, variables = {}, frames = [], events = [];
   for (const action of actions) {
     const p = action.WFWorkflowActionParameters, kind = identifier(action);
     if (kind === 'conditional') {
-      if (p.WFControlFlowMode === 2) { conditions.pop(); continue; }
+      if (p.WFControlFlowMode === 2) { frames.pop(); continue; }
       assert.equal(p.WFControlFlowMode, 0); assert.equal(p.WFCondition, 101);
-      const input = shortcutValue(p.WFInput, outputs, variables);
-      conditions.push(input == null || input === '' || Array.isArray(input) && input.length === 0); continue;
+      const input = frames.every(Boolean) ? shortcutValue(p.WFInput, outputs, variables) : undefined;
+      frames.push(input == null || input === '' || Array.isArray(input) && input.length === 0); continue;
     }
-    if (conditions.some(active => !active)) continue;
-    if (kind === 'setvariable') variables[p.WFVariableName] = shortcutValue(p.WFInput, outputs, variables);
+    if (!frames.every(Boolean)) continue;
+    if (kind === 'getvalueforkey') outputs[p.UUID] = response?.[p.WFDictionaryKey];
     else if (kind === 'text.match') outputs[p.UUID] = new RegExp(p.WFMatchTextPattern).test(String(shortcutValue(p.text, outputs, variables) ?? '')) ? ['match'] : [];
     else if (kind === 'gettext') outputs[p.UUID] = p.WFTextActionText;
-    else if (kind === 'showwebpage') { assert.equal(p.WFEnterSafariReader, false); pages.push(shortcutValue(p.WFURL, outputs, variables)); }
-    else throw new Error(`Unexpected presentation action: ${kind}`);
+    else if (kind === 'setvariable') variables[p.WFVariableName] = shortcutValue(p.WFInput, outputs, variables);
+    else if (kind === 'alert') { assert.equal(p.WFAlertActionCancelButtonShown, false); events.push(`${p.WFAlertActionTitle}: ${shortcutValue(p.WFAlertActionMessage, outputs, variables)}`); }
+    else throw new Error(`Unexpected result action: ${kind}`);
   }
-  return pages;
+  return events;
 }
-test('missing, malformed, and non-HTTPS preparation URLs open a support page without leaking the response', () => {
+const saveRequestIndex = actions => actions.findLastIndex(action => identifier(action) === 'downloadurl');
+test('a save ends silently only on a saved receipt, and every other reply stops on an alert', () => {
   for (const workflow of workflows()) {
-    const actions = workflow.WFWorkflowActions;
-    const index = actions.findIndex(action => action.WFWorkflowActionParameters.UUID === shortcutSource.WFWorkflowActions[5].WFWorkflowActionParameters.UUID);
-    const uuid = actions[index].WFWorkflowActionParameters.UUID;
-    const valid = `https://crate.example/notifications/save-reading?shortcut=2#${'a'.repeat(64)}`;
-    assert.deepEqual(presentation(actions.slice(index + 1), { [uuid]: valid }), [valid]);
-    for (const invalid of [undefined, '', 'http://crate.example/notifications/save-reading#secret', 'https://other.example/private?token=secret']) {
-      const [url] = presentation(actions.slice(index + 1), { [uuid]: invalid });
-      assert.equal(url.split('#')[0], contract.supportUrl);
-      assert.deepEqual(JSON.parse(decodeURIComponent(new URL(url).hash.slice('#error='.length))), {
-        stage: 'prepare', code: 'invalid_response', shortcutRevision: contract.revision, shortcutContract: contract.version,
-      });
-      assert.ok(!url.includes('secret'));
+    const actions = workflow.WFWorkflowActions, tail = actions.slice(saveRequestIndex(actions) + 1);
+    assert.deepEqual(saveResult(tail, { saved: true, id: 'item', result: 'saved' }), []);
+    assert.deepEqual(saveResult(tail, { saved: true, alreadySaved: true, id: 'item', result: 'saved' }), []);
+    assert.deepEqual(saveResult(tail, { error: 'This credential can only save links.', code: 'reading_error' }), [`${SAVE_FAILED_TITLE}: This credential can only save links.`]);
+    // A boolean alone is not a receipt: Shortcuts shows it as localized text.
+    for (const unconfirmed of [undefined, {}, { saved: true }, { launchUrl: 'https://crate.example/notifications/save-reading#token' }, { result: 'saved later' }]) {
+      assert.deepEqual(saveResult(tail, unconfirmed), [`${SAVE_FAILED_TITLE}: ${SAVE_FAILED_FALLBACK}`]);
     }
-    assert.ok(!actions.some(action => identifier(action) === 'openurl'));
+    assert.ok(!tail.some(action => ['showwebpage', 'openurl', 'exit'].includes(identifier(action))));
   }
 });
 test('PWA pairing sends a one-use code only in JSON and saves access after validation', () => {
@@ -125,18 +122,29 @@ test('PWA pairing sends a one-use code only in JSON and saves access after valid
   assert.ok(actions.slice(validation, store).some(action => identifier(action) === 'showwebpage'));
   assert.ok(actions.slice(validation, store).some(action => identifier(action) === 'exit'));
 });
-test('reads the configured endpoint directly without rewriting it', () => {
+test('saves to the native route, including with access saved by revision 1', () => {
+  for (const workflow of workflows()) {
+    const actions = workflow.WFWorkflowActions, request = actions[saveRequestIndex(actions)].WFWorkflowActionParameters;
+    const rewrite = actions.find(action => action.WFWorkflowActionParameters.UUID === token(request.WFURL).OutputUUID).WFWorkflowActionParameters;
+    assert.equal(token(rewrite.WFInput).OutputUUID, shortcutSource.WFWorkflowActions[0].WFWorkflowActionParameters.UUID);
+    for (const path of [contract.preparePath, contract.savePath]) {
+      assert.equal(`https://crate.example${path}`.replace(new RegExp(rewrite.WFReplaceTextFind), rewrite.WFReplaceTextReplace), `https://crate.example${contract.savePath}`);
+    }
+  }
   const actions = readingShortcutWithFirstRunSetup(shortcutSource, { pairing: true }).WFWorkflowActions;
   const endpoint = actions.find(action => action.WFWorkflowActionParameters.UUID === shortcutSource.WFWorkflowActions[0].WFWorkflowActionParameters.UUID);
   assert.equal(identifier(endpoint), 'getvalueforkey');
   assert.equal(endpoint.WFWorkflowActionParameters.WFDictionaryKey, 'endpoint');
+  const stored = actions.find(action => identifier(action) === 'text.replace' && action.WFWorkflowActionParameters.WFReplaceTextReplace === contract.savePath && action.WFWorkflowActionParameters.WFReplaceTextFind === '$');
+  assert.ok(stored, 'Pairing stores the native save route.');
 });
 
-
-test('the released shortcut sends the link to the server and shows its save page', () => {
-  // Encrypted and unencrypted vaults use the same request; the server seals encrypted notes.
+test('the released shortcut never opens a page after sharing', () => {
+  // Encrypted and unencrypted vaults use the same request; the server refuses encrypted vaults.
   assert.deepEqual(releaseShortcutSource, shortcutSource);
-  assert.ok(!JSON.stringify(readingShortcutTemplate(releaseShortcutSource)).includes('openurl'));
+  const actions = readingShortcutTemplate(releaseShortcutSource).WFWorkflowActions;
+  assert.ok(!JSON.stringify(actions).includes('openurl'));
+  assert.ok(!actions.some(action => identifier(action) === 'showwebpage'));
 });
 
 // Interprets setup routing up to the first network request or exit. It checks

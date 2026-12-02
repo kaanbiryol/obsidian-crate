@@ -2,7 +2,7 @@ import { CRATE_PROTOCOL_HEADER, isCrateMutation, type CrateProtocolRange } from 
 import { ENCRYPTION_VAULT_HEADER, type EncryptionServerState } from '../../encryption/server-state';
 import { corsResponse } from './http/cors';
 import { EncryptionStateError, hasEncryptionAuthority } from './encryption/state';
-import { shortcutCompatibility, shortcutTransport, type ShortcutTransport } from './reading/shortcut-transport';
+import { isShortcutCapture, shortcutCompatibility, shortcutTransport, type ShortcutTransport } from './reading/shortcut-transport';
 import { ENCRYPTION_RESET_PATHS, KEYLESS_ENCRYPTED_READ_PATHS, PLAINTEXT_ONLY_PATHS } from './routes/policy';
 
 function hasCompatibleProtocol(request: Request, range: CrateProtocolRange): boolean {
@@ -37,7 +37,7 @@ export function assertRequestEncryption(request: Request, encryption: Encryption
 		throw new EncryptionStateError('Encryption reset is in progress. Resume it on the device that started it.', 423);
 	}
 	// The native shortcut holds no keys; the server seals its note to the vault.
-	if (encryption && shortcutTransport(request)?.kind === 'prepare') {
+	if (encryption && isShortcutCapture(shortcutTransport(request))) {
 		if (encryption.mode !== 'active') throw new EncryptionStateError('An encryption reset is in progress. Resume it on the device that started it.', 423);
 		return;
 	}

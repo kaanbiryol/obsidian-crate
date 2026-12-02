@@ -17,10 +17,10 @@ export type RequestPlacement =
 	| 'forward-transfer'
 	| 'here';
 
-export function requestPlacement(route: RouteExecution, running: 'public' | 'coordinator' | 'transfer', shortcutPrepare: boolean): RequestPlacement {
+export function requestPlacement(route: RouteExecution, running: 'public' | 'coordinator' | 'transfer', shortcutCapture: boolean): RequestPlacement {
 	if (route?.kind === 'reading-grant') return running === 'coordinator' ? 'redeem-grant' : 'forward-grant';
 	if (running === 'coordinator') return 'here';
-	if (route?.kind === 'coordinator') return shortcutPrepare ? 'forward-after-auth' : 'forward-before-auth';
+	if (route?.kind === 'coordinator') return shortcutCapture ? 'forward-after-auth' : 'forward-before-auth';
 	if (route?.kind === 'transfer' && running === 'public') return 'forward-transfer';
 	return 'here';
 }

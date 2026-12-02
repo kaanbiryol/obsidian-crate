@@ -6,13 +6,15 @@ import { PWA_ASSET_VERSION } from '../../../pwa/shell/version';
 import { ReadingError } from './common';
 import { isSha256Hex } from '@/platform/validation';
 
-export interface ShortcutTransport { kind: 'prepare' | 'exchange'; revision: number }
+export interface ShortcutTransport { kind: 'prepare' | 'save' | 'exchange'; revision: number }
+/** Revision 1 prepares a save for the web page; later revisions save natively. */
+export const isShortcutCapture = (transport: ShortcutTransport | null | undefined): boolean => transport?.kind === 'prepare' || transport?.kind === 'save';
 const revision = (value: string | null) => value && /^[1-9]\d{0,5}$/.test(value) ? Number(value) : 1;
 /** Only the current contract's routes are shortcut transport; other versions are not admitted. */
 export function shortcutTransport(request: Request): ShortcutTransport | null {
 	if (request.method !== 'POST') return null;
 	const path = new URL(request.url).pathname;
-	const kind = path === contract.preparePath ? 'prepare' : path === contract.exchangePath ? 'exchange' : null;
+	const kind = path === contract.preparePath ? 'prepare' : path === contract.savePath ? 'save' : path === contract.exchangePath ? 'exchange' : null;
 	return kind && { kind, revision: revision(request.headers.get(contract.revisionHeader)) };
 }
 export function shortcutCompatibility(transport: ShortcutTransport): ReadingError | null {
@@ -20,7 +22,7 @@ export function shortcutCompatibility(transport: ShortcutTransport): ReadingErro
 	return null;
 }
 export function validateShortcutBody(body: Record<string, unknown>, kind: ShortcutTransport['kind']): void {
-	const keys = kind === 'prepare' ? ['url', 'title'] : ['token'];
+	const keys = kind === 'exchange' ? ['token'] : ['url', 'title'];
 	if (Object.keys(body).some(key => !keys.includes(key))) throw new ReadingError('This shortcut request is not supported. Install the latest shortcut.', 400, 'invalid_shortcut_request');
 }
 
@@ -47,6 +49,9 @@ export async function shortcutLaunchResponse(request: Request, response: Respons
 		launch.searchParams.set('shortcut', String(transport.revision));
 		launch.searchParams.set('contract', String(contract.version));
 		data.launchUrl = launch.href;
+	} else if (transport.kind === 'save' && data.saved === true) {
+		// A string, not the boolean: Shortcuts shows booleans as localized text.
+		data.result = 'saved';
 	}
 	data.shortcut = { version: contract.version, revision: contract.revision, updateAvailable: transport.revision < contract.revision, downloadUrl: contract.downloadUrl };
 	const headers = new Headers(response.headers);

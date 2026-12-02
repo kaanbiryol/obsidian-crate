@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { shortcutCompatibility, shortcutLaunchResponse, shortcutTransport, validateShortcutBody } from './shortcut-transport';
+import { isShortcutCapture, shortcutCompatibility, shortcutLaunchResponse, shortcutTransport, validateShortcutBody } from './shortcut-transport';
 
 it('keeps native capture independent of a future general wire protocol', () => {
 	const native = shortcutTransport(new Request('https://crate.example/reading/shortcut/v1/prepare', { method: 'POST', headers: { 'X-Crate-Shortcut-Revision': '2' } }))!;
@@ -37,4 +37,22 @@ it('puts only safe versions and correlation fields into the failure launch URL',
 	expect(decodeURIComponent(result.launchUrl)).not.toContain('private');
 	expect(diagnostic.requestId).toBe(wrapped.headers.get('X-Crate-Request-Id'));
 	expect(wrapped.headers.get('Cache-Control')).toBe('no-store');
+});
+it('saves natively under the same capture payload limits', () => {
+	const save = shortcutTransport(new Request('https://crate.example/reading/shortcut/v1/save', { method: 'POST', headers: { 'X-Crate-Shortcut-Revision': '2' } }));
+	expect(save).toEqual({ kind: 'save', revision: 2 });
+	expect(isShortcutCapture(save)).toBe(true);
+	expect(isShortcutCapture({ kind: 'exchange', revision: 2 })).toBe(false);
+	expect(() => validateShortcutBody({ url: 'https://example.com', title: 'Example' }, 'save')).not.toThrow();
+	expect(() => validateShortcutBody({ url: 'https://example.com', operationId: 'unexpected' }, 'save')).toThrow();
+});
+it('marks only a saved native reply with a text receipt the shortcut can match', async () => {
+	const request = () => new Request('https://crate.example/reading/shortcut/v1/save', { method: 'POST', headers: { 'X-Crate-Shortcut-Revision': '2' } });
+	const reply = async (body: unknown, status = 200) => await (await shortcutLaunchResponse(request(), new Response(JSON.stringify(body), { status }))).json() as Record<string, unknown>;
+	expect(await reply({ saved: true, id: 'item' })).toMatchObject({ saved: true, id: 'item', result: 'saved' });
+	expect(await reply({ saved: true, alreadySaved: true, id: 'item' })).toMatchObject({ result: 'saved' });
+	expect((await reply({ saved: false })).result).toBeUndefined();
+	const failed = await reply({ error: 'Reading access is required.', code: 'reading_error' }, 401);
+	expect(failed.result).toBeUndefined();
+	expect(failed.error).toBe('Reading access is required.');
 });

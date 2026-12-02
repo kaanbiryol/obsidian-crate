@@ -39,6 +39,7 @@ it.each([
 	['POST', '/reading/capture', scopes, { kind: 'coordinator', wake: true }],
 	['POST', '/reading/shortcut-pairing', ['vault', 'reminders'], { kind: 'coordinator', wake: false }],
 	['POST', shortcut.preparePath, ['reading_capture'], { kind: 'coordinator', wake: true }],
+	['POST', shortcut.savePath, ['reading_capture'], { kind: 'coordinator', wake: true }],
 ] as const)('%s %s enforces admission, scopes and execution', (method, path, allowed, execution) => {
 	const request = new Request(`https://test${path}`, { method });
 	expect(requestAdmissionKind(request)).toBe('api');
@@ -61,7 +62,7 @@ it.each(['/', '/.well-known/crate', '/notifications', '/notifications/sw.js', '/
 	expect(requestAdmissionKind(new Request(`https://test${path}`, { method: 'POST' }))).toBe('unknown');
 });
 
-it.each([[shortcut.preparePath, { kind: 'coordinator', wake: true }], [shortcut.exchangePath, { kind: 'reading-grant' }]] as const)('admits the current Shortcut route %s', (path, execution) => {
+it.each([[shortcut.preparePath, { kind: 'coordinator', wake: true }], [shortcut.savePath, { kind: 'coordinator', wake: true }], [shortcut.exchangePath, { kind: 'reading-grant' }]] as const)('admits the current Shortcut route %s', (path, execution) => {
 	const url = `https://test${path}`;
 	expect(requestAdmissionKind(new Request(url, { method: 'POST' }))).toBe('api');
 	expect(requestAdmissionKind(new Request(url))).toBe('unknown');

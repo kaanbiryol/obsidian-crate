@@ -90,9 +90,9 @@ export function readingShortcutWithFirstRunSetup(template, { pairing = false } =
     const header = add('getvalueforkey', { WFInput: attachment(response), WFDictionaryKey: 'authorization', WFGetDictionaryValueType: 'Value' });
     authorization = validate(header, '^Bearer [a-f0-9]{64}$', 'Pairing did not finish.', response);
     // Derive the destination from the validated code, never from remote content.
-    endpoint = add('text.replace', { WFReplaceTextFind: '$', WFReplaceTextReplace: contract.preparePath, WFReplaceTextRegularExpression: true, WFInput: text(serverUrl) });
+    endpoint = add('text.replace', { WFReplaceTextFind: '$', WFReplaceTextReplace: contract.savePath, WFReplaceTextRegularExpression: true, WFInput: text(serverUrl) });
   } else {
-    endpoint = ask('Paste the endpoint from Crate → Reading → Set up shortcut. Crate will remember it in this shortcut.', '^https://[^\\s?#]+/reading/shortcut/v1/prepare$', 'Paste the full HTTPS capture endpoint from Crate, then run setup again.');
+    endpoint = ask('Paste the endpoint from Crate → Reading → Set up shortcut. Crate will remember it in this shortcut.', '^https://[^\\s?#]+/reading/shortcut/v1/(?:prepare|save)$', 'Paste the full HTTPS capture endpoint from Crate, then run setup again.');
     authorization = ask('Paste the complete Authorization header from Crate, including Bearer. It will be saved in this shortcut.', '^Bearer [A-Za-z0-9._~+/-]+=*$', 'Paste the complete Bearer header from Crate, then run setup again.');
   }
   const values = add('dictionary', { WFItems: {

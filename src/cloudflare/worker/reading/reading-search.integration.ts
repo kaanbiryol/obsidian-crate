@@ -153,6 +153,7 @@ it('turns Save to Crate off in encrypted vaults', async () => {
 	const post = (path: string, body: object, headers: Record<string, string> = {}) => handleReadingRoute(new Request(`https://test${path}`,
 		{ method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', ...headers } }), env, principal, encrypted);
 	for (const [path, body] of [['/reading/shortcut-pairing', {}], [READING_SHORTCUT_CONTRACT.preparePath, { url: 'https://example.invalid/a' }],
+		[READING_SHORTCUT_CONTRACT.savePath, { url: 'https://example.invalid/a' }],
 		[READING_SHORTCUT_CONTRACT.exchangePath, { token: 'a'.repeat(64) }]] as const) {
 		const response = await post(path, body, { [READING_SHORTCUT_CONTRACT.revisionHeader]: String(READING_SHORTCUT_CONTRACT.revision) });
 		expect(response.status).toBe(409);

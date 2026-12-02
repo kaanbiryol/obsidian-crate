@@ -29,7 +29,7 @@ test('the distributed pairing and save requests reach a durable Reading receipt'
     assert.equal(pairing.status, 200);
     const code = new URL(pairing.body.pairingCode);
     const actions = readingShortcutWithFirstRunSetup(shortcutTemplate, { pairing: true }).WFWorkflowActions;
-    const [exchangeAction, prepareAction] = actions.filter(action => shortcutIdentifier(action) === 'downloadurl');
+    const [exchangeAction, saveAction] = actions.filter(action => shortcutIdentifier(action) === 'downloadurl');
     const reference = text => text.Value.attachmentsByRange['{0, 1}'].OutputUUID;
     const exchangeParameters = exchangeAction.WFWorkflowActionParameters;
     const exchange = await dispatch(shortcutRequest(exchangeAction, {
@@ -38,25 +38,22 @@ test('the distributed pairing and save requests reach a durable Reading receipt'
     }));
     assert.equal(exchange.status, 200, JSON.stringify(exchange));
     const sharedUrl = 'https://x.com/crate/status/123456789';
+    // The template rewrites access saved by revision 1 to the native save route.
+    const rewrite = actions.find(action => action.WFWorkflowActionParameters.UUID === reference(saveAction.WFWorkflowActionParameters.WFURL)).WFWorkflowActionParameters;
     const outputs = {
-      [shortcutTemplate.WFWorkflowActions[0].WFWorkflowActionParameters.UUID]: exchange.body.endpoint,
+      [rewrite.UUID]: exchange.body.endpoint.replace(new RegExp(rewrite.WFReplaceTextFind), rewrite.WFReplaceTextReplace),
       [shortcutTemplate.WFWorkflowActions[1].WFWorkflowActionParameters.UUID]: exchange.body.authorization,
       [shortcutTemplate.WFWorkflowActions[3].WFWorkflowActionParameters.UUID]: sharedUrl,
     };
-    const saveRequest = shortcutRequest(prepareAction, outputs);
+    const saveRequest = shortcutRequest(saveAction, outputs);
+    assert.equal(saveRequest.url, `${origin}${contract.savePath}`);
     // A mismatched protocol cannot bypass the wire gate.
     const unrelated = await dispatch({ ...saveRequest, url: `${origin}/reading/capture`, headers: { ...saveRequest.headers, 'X-Crate-Protocol': '11' } });
     assert.equal(unrelated.status, 428);
-    const prepared = await dispatch(saveRequest);
-    assert.equal(prepared.status, 200, JSON.stringify(prepared));
-    const launch = new URL(prepared.body.launchUrl);
-    assert.equal(launch.pathname, '/notifications/save-reading');
-    assert.equal((await runtime.db.prepare('SELECT count(*) AS count FROM files').first()).count, 0);
-    const commit = () => api('/reading/handoff', {}, { 'X-Crate-Capture': launch.hash.slice(1) });
-    const saved = await commit();
+    const saved = await dispatch(saveRequest);
     assert.equal(saved.status, 200, JSON.stringify(saved));
     assert.equal(saved.body.saved, true);
-    assert.deepEqual(await commit(), saved);
+    assert.equal(saved.body.result, 'saved');
     const listResponse = await runtime.mf.dispatchFetch(`${origin}/reading/items?section=inbox`, { headers: { Authorization: `Bearer ${vault.token}` } });
     assert.equal(listResponse.status, 200);
     const list = await listResponse.json();
@@ -64,21 +61,38 @@ test('the distributed pairing and save requests reach a durable Reading receipt'
     assert.equal(list.items[0].crate_reading_id, saved.body.id);
     assert.equal(list.items[0].source_url, sharedUrl);
     assert.ok(list.items[0].path.startsWith('Reading/'));
+    // Sharing again after a lost reply is safe: the link is already saved.
     const duplicate = await dispatch(saveRequest);
     assert.equal(duplicate.status, 200);
-    const replay = await api('/reading/handoff', {}, { 'X-Crate-Capture': new URL(duplicate.body.launchUrl).hash.slice(1) });
-    assert.equal(replay.status, 200);
-    assert.deepEqual(replay.body, { saved: true, alreadySaved: true, id: saved.body.id });
+    assert.deepEqual(duplicate.body, { ...saved.body, alreadySaved: true });
     assert.equal((await runtime.db.prepare('SELECT count(*) AS count FROM files').first()).count, 1);
+
+    // Revision 1 shortcuts keep preparing a save that their web page commits.
+    const legacyRequest = { ...saveRequest, url: `${origin}${contract.preparePath}`, headers: { ...saveRequest.headers, [contract.revisionHeader]: '1' },
+      body: JSON.stringify({ url: 'https://example.com/legacy-article' }) };
+    const prepared = await dispatch(legacyRequest);
+    assert.equal(prepared.status, 200, JSON.stringify(prepared));
+    assert.equal(prepared.body.shortcut.updateAvailable, true);
+    const launch = new URL(prepared.body.launchUrl);
+    assert.equal(launch.pathname, '/notifications/save-reading');
+    assert.equal((await runtime.db.prepare('SELECT count(*) AS count FROM files').first()).count, 1);
+    const commit = () => api('/reading/handoff', {}, { 'X-Crate-Capture': launch.hash.slice(1) });
+    const committed = await commit();
+    assert.equal(committed.status, 200, JSON.stringify(committed));
+    assert.equal(committed.body.saved, true);
+    assert.deepEqual(await commit(), committed);
+    assert.equal((await runtime.db.prepare('SELECT count(*) AS count FROM files').first()).count, 2);
     const missingAccess = await dispatch({ ...saveRequest, headers: { ...saveRequest.headers, Authorization: 'Bearer expired-access' } });
     assert.equal(missingAccess.status, 401);
     const diagnostic = JSON.parse(decodeURIComponent(new URL(missingAccess.body.launchUrl).hash.slice('#error='.length)));
+    assert.equal(missingAccess.body.error.length > 0, true);
+    assert.equal(missingAccess.body.result, undefined);
     assert.equal(diagnostic.stage, 'prepare'); assert.equal(diagnostic.status, 401);
     assert.equal(diagnostic.shortcutRevision, contract.revision);
     for (const secret of [exchange.body.authorization.slice(7), code.hash.slice(1), sharedUrl, 'expired-access']) assert.ok(!missingAccess.body.launchUrl.includes(secret));
     const invalidBody = await dispatch({ ...saveRequest, body: JSON.stringify({ url: sharedUrl, operationId: 'not-a-shortcut-field' }) });
     assert.equal(invalidBody.status, 400); assert.equal(invalidBody.body.code, 'invalid_shortcut_request');
-    const newerContract = await dispatch({ ...saveRequest, url: `${origin}/reading/shortcut/v2/prepare` });
+    const newerContract = await dispatch({ ...saveRequest, url: `${origin}/reading/shortcut/v2/save` });
     assert.equal(newerContract.status, 404);
     const vaultNative = await dispatch({ ...saveRequest, headers: { ...saveRequest.headers, Authorization: `Bearer ${vault.token}` } });
     assert.equal(vaultNative.status, 403);

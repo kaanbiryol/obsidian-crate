@@ -153,7 +153,8 @@ All sync routes require `vault`.
 | `POST` | `/reading/retry` | `vault`, `reminders` | Retry article extraction for a note (plaintext only) |
 | `POST` | `/reading/delete` | `vault`, `reminders` | Delete a note and its images (plaintext only) |
 | `POST` | `/reading/shortcut-pairing` | `vault`, `reminders` | Issue a Save to Crate pairing code |
-| `POST` | `/reading/shortcut/v1/prepare` | `reading_capture` | Prepare a Shortcut save and return its launch URL |
+| `POST` | `/reading/shortcut/v1/save` | `reading_capture` | Save a shared link from the Shortcut and return a receipt |
+| `POST` | `/reading/shortcut/v1/prepare` | `reading_capture` | Prepare a revision 1 Shortcut save and return its launch URL |
 | `POST` | `/reading/shortcut/v1/exchange` | Grant | Redeem a Shortcut pairing code for a capture token |
 | `POST` | `/reading/handoff` | Grant | Redeem a prepared save through `X-Crate-Capture` (plaintext only) |
 
@@ -801,9 +802,19 @@ while **Article images** is **Save in the vault**. It allows 120 requests a minu
 per credential, from its own daily pool rather than the Reading one, so offline copies never block
 captures.
 
+### Native Shortcut saves
+
+`POST /reading/shortcut/v1/save` accepts only capture credentials and
+`{ url, title? }`, and commits the link as a Reading capture before it replies.
+A success returns the capture receipt plus `result: "saved"`, a string the
+template matches because Shortcuts shows booleans as localized text. Sharing a
+link that is already saved returns `alreadySaved: true` with the same receipt,
+so a retry after a lost reply creates no second note. Any other reply carries
+`error`, which the template shows in an alert.
+
 ### Reading capture handoffs
 
-`POST /reading/shortcut/v1/prepare` accepts only capture credentials when the
+Revision 1 templates prepare a save and open the save page. `POST /reading/shortcut/v1/prepare` accepts only capture credentials when the
 Reading library is configured and available. Its five-minute launch URL
 contains an opaque capability in the fragment. `POST /reading/handoff` redeems it
 through `X-Crate-Capture`, using the same issuer-scope policy. Redemption checks
@@ -814,7 +825,7 @@ capability's subsequent replay.
 
 ### Native Shortcut compatibility
 
-`POST /reading/shortcut/v1/prepare` accepts only capture credentials and
+`POST /reading/shortcut/v1/save` and `POST /reading/shortcut/v1/prepare` accept only capture credentials and
 `{ url, title? }`. `POST /reading/shortcut/v1/exchange` redeems the same one-use
 pairing code with `{ token }`. These routes do not require the app wire header.
 `X-Crate-Shortcut-Revision` identifies the installed template; it defaults to 1.
@@ -833,7 +844,7 @@ with the server's current app wire protocol.
 
 Only the versioned shortcut routes bypass the general app protocol. Other routes enforce the normal protocol checks.
 
-Encrypted vaults do not offer Save to Crate: the Shortcut's pairing, exchange and prepare routes
+Encrypted vaults do not offer Save to Crate: the Shortcut's pairing, exchange, save and prepare routes
 answer `409` with code `shortcut_encrypted_vault`.
 
 See [shortcut maintenance](reading-shortcuts.md) for release and support rules.

@@ -145,6 +145,7 @@ const routes: Readonly<Partial<Record<string, ApiRoutePolicy>>> = {
 	// so a slow website holds no lock; charged to its own daily pool, not the Reading one.
 	'GET /reading/remote-image': { scopes: LIBRARY, rateLimit: 120 },
 	[`POST ${shortcut.preparePath}`]: { scopes: ['reading_capture'], execution: COORDINATOR, rateLimit: 30 },
+	[`POST ${shortcut.savePath}`]: { scopes: ['reading_capture'], execution: COORDINATOR, rateLimit: 30 },
 	[`POST ${shortcut.exchangePath}`]: { scopes: VAULT, execution: READING_GRANT, rateLimit: 10 },
 };
 

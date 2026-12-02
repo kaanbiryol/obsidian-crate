@@ -6,13 +6,13 @@ Run `node scripts/check-contract-docs.mjs --write` after changing those contract
 
 | Contract | Current value |
 | --- | --- |
-| Server candidate revision | 3 |
+| Server candidate revision | 4 |
 | Fresh database schema | 1 |
 | Oldest supported database schema | 1 |
 | Wire protocol | 1 |
 | Oldest compatible wire protocol | 1 |
 | Shortcut capture contract | 1 |
-| Shortcut template revision | 1 |
+| Shortcut template revision | 2 |
 | Oldest compatible shortcut revision | 1 |
 | Registered migrations | None |
 | Upload batch | 32 files (self-hosted: 100) |

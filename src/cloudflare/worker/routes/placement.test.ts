@@ -4,7 +4,7 @@ import { apiRoutePolicy, apiRoutes } from './policy';
 import { requestPlacement } from './placement';
 
 const place = (method: string, path: string, running: 'public' | 'coordinator' | 'transfer') =>
-	requestPlacement(apiRoutePolicy(path, method)?.execution, running, path === shortcut.preparePath);
+	requestPlacement(apiRoutePolicy(path, method)?.execution, running, path === shortcut.preparePath || path === shortcut.savePath);
 
 describe('request placement', () => {
 	it.each([
@@ -13,6 +13,7 @@ describe('request placement', () => {
 		['GET', '/encryption/reset', ['forward-before-auth', 'here']],
 		['GET', '/reading/items', ['here', 'here']],
 		['POST', shortcut.preparePath, ['forward-after-auth', 'here']],
+		['POST', shortcut.savePath, ['forward-after-auth', 'here']],
 		['PUT', '/sync/upload', ['forward-transfer', 'here']],
 		['GET', '/sync/changes', ['here', 'here']],
 	] as const)('runs %s %s at the edge, then in the coordinator, as %j', (method, path, [edge, coordinator]) => {

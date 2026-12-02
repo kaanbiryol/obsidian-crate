@@ -11,15 +11,19 @@ template revision, minimum supported revision, API paths, and public download,
 support, and issue links. The native builders, Worker metadata, save page, PWA
 setup, and contract documentation use this source.
 
-The capture contract is version 1; the template is revision 1. The app wire
+The capture contract is version 1; the template is revision 2, and revision 1 is the
+oldest supported. The app wire
 protocol in `src/protocol/server-info.ts`, server revision in `src/cloudflare/server-release.json`, and D1
 schema are separate numbers. Do not change the capture contract or native
 headers merely because one of those numbers changes.
 
-The published download sends the shared URL to the versioned preparation flow
-below and shows the server's save page in a Shortcuts sheet. Unencrypted vaults
-finish through a one-use handoff. Encrypted vaults refuse pairing and preparation
-with `409 shortcut_encrypted_vault`, since the server cannot encrypt the note.
+The published download (revision 2) sends the shared URL to the native save
+route below and opens no page. A save ends without UI; iOS then shows its own
+checkmark. iOS shows that checkmark however a shortcut ends, after an alert too,
+so every failure stops on a **Couldn't save to Crate** alert instead. Revision 1
+templates keep preparing a save that the server's save page commits. Encrypted
+vaults refuse pairing, saving and preparation with `409 shortcut_encrypted_vault`,
+since the server cannot encrypt the note.
 
 - `POST /reading/shortcut/v1/exchange` accepts only `{ token }`, redeems a
   short-lived pairing grant once, and returns capture access. Pairing codes use
@@ -30,12 +34,20 @@ with `409 shortcut_encrypted_vault`, since the server cannot encrypt the note.
   pairing code as input always runs setup, asks the user to confirm its host
   (any page can open that link), and is never saved as an article. Without it,
   setup asks for the code to be pasted.
-- `POST /reading/shortcut/v1/prepare` accepts capture access and only
-  `{ url, title? }`. The server creates the immutable capture operation and a
-  five-minute capability. Preparation is not a save receipt.
-- The public save page commits that capability using the live server's current
-  app protocol. It shows **Saved** only after a valid durable receipt.
-  Retry and reload reuse the same capability and operation.
+- `POST /reading/shortcut/v1/save` accepts capture access and only
+  `{ url, title? }`, commits the capture, and replies with its receipt and
+  `result: "saved"`. The template matches that string rather than `saved: true`,
+  because Shortcuts shows booleans as localized text. Any other reply shows its
+  `error`, or a fixed message when there is none. Sharing an already saved link
+  returns the existing item, so sharing again after a lost reply is safe.
+  Pairing stores the save route; the template also rewrites a stored revision 1
+  preparation route to it.
+- Revision 1 only: `POST /reading/shortcut/v1/prepare` accepts the same body and
+  creates the immutable capture operation and a five-minute capability.
+  Preparation is not a save receipt. The public save page commits that
+  capability using the live server's current app protocol, shows **Saved** only
+  after a valid durable receipt, and offers the revision 2 download. Retry and
+  reload reuse the same capability and operation.
 
 Only the versioned shortcut routes bypass the general app protocol. Other routes enforce the normal protocol checks.
 
@@ -59,9 +71,10 @@ stored configuration intact; a lost successful exchange needs a new one-use code
 
 ## Failure pages and privacy
 
-Recognized native HTTP failures return a same-origin error launch URL, including
-authentication, compatibility, and rate-limit failures. The native template
-opens it in **Show Web View**. Missing or unusable launch URLs open the public
+Revision 2 shows each native HTTP failure's message in an alert. Recognized
+failures also return a same-origin error launch URL, including authentication,
+compatibility, and rate-limit failures; pairing failures and revision 1
+templates open it in **Show Web View**. Missing or unusable launch URLs open the public
 `/shortcuts/help/` page. That page is built from the same renderer and browser
 logic as the Worker page and cannot commit saves.
 
@@ -74,10 +87,11 @@ draft that the user reviews and submits. Error fragments are cleared from the
 address bar and cannot replay an earlier stored capture.
 
 iOS permission denial, TLS failure, or a native action abort before a usable
-HTTP response may stop the shortcut before **Show Web View** runs. The browser
+HTTP response may stop the shortcut before its alert or **Show Web View** runs. The browser
 page cannot catch those native errors. Test those states on a physical iPhone;
-do not promise a custom page for every OS failure. A Shortcuts completion
-checkmark alone is never confirmation that Reading committed an article.
+do not promise a custom message for every OS failure. A Shortcuts completion
+checkmark alone is never confirmation that Reading committed an article; the
+absence of an alert is.
 
 ## Rollout and verification
 
