@@ -110,7 +110,8 @@ async function measureCapacity(browser, count) {
     const startedNavigation = await page.evaluate(() => performance.now());
     await page.locator('[data-action="switch-tab"][data-tab="today"]').click();
     await expect(page.locator('.reminders-view.is-today')).toBeVisible();
-    await expect(cards).toHaveCount(0);
+    // The settled inbox stays mounted but hidden as `.pwa-tab-retained`.
+    await expect(page.locator(`${cardSelector}:not(.pwa-tab-retained *)`)).toHaveCount(0);
     const awayMs = await page.evaluate(started => performance.now() - started, startedNavigation);
     const awayBlockedMs = await blockedSince(page, startedNavigation);
     const startedReturn = await page.evaluate(() => performance.now());

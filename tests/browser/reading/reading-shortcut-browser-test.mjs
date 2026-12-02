@@ -76,27 +76,21 @@ for (const [name, engine] of [['chromium', chromium], ['webkit', webkit]]) test(
     await expect(dialog.getByText('Copied. Open the shortcut', { exact: false })).toBeVisible();
     const connected = await api(contract.exchangePath, { token: new URL(code).hash.slice(1) }, '');
     const sharedUrl = 'https://example.invalid/paired-phone';
-    const { url: captureUrl, ...captureRequest } = shortcutRequest(shortcutTemplate.WFWorkflowActions.find(action => shortcutIdentifier(action) === 'downloadurl'), {
-      [shortcutTemplate.WFWorkflowActions[0].WFWorkflowActionParameters.UUID]: connected.endpoint,
-      [shortcutTemplate.WFWorkflowActions[1].WFWorkflowActionParameters.UUID]: connected.authorization,
-      [shortcutTemplate.WFWorkflowActions[3].WFWorkflowActionParameters.UUID]: sharedUrl,
+    // Paired access names the preparation route; the shortcut rewrites it to save natively.
+    const actions = shortcutTemplate.WFWorkflowActions;
+    const endpoint = actions.find(action => shortcutIdentifier(action) === 'text.replace');
+    const { url: captureUrl, ...captureRequest } = shortcutRequest(actions.find(action => shortcutIdentifier(action) === 'downloadurl'), {
+      [endpoint.WFWorkflowActionParameters.UUID]: connected.endpoint.replace(new RegExp(`${contract.preparePath}$`), contract.savePath),
+      [actions[1].WFWorkflowActionParameters.UUID]: connected.authorization,
+      [actions[3].WFWorkflowActionParameters.UUID]: sharedUrl,
     });
-    const preparedResponse = await runtime.mf.dispatchFetch(captureUrl, captureRequest);
-    assert.equal(preparedResponse.status, 200, await preparedResponse.clone().text());
-    const saved = await preparedResponse.json();
-    assert.equal(new URL(saved.launchUrl).pathname, '/notifications/save-reading');
-    // A web sheet has no enrolled Reading session. The prepared capability must
-    // still commit, confirm, survive reload, and appear in the enrolled library.
-    const sheetContext = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-    const sheet = await sheetContext.newPage(); sheet.on('pageerror', error => errors.push(error.message));
-    await sheet.goto(saved.launchUrl);
-    await expect(sheet.getByRole('heading', { name: 'Saved', exact: true })).toBeVisible();
-    assert.equal(new URL(sheet.url()).hash, '');
-    const openObsidian = sheet.getByRole('link', { name: 'Open in Obsidian', exact: true });
-    const itemId = new URL(await openObsidian.getAttribute('href')).searchParams.get('item');
+    assert.equal(new URL(captureUrl).pathname, contract.savePath);
+    const savedResponse = await runtime.mf.dispatchFetch(captureUrl, captureRequest);
+    assert.equal(savedResponse.status, 200, await savedResponse.clone().text());
+    const saved = await savedResponse.json();
+    assert.equal(saved.result, 'saved');
+    const itemId = saved.id;
     assert.ok(itemId);
-    await sheet.reload();
-    await expect(sheet.getByRole('heading', { name: 'Saved', exact: true })).toBeVisible();
     const library = await runtime.mf.dispatchFetch(`${origin}/reading/items?section=inbox`, { headers: { Authorization: captureRequest.headers.Authorization } });
     assert.equal(library.status, 403, 'The shortcut credential cannot read the library');
     const enrolledLibrary = await page.evaluate(async () => {
@@ -106,7 +100,6 @@ for (const [name, engine] of [['chromium', chromium], ['webkit', webkit]]) test(
     });
     assert.equal(enrolledLibrary.status, 200);
     assert.ok(enrolledLibrary.body.items.some(item => item.crate_reading_id === itemId && item.source_url === sharedUrl));
-    await sheetContext.close();
     await mkdir('test-results/reading', { recursive: true });
     for (const colorScheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme });

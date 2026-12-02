@@ -91,7 +91,7 @@ test('built server captures, replays, isolates scopes and confirms browser hando
     listed = await request('/reading/items?section=inbox', browser.body.token); assert.equal(listed.body.items[0].favorite, true);
     const prepared = await request(contract.preparePath, capture.body.token, { url: 'https://example.invalid/phone', title: 'Phone capture' });
     assert.equal(prepared.status, 200, JSON.stringify(prepared));
-    const launch = new URL(prepared.body.launchUrl); assert.equal(launch.pathname, '/notifications/save-reading'); assert.equal(launch.search, `?shortcut=${contract.revision}&contract=${contract.version}`);
+    const launch = new URL(prepared.body.launchUrl); assert.equal(launch.pathname, '/notifications/save-reading'); assert.equal(launch.search, `?shortcut=1&contract=${contract.version}`); // no revision header: a revision 1 shortcut
     const handoff = await request('/reading/handoff', '', {}, { 'X-Crate-Capture': launch.hash.slice(1) });
     assert.equal(handoff.status, 200, JSON.stringify(handoff)); assert.ok(handoff.body.saved);
     assert.deepEqual(await request('/reading/handoff', '', {}, { 'X-Crate-Capture': launch.hash.slice(1) }), handoff);
