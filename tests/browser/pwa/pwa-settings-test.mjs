@@ -54,7 +54,8 @@ try {
 			}
 			await checkSettingsFocus(page, sheet);
 			const listStyle = sheet.getByRole('combobox', { name: 'List style', exact: true });
-			const reminderRow = page.locator('.premium-reminder-card').first();
+			// Hidden visited tabs update when shown again, so check a row on screen.
+			const reminderRow = page.locator('.premium-reminder-card:not(.pwa-tab-retained *)').first();
 			await expect(listStyle).toHaveValue('flat');
 			await expect(reminderRow).toHaveAttribute('data-reminder-list-style', 'flat');
 			await listStyle.selectOption('cards');
@@ -125,7 +126,7 @@ try {
 			await sheet.getByRole('button', { name: 'Close settings', exact: true }).click();
 			await expect(sheet).toHaveCount(0);
 			await expect(gear).toBeFocused();
-			await expect(page.locator('.crate-feature-panel[data-active="true"] .view-header-title')).toHaveText('Inbox');
+			await expect(page.locator('.crate-feature-panel[data-active="true"] .view-header-title:not(.pwa-tab-retained *)')).toHaveText('Inbox');
 
 			await switchFeature(page, 'Reading');
 			const readingLibrary = page.locator('.crate-reading-workspace');
@@ -242,7 +243,7 @@ try {
 			await page.waitForLoadState('networkidle');
 			// Explicit notification and tab targets still win over the preference.
 			await page.goto(origin + '/notifications?tab=inbox');
-			await expect(page.locator('.crate-feature-panel[data-active="true"] .view-header-title')).toHaveText('Inbox');
+			await expect(page.locator('.crate-feature-panel[data-active="true"] .view-header-title:not(.pwa-tab-retained *)')).toHaveText('Inbox');
 			await gear.click();
 			await expect(sheet.getByRole('button', { name: 'Save to Crate shortcut' })).toBeEnabled();
 			await sheet.getByRole('button', { name: 'Close settings', exact: true }).click();
