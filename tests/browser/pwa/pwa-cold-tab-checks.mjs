@@ -25,7 +25,7 @@ export async function checkWarmTabDestinations(browser, origin) {
         }
         await expect(page.locator('.crate-feature-panel[data-leaving="true"], .pwa-tab-panel[data-leaving]')).toHaveCount(0);
         // A Reading section holds the previous screen until it loads, so wait for the dissolve to leave one title.
-        await expect(page.locator('.crate-feature-panel[data-active="true"] .view-header-title')).toHaveText([title]);
+        await expect(page.locator('.crate-feature-panel[data-active="true"] .view-header-title:not(.pwa-tab-retained *)')).toHaveText([title]);
         await expect(page.locator('.crate-feature-panel[data-active="true"] .pwa-dock [data-dock-active="true"]')).toHaveAttribute('aria-label', title);
       };
       // Warm both features before checking remembered tab state.
@@ -37,7 +37,7 @@ export async function checkWarmTabDestinations(browser, origin) {
           await page.evaluate(() => {
             const titles = new Set();
             const sample = () => {
-              for (const heading of document.querySelectorAll('.crate-feature-panel[data-active="true"] .view-header-title')) {
+              for (const heading of document.querySelectorAll('.crate-feature-panel[data-active="true"] .view-header-title:not(.pwa-tab-retained *)')) {
                 const layer = heading.closest('.pwa-tab-panel');
                 if (!layer || Number(getComputedStyle(layer).opacity) > 0) titles.add(heading.textContent);
               }

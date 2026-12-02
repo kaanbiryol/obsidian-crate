@@ -128,13 +128,13 @@ async function checkScheduleFade(page, nextView, interruptWith) {
 				select(interruptWith); interruptWith = null; samples.length = 0;
 				await Promise.resolve();
 			}
-			if (!reducedMotion) for (const layer of container.children) for (const animation of layer.getAnimations()) {
+			if (!reducedMotion) for (const layer of container.querySelectorAll(':scope > .pwa-tab-panel')) for (const animation of layer.getAnimations()) {
 				if (animation.transitionProperty !== 'opacity' || animation.playState === 'finished') continue;
 				if (!animations.has(animation)) { animation.pause(); animations.set(animation, time); }
 				animation.currentTime = Math.min(time - animations.get(animation), Number(animation.effect.getTiming().duration));
 			}
 			const incoming = current(), style = getComputedStyle(incoming);
-			const opacities = [...container.children].map(panel => Number(getComputedStyle(panel).opacity));
+			const opacities = [...container.querySelectorAll(':scope > .pwa-tab-panel')].map(panel => Number(getComputedStyle(panel).opacity));
 			const leavingStyle = getComputedStyle(outgoing);
 			samples.push({
 				outgoing: outgoing.isConnected ? Number(leavingStyle.opacity) : 0,
@@ -166,7 +166,7 @@ async function checkCleanupReversal(page) {
 		const shell = document.querySelector('.pwa-reminders-view');
 		const container = shell.querySelector('.reminders-content > .pwa-tab-transition');
 		const button = name => [...shell.querySelectorAll('.pwa-schedule-chip')].find(button => button.textContent === name);
-		const layers = () => [...container.children].map(panel => ({
+		const layers = () => [...container.querySelectorAll(':scope > .pwa-tab-panel')].map(panel => ({
 			view: panel.dataset.tabView, opacity: Number(getComputedStyle(panel).opacity),
 		}));
 		const holdCleanup = event => {
@@ -232,7 +232,7 @@ async function checkRapidSwitches(page, dock = false) {
 			// Keep the full sampling interval; a timestamp taken only afterwards
 			// understates how much native animation time elapsed between reads.
 			const started = performance.now();
-			const animations = [...container.children].flatMap(panel => panel.getAnimations());
+			const animations = [...container.querySelectorAll(':scope > .pwa-tab-panel')].flatMap(panel => panel.getAnimations());
 			const nativeTimes = animations.filter(animation => animation.transitionProperty === 'opacity').map(animation => {
 				if (!animationIds.has(animation)) animationIds.set(animation, ++nextAnimationId);
 				return { id: animationIds.get(animation), time: Number(animation.currentTime) };
@@ -245,7 +245,7 @@ async function checkRapidSwitches(page, dock = false) {
 				// steepest slope is its start, 1 / 0.22 (below 4.6); composite weights can include every layer.
 				return rate + (duration > 0 ? 4.6 * distance / duration : 0);
 			}, 0);
-			const panels = [...container.children].sort((a, b) => Number(getComputedStyle(b).zIndex) - Number(getComputedStyle(a).zIndex));
+			const panels = [...container.querySelectorAll(':scope > .pwa-tab-panel')].sort((a, b) => Number(getComputedStyle(b).zIndex) - Number(getComputedStyle(a).zIndex));
 			let uncovered = 1;
 			const weights = {}, cards = {};
 			for (const panel of panels) {
@@ -412,7 +412,7 @@ async function checkContrastAndKeyboard({ page, live, chips, chip, row, control,
 	const upcomingButton = await chip('Upcoming').elementHandle();
 	await chip('Today').tap();
 	await expect(row('today')).toBeVisible();
-	await expect(row('tomorrow')).toHaveCount(0);
+	await expect(row('tomorrow')).toBeHidden();
 	await expect(live.locator('.view-header-count')).toHaveText('1 reminder');
 	await expect.poll(() => control.evaluate(element => new DOMMatrixReadOnly(getComputedStyle(element, '::after').transform).m41)).toBe(0);
 	const slide = await chips.evaluate(async element => {

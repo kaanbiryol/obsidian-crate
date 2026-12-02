@@ -33,7 +33,7 @@ try {
         await page.getByRole('button',{name:'Open settings',exact:true}).waitFor();
         await expect(page.locator('.crate-feature-nav')).toHaveCount(0);
         await expect(page.locator('.crate-feature-panel[data-crate-section="reading"]')).toHaveCSS('transition-duration', '0s');
-        const title = page.locator('.crate-feature-panel[data-active="true"] .view-header-title');
+        const title = page.locator('.crate-feature-panel[data-active="true"] .view-header-title:not(.pwa-tab-retained *)');
         const visibleTitle = await title.innerText();
         const remindersHeader = await headerGeometry(page);
         expect(remindersHeader.meta[1] - (remindersHeader.title[1] + remindersHeader.title[2])).toBeCloseTo(2, 1);
@@ -201,8 +201,8 @@ try {
             if (fade) { fade.pause(); fade.currentTime = 60; }
             const result = { entering, retained: outgoing.isConnected, inert: outgoing.inert,
               opacity: outgoing.isConnected ? Number(getComputedStyle(outgoing).opacity) : 0,
-              opaque: [...container.children].some(layer => getComputedStyle(layer).opacity === '1'),
-              stationary: [...container.children].every(layer => getComputedStyle(layer).transform === 'none'),
+              opaque: [...container.querySelectorAll(':scope > .pwa-tab-panel')].some(layer => getComputedStyle(layer).opacity === '1'),
+              stationary: [...container.querySelectorAll(':scope > .pwa-tab-panel')].every(layer => getComputedStyle(layer).transform === 'none'),
               active: container.querySelector(':scope > .pwa-tab-panel:not([data-leaving])')?.dataset.tabView };
             fade?.finish(); outer.finish();
             return result;

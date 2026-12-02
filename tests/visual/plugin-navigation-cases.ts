@@ -372,7 +372,7 @@ export function registerPluginNavigationTests() {
             if (local) { local.pause(); local.currentTime = 60; }
             const result = { entering, retained: outgoing.isConnected, inert: outgoing.inert,
               opacity: outgoing.isConnected ? Number(getComputedStyle(outgoing).opacity) : 0,
-              opaque: Array.from(container.children).some(layer => getComputedStyle(layer).opacity === '1'),
+              opaque: Array.from(container.querySelectorAll(':scope > .pwa-tab-panel')).some(layer => getComputedStyle(layer).opacity === '1'),
               active: container.querySelector<HTMLElement>(':scope > .pwa-tab-panel:not([data-leaving])')?.dataset.tabView };
             local?.finish(); outer.finish();
             return result;
@@ -401,7 +401,7 @@ export function registerPluginNavigationTests() {
         await active.getByRole('button', { name: 'Projects', exact: true }).click();
         const project = active.locator('[data-action="open-project"]').last();
         await project.scrollIntoViewIfNeeded();
-        const scroller = active.locator('.pwa-navigation-viewport .reminders-view-scroll');
+        const scroller = active.locator('.pwa-navigation-viewport .reminders-view-scroll:not(.pwa-tab-retained *)');
         const scroll = await scroller.evaluate(el => el.scrollTop);
         const title = await project.getAttribute('data-project');
         await project.click();

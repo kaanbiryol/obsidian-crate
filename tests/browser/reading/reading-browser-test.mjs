@@ -421,7 +421,7 @@ for (const [name, engine] of [['chromium', chromium], ['webkit', webkit]]) test(
   assert.deepEqual(await headerGeometry(), openingHeader, 'Reading header stays fixed when the count arrives');
   await checkPwaScreenGestures(page, page.locator('.crate-reading__list-scroll'));
   await checkPwaTextField(page.getByRole('searchbox', { name: 'Search reading' }));
-  await expect(page.locator('.crate-reading__header h1')).toHaveCSS('-webkit-user-select', 'none');
+  await expect(page.locator('.crate-reading__header h1:not(.pwa-tab-retained *)')).toHaveCSS('-webkit-user-select', 'none');
   const target = await readingSync.getByRole('button').boundingBox();
   assert.equal(target.width,44); assert.equal(target.height,44);
   await readingSync.getByRole('button').click();
@@ -602,14 +602,14 @@ for (const [name, engine] of [['chromium', chromium], ['webkit', webkit]]) test(
     // A section read for the first time keeps the current screen until it answers, then dissolves.
     await page.waitForFunction(title => !document.querySelector('.pwa-reading-root [data-leaving="true"]')
       && document.querySelector('.pwa-reading-root .pwa-tab-panel .crate-reading__header h1')?.textContent === title, title);
-    await expect(page.locator('.crate-reading__header h1')).toHaveText(title);
+    await expect(page.locator('.crate-reading__header h1:not(.pwa-tab-retained *)')).toHaveText(title);
     for (let visit = 0; visit < 2; visit++) {
       await page.getByRole('button', { name: /browser.example.invalid browser.example.invalid/ }).click();
       await expect(page.locator('.crate-reading-workspace')).toHaveAttribute('data-reader-open', 'true');
       assert.equal(await page.evaluate(() => window.__readingBackTitle), title, 'The native Back predecessor must contain the selected tab title');
       await page.goBack();
       await page.waitForFunction(() => history.state?.readingLibrary === true);
-      await expect(page.locator('.crate-reading__header h1')).toHaveText(title);
+      await expect(page.locator('.crate-reading__header h1:not(.pwa-tab-retained *)')).toHaveText(title);
     }
   }
   await page.getByRole('button', { name: /browser.example.invalid browser.example.invalid/ }).click();

@@ -23,7 +23,8 @@ function settledScroller(document: Document): HTMLElement | undefined {
 	const scroller = candidates.at(-1);
 	if (!scroller) return undefined;
 	for (let current: HTMLElement | null = scroller.parentElement; current && current !== document.body; current = current.parentElement) {
-		if (current.classList.contains('pwa-tab-transition') && current.children.length !== 1) return undefined;
+		// Hidden retained tabs sit beside the panels but never paint.
+		if (current.classList.contains('pwa-tab-transition') && current.querySelectorAll(':scope > .pwa-tab-panel').length !== 1) return undefined;
 		const style = getComputedStyle(current);
 		if (style.transform !== 'none' || style.filter !== 'none' || style.willChange.includes('transform')) return undefined;
 	}

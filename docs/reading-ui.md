@@ -123,12 +123,14 @@ with the highlight and follows interruptions. Reminder tabs,
 Reading filters, and Reminders/Reading switches use the same shared 270 ms
 stationary dissolve. Tab panels and feature layers use reversible CSS opacity
 transitions and retain their paint order until the switch settles, so a rapid
-reversal continues from the current blend. Feature layers stay mounted after the
-fade; only the outgoing tab panels unmount. New screens enter beneath the painted stack. Headers and list
+reversal continues from the current blend. Feature layers and visited tab panels
+stay mounted after the fade. New and returning screens enter beneath the painted stack. Headers and list
 content change together, with no
 blank frame or dip in background opacity. The dock stays outside tab transitions.
-Outgoing screens are inert, retain their scroll position, and unmount on transition
-completion; a timeout only recovers cancelled transitions. Newly mounted reminder
+Outgoing screens are inert and retain their scroll position. When the transition
+completes they leave `.pwa-tab-panel` and stay mounted in a hidden React `Activity`,
+so returning to a tab reuses its rows instead of mounting them again; a timeout only
+recovers cancelled transitions. Newly mounted reminder
 cards use their measured heights during the dissolve instead of offscreen estimates;
 retained lists keep their existing layout. Upcoming's date styles belong to its
 list rather than the active navigation state. Returning from another

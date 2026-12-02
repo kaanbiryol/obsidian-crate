@@ -132,7 +132,7 @@ function dockScenario(engine, scenario, run) {
 async function checkNavigation({ page, dock, views, active, closed, openViews, selectView, direct }) {
   await expect(dock().locator('.pwa-dock__bar')).toHaveCSS('height', '56px');
   await expect(dock().locator('.pwa-dock__add')).toHaveCSS('height', '56px');
-  await expect(page.locator('.crate-feature-panel[data-active="true"] .view-header-title')).toHaveCSS('font-size', '24px');
+  await expect(page.locator('.crate-feature-panel[data-active="true"] .view-header-title:not(.pwa-tab-retained *)')).toHaveCSS('font-size', '24px');
   await expect(dock().locator('nav > button')).toHaveCount(4);
   assert.deepEqual(await dock().locator('nav > button').evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-label'))), ['Inbox', 'Reminders', 'Projects', 'Reading']);
   await direct('Projects');
@@ -328,7 +328,7 @@ async function checkLocalFades({ page, dock, closed, active, openViews, direct }
   // an opaque incoming screen. A fade-in of replacement content is insufficient.
   const checkScreenFade = async (selector, interruptWith) => {
     const reducedMotion = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
-    if (reducedMotion) await expect(page.locator('.crate-feature-panel[data-active="true"] .pwa-tab-panel:not([data-leaving])')).toHaveCSS('transition-duration', '0s');
+    if (reducedMotion) await expect(page.locator('.crate-feature-panel[data-active="true"] .pwa-tab-panel:not([data-leaving]):not(.pwa-tab-retained *)')).toHaveCSS('transition-duration', '0s');
     const samples = await page.evaluate(async ({ selector, interruptWith, reducedMotion }) => {
       const panel = document.querySelector('.crate-feature-panel[data-active="true"]');
       const container = panel.querySelector('.pwa-tab-transition');
@@ -359,13 +359,15 @@ async function checkLocalFades({ page, dock, closed, active, openViews, direct }
         }
         const incoming = container.querySelector(':scope > .pwa-tab-panel:not([data-leaving])');
         const style = getComputedStyle(incoming), box = incoming.getBoundingClientRect();
+        // A settled outgoing screen stays mounted but hidden as `.pwa-tab-retained`.
+        const painted = outgoing.isConnected && outgoing.classList.contains('pwa-tab-panel');
         samples.push({ time,
-          outgoing: outgoing.isConnected ? Number(getComputedStyle(outgoing).opacity) : 0,
-          retained: outgoing.isConnected, inert: !outgoing.isConnected || outgoing.inert,
+          outgoing: painted ? Number(getComputedStyle(outgoing).opacity) : 0,
+          retained: painted, inert: !outgoing.isConnected || outgoing.inert,
           oldTitle: outgoing.querySelector('.view-header-title').textContent === oldTitle,
           title: outgoing.querySelector('.view-header-title').textContent, expectedTitle: oldTitle,
           scroll: oldScroll?.scrollTop, expectedScroll: oldScrollTop,
-          oldScroll: !outgoing.isConnected || !oldScroll || oldScroll.scrollTop === oldScrollTop,
+          oldScroll: !painted || !oldScroll || oldScroll.scrollTop === oldScrollTop,
           coverage: 1 - layers.reduce((unpainted, el) => unpainted * (1 - Number(getComputedStyle(el).opacity)), 1),
           fading: layers.some(el => { const opacity = Number(getComputedStyle(el).opacity); return opacity > .01 && opacity < .99; }), dock: Number(getComputedStyle(panel.querySelector('.pwa-dock')).opacity),
           x: box.x, y: box.y, oldX: oldRect.x, oldY: oldRect.y,
