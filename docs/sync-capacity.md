@@ -76,7 +76,25 @@ Installed iPhone momentum scrolling still requires a physical-device check.
 | Mounted cards | 10,000 | 200 |
 | DOM elements | 160,114 | 3,372 |
 
-These are unthrottled local samples from September 7, 2026, with service workers disabled, not physical-device or network guarantees. The server still returns the full folder response. Reordering now accepts up to 10,000 IDs while retaining the 1 MiB request limit, stale-order checks and idempotent receipts; a real D1/R2 regression verifies reordering inside a 1,000-reminder project without changing other rows.
+These are unthrottled local samples from September 7, 2026, with service workers disabled, not physical-device or network guarantees.
+
+The benchmark also reports main-thread time blocked in spans over 50 ms for each phase
+(`…BlockedMs`, sampled by a 10 ms timer so WebKit reports it too) and a reopen from the
+device cache. `CRATE_CAPACITY_COUNTS=40,1000,10000 npm run benchmark:pwa` measures other
+sizes. Samples from December 2, 2026 (Chromium / WebKit, blocked ms):
+
+| Inbox size | First list | Reopen from cache | Save | Return to list |
+| --- | ---: | ---: | ---: | ---: |
+| 40 | 82 / 249 | 52 / 0 | 0 / 0 | 0 / 0 |
+| 1,000 | 151 / 261 | 133 / 92 | 63 / 138 | 85 / 91 |
+| 10,000 | 158 / 193 | 138 / 101 | 67 / 152 | 74 / 98 |
+
+Blocked time follows the cards drawn (40, then the 200-card page), not the folder size: the
+1,000 and 10,000 rows match. Wall times for save (~1.4-1.8 s) and switching tabs (~350 or
+~850 ms) are harness waits with almost no blocked time: Playwright waits for the save button
+to settle before tapping, then the sheet starts closing within about 60 ms and is gone about
+410 ms later, and `expect` polls at 100, 250, 500 and 1,000 ms. Encrypted folders and
+physical phones are not covered. The server still returns the full folder response. Reordering now accepts up to 10,000 IDs while retaining the 1 MiB request limit, stale-order checks and idempotent receipts; a real D1/R2 regression verifies reordering inside a 1,000-reminder project without changing other rows.
 
 ### Reading capacity measurements
 
