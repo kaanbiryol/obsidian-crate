@@ -1,5 +1,4 @@
 import { youtubeVideoId } from '../core/youtube';
-import { enrichReadingBookmark } from '../core/duplicates';
 import { findSavedReadingLink } from '../core/inventory';
 import { applyLocalArticle, type CapturedArticle } from '../core/article';
 import { isEmptyReadingCapture, readingUpdateIssue } from '../core/mutation-policy';
@@ -280,23 +279,6 @@ export class ReadingLibrary {
 	get canCaptureLocally(): boolean { return Boolean(this.vault.captureArticle); }
 	private occupied(path: string): boolean {
 		return this.vault.occupied?.(path) ?? this.vault.files().some(file => portablePathKey(file.path) === portablePathKey(path));
-	}
-	enrich(target: ReadingItem, clip: ReadingItem): Promise<void> {
-		return this.enqueue(async () => {
-			await this.reload([target.path, clip.path]);
-			const destination = this.findFile(target.path), source = this.findFile(clip.path);
-			if (!destination || !source) throw new Error('A note moved or was deleted. Refresh Reading.');
-			const [before, clipped] = await Promise.all([this.vault.read(destination), this.vault.read(source)]);
-			if (parseReadingNote(before)?.crate_reading_id !== target.crate_reading_id || parseReadingNote(clipped)?.crate_reading_id !== clip.crate_reading_id) throw new Error('A note changed. Refresh Reading.');
-			const next = enrichReadingBookmark(before, clipped);
-			parseReadingNote(next);
-			await this.vault.process(destination, current => {
-				this.assertActive();
-				if (current !== before) throw new Error('The bookmark changed. Its content has been kept.');
-				return next;
-			});
-			await this.reload([target.path, clip.path]);
-		});
 	}
 	isCapturing(item: ReadingItem): boolean { return this.captures.has(item.crate_reading_id); }
 	/** Resolves with the note as saved, which may have a new path once its title is known. */

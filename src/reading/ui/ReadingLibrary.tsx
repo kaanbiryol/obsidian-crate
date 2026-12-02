@@ -1,4 +1,3 @@
-import { ReadingDuplicates } from './ReadingDuplicates';
 import { DEFAULT_LIST_STYLE, type ListStyle } from '@/ui/shared/list-style';
 import { TextField } from '../../ui/shared/TextField';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -38,7 +37,6 @@ export interface ReadingLibraryProps {
 	onAdd: () => void;
 	onOpen: (item: ReadingItem, highlight: ReadingHighlight | undefined, section: ReadingSection) => Promise<void>;
 	onRefresh: () => Promise<void>;
-	onEnrich?: (target: ReadingItem, source: ReadingItem) => Promise<void>;
 	onSettings?: () => void;
 	settingsLabel?: string;
 	headerActions?: React.ReactNode;
@@ -67,7 +65,7 @@ const NEAR_END_PX = 800;
 
 /** Shared workspace. Uses the same stacked app layout at every width. */
 export function ReadingLibraryPanel({
-	listStyle = DEFAULT_LIST_STYLE, renderNavigation, renderLibraryContent, snapshot, source, initialSection = 'inbox', onAdd, onOpen, onRefresh, onEnrich,
+	listStyle = DEFAULT_LIST_STYLE, renderNavigation, renderLibraryContent, snapshot, source, initialSection = 'inbox', onAdd, onOpen, onRefresh,
 	onSettings, settingsLabel = 'Reading settings', headerActions, headerStatus, activeId, reader, readerMotion, onReaderClosed, readerClosing = false,
 	notice, beforeListContent, listContent, images,
 }: ReadingLibraryProps) {
@@ -220,8 +218,6 @@ export function ReadingLibraryPanel({
 				<div className="crate-reading__list-scroll" ref={setListRef} tabIndex={-1} onScroll={loadNearEnd}
 					aria-busy={waiting || undefined}>
 					{notice}
-					<ReadingDuplicates items={snapshot.items} busy={busy.has('enrich') || busy.has('open')} onOpen={item => run('open', () => onOpen(item, undefined, shownSection))}
-						onEnrich={onEnrich ? (target, source) => run('enrich', () => onEnrich(target, source)) : undefined} />
 					{(error || snapshot.error || pageError) && <div className="crate-reading__notice" role="alert"><p>{error || snapshot.error || pageError}</p>
 						<div className="crate-reading__notice-actions"><Button variant="outline" disabled={busy.has('refresh')} onClick={() => run('refresh', onRefresh)}>Refresh</Button></div></div>}
 					{snapshot.issues.length > 0 && <ReadingIssues issues={snapshot.issues} />}

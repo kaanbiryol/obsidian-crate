@@ -164,11 +164,7 @@ reader.
 5. Reopen a cached transcript offline. Read and annotate it, reload, then reconnect
    and confirm the same highlights in Obsidian and the PWA. Playback needs network
    access; unavailable playback must retain the original YouTube link.
-6. Save an empty bookmark, then clip the same source into another note. **Review
-   duplicate sources** should show both paths. In Obsidian, fill the empty bookmark
-   from the clip, verify its original identity/state/personal notes, and verify the
-   clip was kept. Repeating this on a filled bookmark must preserve its content.
-7. With encryption enabled, save a link the server cannot download. The web app
+6. With encryption enabled, save a link the server cannot download. The web app
    should save an encrypted bookmark marked unavailable with **Try again**. Keep
    both the source URL and text off the plaintext Worker capture routes.
 

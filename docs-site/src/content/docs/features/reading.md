@@ -62,13 +62,6 @@ Every Markdown note in that folder and its subfolders shows up in Reading. Crate
 
 Highlights you made in Web Clipper show up in Reading when they're saved in the note as `==text==`. To also keep each highlight's date and notes, or to save YouTube transcripts, use the optional [Reading Clipper template](https://github.com/kaanbiryol/obsidian-crate/blob/master/templates/crate-reading-clipper.json). If a highlighted passage appears more than once or can't be found, it goes to the article's **Highlights** list for you to review.
 
-<details>
-<summary>Duplicates and empty bookmarks</summary>
-
-If you clipped the same page more than once, **Review duplicate sources** lets you compare the copies. In Obsidian, **Fill empty bookmark** copies a clip into a saved link that never downloaded. The bookmark keeps its identity, and the original clip is kept for you to review.
-
-</details>
-
 ## Save YouTube videos and transcripts
 
 Save a YouTube link the same way as an article. Crate saves the video's public details and, when captions are available, its transcript. Without captions, the video is still a working bookmark.
