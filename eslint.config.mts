@@ -256,8 +256,8 @@ export default defineConfig(
 		rules: { 'obsidianmd/prefer-file-manager-trash-file': 'off' },
 	},
 	{
-		// Sync timers and the Reading list's release and refresh timers also run in Node-based unit tests.
-		files: ['src/sync/**/*.{ts,tsx}', 'src/reading/data/library.ts', 'src/reading/data/refresh-batch.ts'],
+		// Sync timers and the Reading list's release, refresh and image cleanup timers also run in Node-based unit tests.
+		files: ['src/sync/**/*.{ts,tsx}', 'src/reading/data/library.ts', 'src/reading/data/refresh-batch.ts', 'src/reading/data/image-cleanup.ts'],
 		rules: {
 			'obsidianmd/prefer-window-timers': 'off',
 		},

@@ -33,7 +33,7 @@ export function getPendingFileActions(app: App, path: string, onOpened: () => vo
 					target = target.includes('/') ? target.slice(0, target.lastIndexOf('/')) : '';
 				}
 				// Electron is supplied by Obsidian and never loaded on mobile.
-				const { shell } = require('electron') as { shell: { showItemInFolder(path: string): void } };
+				const { shell } = await import('electron');
 				shell.showItemInFolder(adapter.getFullPath(target));
 			},
 		});

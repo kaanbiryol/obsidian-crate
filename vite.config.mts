@@ -71,6 +71,8 @@ export default defineConfig(({ mode }) => ({
 					return assetInfo.name ?? "asset";
 				},
 				codeSplitting: false,
+				// Obsidian loads main.js as CommonJS, so `await import('electron')` must become require().
+				dynamicImportInCjs: false,
 			},
 		},
 		sourcemap: false,

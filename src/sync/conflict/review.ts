@@ -55,7 +55,7 @@ export async function createConflictReview(
 			if (Platform.isDesktopApp && app.vault.adapter instanceof FileSystemAdapter) {
 				// Electron is provided by Obsidian's desktop host and excluded in
 				// Vite/Knip; it is not an npm dependency and is never loaded on mobile.
-				const { shell } = require('electron') as { shell: { openPath(path: string): Promise<string> } };
+				const { shell } = await import('electron');
 				const error = await shell.openPath(app.vault.adapter.getFullPath(target.path));
 				if (error) throw new Error(error);
 			} else {
