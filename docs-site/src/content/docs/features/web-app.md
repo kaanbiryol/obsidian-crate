@@ -29,6 +29,15 @@ Anyone with the link can open your library and reminders. If a link expires, cre
 
 With encryption, follow the [unlock instructions](/docs/features/encryption/#reading-and-reminders-web-app) if the app asks.
 
+## Requirements
+
+Use an up-to-date phone and browser:
+
+- **iPhone:** Safari on a current iOS. Crate is tested on iOS 27.
+- **Android:** a current Chrome. Crate is tested on Android 17 with Chrome 145. Other browsers may work but aren't tested.
+
+Older browser versions can show layout, scrolling, or navigation problems. If the web app doesn't behave as described here, update your browser first.
+
 ## Install on your phone
 
 **iPhone or iPad:** open the connected app in Safari and select **Share → View More → Add to Home Screen**. Keep **Open as Web App** on, select **Add**, then open the new icon within ten minutes. If you miss that window, use a fresh link. The installed app may ask you to unlock encryption again, because Safari and the Home Screen app keep keys separately.

@@ -149,6 +149,25 @@ Record the Obsidian version, operating-system version, and result for each devic
 - On both mobile platforms, exercise the settings tab: sync controls and exclusions, reminder and notification options, web app **Open app**, Reading **Open web reading**, connected devices, Cloudflare usage and dashboard, and recovery dialogs. Check link and clipboard fallbacks from the same phone. If Reading is enabled, test its library and a new browser setup link. Record any settings that cannot be reached or changed.
 - Confirm **Disconnect this device** removes only the local credential, while explicit Cloudflare resource deletion removes the remote copy as documented.
 
+## Mobile browser coverage
+
+The web app supports current mobile browsers only. [Use the web app](../docs-site/src/content/docs/features/web-app.md#requirements) states the same baseline for users; update both when the tested versions change.
+
+| Platform | Checked on | Covered |
+| --- | --- | --- |
+| iOS | iOS 27, installed Home Screen app | Physical-device acceptance above |
+| Android | Android 17 emulator (Google Play image), Chrome 145 | Install, reminders, Reading scroll, highlights and appearance, push with the app closed, opening a reminder from its notification, Back from sheets |
+
+For Android emulator runs:
+
+- Use a Google Play system image. Push needs Play services, and the plain image cannot subscribe.
+- Run `adb reverse tcp:<port> tcp:<port>` so the emulator's `localhost` reaches the dev server. `10.0.2.2` is not a secure context, so the service worker and install fail there.
+- `npm run preview:reading` serves a real Worker with Reading and reminders seeded. Push also needs an enabled notification policy, which normally comes from the plugin.
+- The share target cannot be tested on `localhost`. Chrome builds the installed app (WebAPK) only for a public HTTPS origin and otherwise adds a plain shortcut with no share target.
+- `adb shell dumpsys deviceidle force-idle` puts the device in Doze to check delivery while idle. With `Urgency: high`, FCM wakes Chrome at the due time (`sync unfroze ... com.android.chrome` in `adb logcat`); without it, nothing arrives until the device wakes. In forced deep Doze, Chrome may still queue the display in a background job until the next maintenance window, which is Chrome's behavior, not the server's.
+
+Chrome 124 (the Android 15 emulator image) is below the baseline. Its reader does not scroll, because `container-type: inline-size` on `.crate-reading` applies layout containment there, and Back from sheets skips a level. Newer Chrome handles both, so do not file these against current code.
+
 ## Framework and config
 
 - **Framework:** vitest
