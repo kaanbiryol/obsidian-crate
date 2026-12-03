@@ -42,13 +42,28 @@ describe('extractDocument', () => {
 
 		it('saves the post body through Defuddle, not the author name', async () => {
 			const requests: string[] = [];
-			const { markdown } = await extractDocument(shell, url, async request => {
+			const { markdown, title } = await extractDocument(shell, url, async request => {
 				requests.push(request.url);
 				return Response.json({ code: 200, tweet: { id: '123', url: 'https://x.com/ada/status/123', author: { name: 'Ada Example', screen_name: 'ada' },
 					created_at: 'Tue Nov 24 09:00:00 +0000 2026', text: 'Synthetic post body that is long enough to save as reading text.' } });
 			});
 			expect(requests).toEqual(['https://api.fxtwitter.com/ada/status/123']);
 			expect(markdown).toContain('Synthetic post body that is long enough');
+			expect(title).toBe('Synthetic post body that is long enough to save as reading text.');
+		});
+
+		it('titles a long post by its opening words and drops links', async () => {
+			const text = 'Synthetic opening words https://t.co/abc that run on well past the length a reading list title should show before it ends';
+			const { title } = await extractDocument(shell, url, async () => Response.json({ code: 200, tweet: { id: '123', url: 'https://x.com/ada/status/123',
+				author: { name: 'Ada Example', screen_name: 'ada' }, created_at: 'Tue Nov 24 09:00:00 +0000 2026', text } }));
+			expect(title).toBe('Synthetic opening words that run on well past the length a reading list title should show before it…');
+		});
+
+		it('keeps the author title when the post has no text', async () => {
+			const { title } = await extractDocument(shell, url, async () => Response.json({ code: 200, tweet: { id: '123', url: 'https://x.com/ada/status/123',
+				author: { name: 'Ada Example', screen_name: 'ada' }, created_at: 'Tue Nov 24 09:00:00 +0000 2026', text: 'https://t.co/abc',
+				media: { photos: [{ type: 'photo', url: 'https://pbs.twimg.com/media/a.jpg', width: 1, height: 1, altText: 'Synthetic alt text describing the attached photo at length' }] } } }));
+			expect(title).toBe('Post by @ada on X');
 		});
 
 		it('rejects the login shell when no X extractor recognizes the post', async () => {

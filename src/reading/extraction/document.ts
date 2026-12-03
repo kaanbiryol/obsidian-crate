@@ -44,6 +44,16 @@ export function linkYoutubeEmbeds(document: Document, base: string): void {
 	}
 }
 
+/** Defuddle titles plain X posts "Post by @handle on X"; the start of the post text,
+ * which it returns as the description, names the post better. Links are dropped. */
+function postTitle(description: string | undefined): string | undefined {
+	const text = description?.replace(/(?:https?:\/\/|pic\.(?:twitter|x)\.com\/)\S*/g, '').replace(/\s+/g, ' ').trim();
+	if (!text) return undefined;
+	if (text.length <= 100) return text;
+	const cut = text.slice(0, 100), space = cut.lastIndexOf(' ');
+	return `${(space > 50 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
+
 /** Defuddle's async extractors may reach only allowlisted hosts through
  * `transport`; without one, extraction stays local. Markdown conversion never fetches. */
 export async function extractDocument(html: string, url: string, transport?: ExtractorTransport): Promise<CapturedArticle> {
@@ -66,10 +76,12 @@ export async function extractDocument(html: string, url: string, transport?: Ext
 		fetch: transport ? extractorFetch(transport) : () => Promise.reject(new Error('Extractor network access is disabled')),
 	}).parseAsync();
 	// X serves a login shell to fetchers, so only Defuddle's X extractors yield readable text.
-	if (X_HOSTS.has(new URL(url).hostname) && !('extractorType' in result && result.extractorType)) throw new Error('No usable post text');
+	const isX = X_HOSTS.has(new URL(url).hostname);
+	if (isX && !('extractorType' in result && result.extractorType)) throw new Error('No usable post text');
 	const extracted = parseHTML(`<html><body>${result.content}</body></html>`).document;
 	const text = articleMarkdown(extracted.body, url);
 	if (text.length < 40 || new TextEncoder().encode(text).length > MAX_READING_BYTES - 65536) throw new Error('No usable article text');
-	return { markdown: text, title: result.title?.slice(0, 1000) || undefined, author: result.author?.slice(0, 1000) || undefined,
+	const title = (isX && result.title?.startsWith('Post by ') && postTitle(result.description)) || result.title;
+	return { markdown: text, title: title?.slice(0, 1000) || undefined, author: result.author?.slice(0, 1000) || undefined,
 		...(faviconUrl ? { faviconUrl } : {}) };
 }
