@@ -233,10 +233,12 @@ async function verify(type) {
 		await page.getByRole('button', { name: 'Close settings', exact: true }).click();
 		await page.locator('[data-action="open-create-modal"]').click();
 		await page.getByRole('textbox', { name: 'Reminder title', exact: true }).fill('Private browser task');
+		// Reloading while the commit is in flight leaves it uncertain until its retry, so wait for the reply.
+		const committed = page.waitForResponse(response => response.url().endsWith('/reminders/encrypted-commit') && response.ok());
 		await page.getByRole('button', { name: 'Add reminder', exact: true }).click();
 		await expect(page.getByRole('textbox', { name: 'Reminder title', exact: true })).toHaveCount(0);
 		await expect(page.getByText('Private browser task', { exact: true })).toBeVisible();
-		await expect.poll(() => requests.some(request => request.url.endsWith('/reminders/encrypted-commit'))).toBe(true);
+		await committed;
 		assert.ok(requests.every(request => !request.body?.includes('Private browser task')));
 		await page.reload();
 		await expect(page.getByText('Private browser task', { exact: true })).toBeVisible();
