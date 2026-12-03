@@ -28,6 +28,7 @@ export function createPwaPreviewServer({ assets, origin, failMutationPaths = [],
 
 	const {
 		APPLE_TOUCH_ICON_180_PNG,
+		CRATE_BADGE_96_PNG,
 		CRATE_ICON_192_PNG,
 		CRATE_ICON_512_PNG,
 		CRATE_MARK_256_PNG,
@@ -146,6 +147,11 @@ export function createPwaPreviewServer({ assets, origin, failMutationPaths = [],
 
 		if (method === 'GET' && path === '/notifications/apple-touch-icon-180.png') {
 			send(res, 200, APPLE_TOUCH_ICON_180_PNG, { 'Content-Type': 'image/png' });
+			return;
+		}
+
+		if (method === 'GET' && path === '/notifications/crate-badge-96.png') {
+			send(res, 200, CRATE_BADGE_96_PNG, { 'Content-Type': 'image/png' });
 			return;
 		}
 

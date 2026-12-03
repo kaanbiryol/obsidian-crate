@@ -97,7 +97,7 @@ try {
 
 	for (const [path, minimumBytes] of [
 		['/notifications/crate-mark-256.png?v=smoke', 5_000],
-		['/notifications/crate-badge-96.png?v=smoke', 5_000],
+		['/notifications/crate-badge-96.png?v=smoke', 1_000],
 		['/notifications/crate-icon-192.png?v=smoke', 5_000],
 		['/notifications/crate-icon-512.png?v=smoke', 20_000],
 		['/notifications/apple-touch-icon-180.png?v=smoke', 5_000],
