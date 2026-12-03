@@ -112,11 +112,12 @@ For each schema change, freeze a real source-schema fixture and test every suppo
 The plugin saves `cloudflareDeployment.lastKnownRevision` in its local settings
 only after a verified deployment, completed recovery, or successful live version
 check. The startup notice uses the saved artifact fingerprint to suggest reviewing
-an update. If a cached live check or the connected server's saved revision is newer
+an update, unless the live server already runs the bundled build, for example
+after another device updated it. If a cached live check or the connected server's saved revision is newer
 than the plugin's bundled revision, it explains that updating the server requires
 a newer plugin build instead. Settings show the required server revision and keep
 server downgrades blocked. In settings, the update row automatically checks the
-server when its saved revision is missing or equal to the bundled revision. Successful checks
+server when its saved revision is missing, older than or equal to the bundled revision. Successful checks
 populate the saved revision; opening the separate server details alone does not
 start a request. Cached revisions
 are informational; deployment verification and update authorization still inspect
@@ -131,7 +132,10 @@ a live check can enable a newer development build or promotion to stable within
 the same revision; the database and deployment fence recheck eligibility before
 publication. Cached revision numbers alone cannot authorize that replacement.
 Matching live artifacts still route to publication recovery when saved deployment
-metadata has not been confirmed.
+metadata has not been confirmed. Each device saves only its own deployments, so after another
+device updates the server, **Check and recover update** saves the release when no
+update is in progress and both the live Worker and the database's verified release
+record name the bundled build.
 
 ## Optional local features and full article saves
 

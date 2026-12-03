@@ -5,7 +5,7 @@ import { EMBEDDED_CLOUDFLARE_ARTIFACT } from '../../cloudflare/deployment/embedd
 import { isManagedDeploymentUrl } from '../../cloudflare/deployment/worker-origin';
 import release from '../../cloudflare/server-release.json';
 
-export function showCloudflareServerUpdateNotice(plugin: Pick<CratePlugin, 'settings' | 'syncRuntime' | 'openSettingsTab'>): void {
+export async function showCloudflareServerUpdateNotice(plugin: Pick<CratePlugin, 'settings' | 'syncRuntime' | 'openSettingsTab'>): Promise<void> {
 	const deployment = plugin.settings.cloudflareDeployment;
 	if (
 		!plugin.syncRuntime.isConfigured()
@@ -16,6 +16,10 @@ export function showCloudflareServerUpdateNotice(plugin: Pick<CratePlugin, 'sett
 	) {
 		return;
 	}
+	// The saved build records only this device's own updates. Another device may
+	// have already updated the server, so a live server running this build needs no notice.
+	const live = await plugin.syncRuntime.getVersionInfo().catch(() => undefined);
+	if (live?.deploymentFingerprint === EMBEDDED_CLOUDFLARE_ARTIFACT.fingerprint) return;
 
 	const revision = plugin.syncRuntime.getCachedVersionInfo()?.serverRevision
 		?? (isManagedDeploymentUrl(plugin.settings)

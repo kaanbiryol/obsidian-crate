@@ -89,11 +89,20 @@ it('keeps a confirmed stable same-revision mismatch blocked with upgrade guidanc
 	expect(plugin.syncRuntime.getVersionInfo).toHaveBeenCalledOnce();
 });
 
-it('offers an update immediately when the saved server revision is older', async () => {
-	const { row, available, plugin } = await setup({ revision: release.revision - 1 });
+it('offers an update immediately when the saved server revision is older, then confirms it live', async () => {
+	const { row, available, plugin, matching } = await setup({ revision: release.revision - 1, live: { ...liveVersion, serverRevision: release.revision - 1 } });
 	expect(row.nameEl.textContent).toBe('Cloudflare update available');
 	expect(available).toHaveBeenLastCalledWith(true);
-	expect(plugin.syncRuntime.getVersionInfo).not.toHaveBeenCalled();
+	await vi.waitFor(() => expect(row.descEl.textContent).toContain(`Current version: ${release.revision - 1}`));
+	expect(plugin.syncRuntime.getVersionInfo).toHaveBeenCalledOnce();
+	expect(available).toHaveBeenLastCalledWith(true);
+	expect(matching).not.toHaveBeenCalled();
+});
+
+it('routes an older saved revision to verification when another device already updated the server', async () => {
+	const { matching, plugin } = await setup({ revision: release.revision - 1, live: { serverRevision: release.revision, deploymentFingerprint: 'a'.repeat(64) } });
+	await vi.waitFor(() => expect(matching).toHaveBeenCalledOnce());
+	expect(plugin.syncRuntime.getVersionInfo).toHaveBeenCalledOnce();
 });
 
 it.each([true, false])('automatically confirms a development update or stable promotion (development=%s)', async developmentTarget => {

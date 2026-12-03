@@ -27,6 +27,8 @@ export async function checkAndRecoverUpdate(plugin: CratePlugin, onUpdate: () =>
 			});
 		} else if (result.status === 'completed') {
 			progress.succeed('Server updated', result.message);
+		} else if (result.status === 'current') {
+			progress.succeed('Server is up to date', result.message);
 		} else {
 			progress.succeed('Server update checked', result.message, {
 				action: { label: 'Update server', onClick: onUpdate },

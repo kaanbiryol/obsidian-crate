@@ -106,7 +106,7 @@ export function renderUpdateVersions(setting: Setting, plugin: CratePlugin, onMa
 			try {
 				showVersion(await checkServerVersion(plugin));
 			} catch {
-				setting.setDesc(`${saved}. Could not check the server. Try again.`);
+				setting.setDesc(updateAvailable ? saved : `${saved}. Could not check the server. Try again.`);
 			} finally {
 				button.setDisabled(false).setButtonText('Check for updates');
 			}
@@ -114,6 +114,7 @@ export function renderUpdateVersions(setting: Setting, plugin: CratePlugin, onMa
 		button.setButtonText('Check for updates').onClick(check);
 		const cached = plugin.syncRuntime.getCachedVersionInfo();
 		if (cached) showVersion(cached);
-		else if (!updateAvailable && (localRevision(plugin) === undefined || localRevision(plugin) === release.revision)) void check();
+		// An older saved revision may only mean another device updated the server, so check it too.
+		else if ((localRevision(plugin) ?? 0) <= release.revision) void check();
 	});
 }

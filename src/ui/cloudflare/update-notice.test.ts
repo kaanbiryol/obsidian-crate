@@ -32,6 +32,7 @@ function createPlugin(overrides: {
 	lastDeployedFingerprint?: string | null;
 	lastKnownRevision?: number;
 	cachedRevision?: number;
+	liveFingerprint?: string;
 	workerUrl?: string;
 	deployment?: boolean;
 } = {}) {
@@ -49,6 +50,10 @@ function createPlugin(overrides: {
 		syncRuntime: {
 			isConfigured: vi.fn(() => overrides.configured ?? true),
 			getCachedVersionInfo: vi.fn(() => overrides.cachedRevision === undefined ? undefined : { serverRevision: overrides.cachedRevision }),
+			getVersionInfo: vi.fn(async () => {
+				if (overrides.liveFingerprint === undefined) throw new Error('Offline');
+				return { serverRevision: release.revision, deploymentFingerprint: overrides.liveFingerprint };
+			}),
 		},
 		openSettingsTab: vi.fn(),
 	};
@@ -75,7 +80,7 @@ describe('showCloudflareServerUpdateNotice', () => {
 			? { lastKnownRevision: release.revision + 1 }
 			: { lastKnownRevision: release.revision - 1, cachedRevision: release.revision + 1 });
 
-		showCloudflareServerUpdateNotice(plugin as never);
+		await showCloudflareServerUpdateNotice(plugin as never);
 
 		expect(notices).toHaveLength(1);
 		expect(notices[0]?.spans).toEqual([
@@ -91,7 +96,7 @@ describe('showCloudflareServerUpdateNotice', () => {
 		{ cachedRevision: release.revision - 1 },
 	])('does not use an outdated saved revision when the connected server differs: %j', async overrides => {
 		const { showCloudflareServerUpdateNotice } = await loadUpdateNotice();
-		showCloudflareServerUpdateNotice(createPlugin({ lastKnownRevision: release.revision + 1, ...overrides }) as never);
+		await showCloudflareServerUpdateNotice(createPlugin({ lastKnownRevision: release.revision + 1, ...overrides }) as never);
 		expect(notices[0]?.spans[0]).toBe('Review your Crate server update. ');
 	});
 
@@ -99,7 +104,7 @@ describe('showCloudflareServerUpdateNotice', () => {
 		const { showCloudflareServerUpdateNotice } = await loadUpdateNotice();
 		const plugin = createPlugin();
 
-		showCloudflareServerUpdateNotice(plugin as never);
+		await showCloudflareServerUpdateNotice(plugin as never);
 
 		expect(notices).toHaveLength(1);
 		expect(notices[0]?.spans).toEqual([
@@ -114,7 +119,7 @@ describe('showCloudflareServerUpdateNotice', () => {
 
 	it('points the update to the desktop on mobile', async () => {
 		const { showCloudflareServerUpdateNotice } = await loadUpdateNotice(true);
-		showCloudflareServerUpdateNotice(createPlugin() as never);
+		await showCloudflareServerUpdateNotice(createPlugin() as never);
 		expect(notices).toEqual(['A Crate server update is available. Open Crate settings in Obsidian on your desktop to update it.']);
 	});
 
@@ -125,16 +130,28 @@ describe('showCloudflareServerUpdateNotice', () => {
 			lastDeployedFingerprint: embeddedArtifact.fingerprint,
 		});
 
-		showCloudflareServerUpdateNotice(plugin as never);
+		await showCloudflareServerUpdateNotice(plugin as never);
 
 		expect(notices).toHaveLength(0);
+	});
+
+	it('stays quiet when another device already updated the live server', async () => {
+		const { showCloudflareServerUpdateNotice } = await loadUpdateNotice();
+		await showCloudflareServerUpdateNotice(createPlugin({ liveFingerprint: embeddedArtifact.fingerprint }) as never);
+		expect(notices).toHaveLength(0);
+	});
+
+	it('still notifies when the live server runs a different build', async () => {
+		const { showCloudflareServerUpdateNotice } = await loadUpdateNotice();
+		await showCloudflareServerUpdateNotice(createPlugin({ liveFingerprint: 'a'.repeat(64) }) as never);
+		expect(notices[0]?.spans[0]).toBe('Review your Crate server update. ');
 	});
 
 	it('stays quiet for disconnected or unmanaged installations', async () => {
 		const { showCloudflareServerUpdateNotice } = await loadUpdateNotice();
 
-		showCloudflareServerUpdateNotice(createPlugin({ configured: false }) as never);
-		showCloudflareServerUpdateNotice(createPlugin({ deployment: false }) as never);
+		await showCloudflareServerUpdateNotice(createPlugin({ configured: false }) as never);
+		await showCloudflareServerUpdateNotice(createPlugin({ deployment: false }) as never);
 
 		expect(notices).toHaveLength(0);
 	});
@@ -143,6 +160,6 @@ describe('showCloudflareServerUpdateNotice', () => {
 it.each([true, false])('only advertises a development update for its target server (matches=%s)', async matches => {
 	embeddedArtifact.development = { number: 28, worker: matches ? 'crate-0123456789abcdef' : 'crate-fedcba9876543210' };
 	const { showCloudflareServerUpdateNotice } = await loadUpdateNotice();
-	showCloudflareServerUpdateNotice(createPlugin({ lastKnownRevision: release.revision - 1 }) as never);
+	await showCloudflareServerUpdateNotice(createPlugin({ lastKnownRevision: release.revision - 1 }) as never);
 	expect(notices).toHaveLength(matches ? 1 : 0);
 });

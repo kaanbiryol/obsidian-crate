@@ -214,6 +214,35 @@ describe('resuming an interrupted update', () => {
 				expect(r.whileActive).toHaveBeenCalledOnce();
 		});
 
+		describe('after another device finished the update', () => {
+				const finished = (recorded: string) => {
+						const h = harness();
+						h.clear();
+						const query = h.api.queryD1.getMockImplementation()!;
+						h.api.queryD1.mockImplementation(async (...args) => args[2].includes('crate_release')
+								? [{ results: [{ revision: 7, fingerprint: recorded }] }] as never : query(...args));
+						const metadata = { ...target, lastKnownRevision: 6, lastDeployedVersion: '0.0.9', lastDeployedFingerprint: 'c'.repeat(64) };
+						const whileActive = vi.fn(async () => undefined as never), persist = vi.fn(async () => {});
+						const run = () => resumeInterruptedUpdate({ api: h.api as unknown as CloudflareApiClient, metadata, artifacts, whileActive, persist });
+						return { run, metadata, whileActive, persist };
+				};
+
+				it('saves the recorded release without changing the server', async () => {
+						const r = finished(artifacts.fingerprint);
+						expect(await r.run()).toMatchObject({ status: 'current' });
+						expect(r.metadata).toMatchObject({ lastKnownRevision: 7, lastDeployedVersion: '0.1.0', lastDeployedFingerprint: artifacts.fingerprint });
+						expect(r.persist).toHaveBeenCalledOnce();
+						expect(r.whileActive).not.toHaveBeenCalled();
+				});
+
+				it('keeps offering the update when the database records a different release', async () => {
+						const r = finished('c'.repeat(64));
+						expect(await r.run()).toMatchObject({ status: 'ready' });
+						expect(r.metadata.lastDeployedFingerprint).toBe('c'.repeat(64));
+						expect(r.persist).not.toHaveBeenCalled();
+				});
+		});
+
 		it.each([{ stepState: 'started' }, {}])('returns any other recovery result without changing the server: %j', async overrides => {
 				const r = resume(overrides);
 				const result = await r.run();

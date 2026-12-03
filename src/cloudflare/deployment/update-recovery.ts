@@ -30,7 +30,7 @@ function awaitsPublicationVerification(record: Record<string, unknown>): boolean
 		|| record.completionOnly === true && isSettledStep(record) && COMPLETION_ONLY_STEPS.includes(String(record.step));
 }
 export interface DeploymentRecoveryResult {
-	status: 'ready' | 'recovered' | 'blocked' | 'resume' | 'verify' | 'completed';
+	status: 'ready' | 'recovered' | 'blocked' | 'resume' | 'verify' | 'completed' | 'current';
 	title?: string;
 	resumeValue?: string;
 	message: string;
@@ -186,6 +186,23 @@ export async function completePublishedDeployment(
 	target.lastDeployedFingerprint = fingerprint;
 }
 
+/** Saves a release that another device finished: with no update in progress, the live
+ * Worker and the database's verified release record must both name this plugin's build. */
+async function adoptRecordedRelease(api: RecoveryApi, metadata: CloudflareDeploymentMetadata, artifacts: CloudflareDeploymentArtifacts): Promise<boolean> {
+	const settings = await nullOn404(api.getWorkerSettings(metadata.accountId!, metadata.workerName));
+	const storage = settings && workerStorageBindings(settings);
+	const build = parseReleaseWorkerMessage(settings?.annotations?.['workers/message'] ?? '');
+	if (storage?.databaseId !== metadata.d1DatabaseId || storage.bucketName !== metadata.r2BucketName
+		|| build?.fingerprint !== artifacts.fingerprint) return false;
+	const releases = await queryD1Rows(api, metadata.accountId!, metadata.d1DatabaseId, 'SELECT revision, fingerprint FROM crate_release WHERE id = 1;');
+	const revision = Number(releases[0]?.revision);
+	if (releases.length !== 1 || releases[0]?.fingerprint !== artifacts.fingerprint || !Number.isSafeInteger(revision) || revision < 1) return false;
+	metadata.lastKnownRevision = revision;
+	metadata.lastDeployedVersion = artifacts.version;
+	metadata.lastDeployedFingerprint = artifacts.fingerprint;
+	return true;
+}
+
 /** Finish an update that a previous run left behind its deployment fence, or report why it needs review. */
 export async function resumeInterruptedUpdate({ api, metadata, artifacts, whileActive, persist }: {
 	api: CloudflareApiClient;
@@ -200,6 +217,10 @@ export async function resumeInterruptedUpdate({ api, metadata, artifacts, whileA
 		await whileActive(() => completePublishedDeployment(api, metadata, artifacts, resumeValue));
 		await persist();
 		return { status: 'recovered', message: 'The previously published update was verified and its lock released. You can now update to the version included with this plugin.', diagnostics: recovery.diagnostics };
+	}
+	if (recovery.status === 'ready' && await adoptRecordedRelease(api, metadata, artifacts)) {
+		await persist();
+		return { status: 'current', message: 'Your server already runs the version included with this plugin.', diagnostics: recovery.diagnostics };
 	}
 	if (recovery.status !== 'resume' || !recovery.resumeValue) return recovery;
 	await whileActive(() => provisionCloudflareDeployment({
