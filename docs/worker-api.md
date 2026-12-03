@@ -192,7 +192,7 @@ These routes are answered by `routes/public.ts` before authentication.
 | `GET` | `/notifications/sw.js` | Serves the PWA service worker |
 | `GET` | `/notifications/manifest.json` | Serves the PWA manifest |
 | `GET` | `/notifications/version.json` | Returns the current PWA asset version |
-| `GET` | `/notifications/crate-icon-192.png`, `/notifications/crate-icon-512.png`, `/notifications/crate-mark-256.png`, `/notifications/apple-touch-icon-180.png` | Serve the app icons and brand mark |
+| `GET` | `/notifications/crate-badge-96.png`, `/notifications/crate-icon-192.png`, `/notifications/crate-icon-512.png`, `/notifications/crate-mark-256.png`, `/notifications/apple-touch-icon-180.png` | Serve the app icons, notification badge and brand mark |
 | `GET` | `/notifications/open-obsidian`, `/notifications/open-obsidian.js` | Serve the browser handoff page for opening Obsidian and its script |
 | `GET` | `/notifications/pair`, `/notifications/pair.js` | Serve the device pairing page, which hands the code in its fragment to Obsidian, and its script |
 | `GET` | `/notifications/save-reading`, `/notifications/save-reading.js` | Serve the live, uncached Save to Crate page that performs the Shortcut handoff, and its script |

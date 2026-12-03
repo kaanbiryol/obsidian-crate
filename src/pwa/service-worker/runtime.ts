@@ -35,6 +35,7 @@ export function initialize(scope: ServiceWorkerGlobalScope, config: ServiceWorke
 	const precacheUrls = [
 		shellUrl,
 		`/notifications/app.js?v=${config.version}`,
+		`/notifications/crate-badge-96.png?v=${config.version}`,
 		`/notifications/crate-icon-192.png?v=${config.version}`,
 		`/notifications/crate-icon-512.png?v=${config.version}`,
 		`/notifications/crate-mark-256.png?v=${config.version}`,
@@ -127,6 +128,7 @@ export function initialize(scope: ServiceWorkerGlobalScope, config: ServiceWorke
 		}
 		if (url.pathname === '/notifications/app.js'
 			|| url.pathname.startsWith('/notifications/assets/')
+			|| url.pathname === '/notifications/crate-badge-96.png'
 			|| url.pathname === '/notifications/crate-icon-192.png'
 			|| url.pathname === '/notifications/crate-icon-512.png'
 			|| url.pathname === '/notifications/crate-mark-256.png'
@@ -158,6 +160,8 @@ export function initialize(scope: ServiceWorkerGlobalScope, config: ServiceWorke
 				navigate: notification.navigate || undefined,
 				tag: notification.tag || 'crate-reminder',
 				icon: notification.icon || `/notifications/crate-icon-192.png?v=${config.version}`,
+				// Android draws the status bar icon from this mask, or shows the browser icon.
+				badge: `/notifications/crate-badge-96.png?v=${config.version}`,
 				data: {
 					project: data.project || '',
 					reminderId: data.reminderId || '',

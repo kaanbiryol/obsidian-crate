@@ -27,6 +27,8 @@ it.each([201, 307])('constructs a Worker-compatible push request and returns sta
 		expect(request.method).toBe('POST');
 		expect(request.redirect).toBe('manual');
 		expect(request.headers.get('Authorization')).toMatch(/^vapid t=/);
+		// FCM defers normal priority pushes during Doze, delaying reminders.
+		expect(request.headers.get('Urgency')).toBe('high');
 		expect((await request.arrayBuffer()).byteLength).toBeGreaterThan(0);
 		return response;
 	});

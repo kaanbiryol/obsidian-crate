@@ -365,7 +365,7 @@ describe('worker entrypoint', () => {
 		// A service worker install verifies this, since a server still on the previous
 		// version answers any `?v=` while a deploy propagates.
 		const paths = ['/notifications', '/notifications/app.js?v=older', '/notifications/manifest.json?v=older',
-			'/notifications/crate-icon-192.png?v=older'];
+			'/notifications/crate-badge-96.png?v=older', '/notifications/crate-icon-192.png?v=older'];
 		for (const path of paths) {
 			const response = await worker.fetch(new Request(`https://worker.test${path}`), createEnv());
 			expect(response.headers.get(PWA_ASSET_VERSION_HEADER), path).toBe(PWA_ASSET_VERSION);

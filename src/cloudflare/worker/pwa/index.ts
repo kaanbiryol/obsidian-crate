@@ -4,6 +4,7 @@ import { PWA_ASSET_VERSION } from '../../../pwa/shell/version';
 export { createPwaHtml } from './html';
 export {
 	APPLE_TOUCH_ICON_180_PNG,
+	CRATE_BADGE_96_PNG,
 	CRATE_ICON_192_PNG,
 	CRATE_ICON_512_PNG,
 	CRATE_MARK_256_PNG,

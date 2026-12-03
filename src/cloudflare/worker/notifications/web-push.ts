@@ -66,6 +66,9 @@ export async function sendPushNotificationWithoutContact(
 		'Content-Type': 'application/octet-stream',
 		'Content-Length': String(encryptedPayload.byteLength),
 		TTL: '86400',
+		// Reminders are time-sensitive. Without high urgency, FCM defers normal
+		// priority messages while Android is in Doze, so alerts arrive late.
+		Urgency: 'high',
 		Authorization: await authorization,
 		'Content-Encoding': 'aes128gcm',
 	});

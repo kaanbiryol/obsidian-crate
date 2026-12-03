@@ -1,6 +1,7 @@
 import { corsHeaders } from '../http/cors';
 import {
 	APPLE_TOUCH_ICON_180_PNG,
+	CRATE_BADGE_96_PNG,
 	CRATE_ICON_192_PNG,
 	CRATE_ICON_512_PNG,
 	CRATE_MARK_256_PNG,
@@ -166,6 +167,10 @@ function pngAssetResponse(request: Request, asset: Uint8Array<ArrayBuffer>): Res
 
 export function handleAppleTouchIcon(request: Request): Response {
 	return pngAssetResponse(request, APPLE_TOUCH_ICON_180_PNG);
+}
+
+export function handleCrateBadge96(request: Request): Response {
+	return pngAssetResponse(request, CRATE_BADGE_96_PNG);
 }
 
 export function handleCrateIcon192(request: Request): Response {
