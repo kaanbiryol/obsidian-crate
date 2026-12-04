@@ -5,6 +5,7 @@
 	},
 	"include": [
 		"../raw-sql.d.ts",
+		"../../plugin/electron.d.ts",
 		"./**/*.ts",
 		"./**/*.tsx",
 		"./**/*.js",

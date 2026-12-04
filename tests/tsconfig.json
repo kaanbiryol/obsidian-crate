@@ -15,7 +15,8 @@
     "editor-contract/*.tsx",
     "editor-contract/*.mts",
     "../src/cloudflare/worker/pwa/raw-css.d.ts",
-    "../src/cloudflare/virtual-cloudflare-artifacts.d.ts"
+    "../src/cloudflare/virtual-cloudflare-artifacts.d.ts",
+    "../src/plugin/electron.d.ts"
   ],
   "exclude": []
 }
