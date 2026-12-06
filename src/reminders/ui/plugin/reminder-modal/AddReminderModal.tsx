@@ -132,6 +132,10 @@ export const AddReminderModal: React.FC<AddReminderModalProps> = ({
 		});
 	}, [projects, togglePriority]);
 
+	const openDatePicker = useCallback(() => transitionToView('date'), [transitionToView]);
+	const openProjectPicker = useCallback(() => transitionToView('project'), [transitionToView]);
+	const openRecurrencePicker = useCallback(() => transitionToView('recurrence'), [transitionToView]);
+
 	const handleKeyDown = (e: React.KeyboardEvent) => {
 		if (e.key === 'Enter' && !e.shiftKey) {
 			e.preventDefault();
@@ -217,9 +221,9 @@ export const AddReminderModal: React.FC<AddReminderModalProps> = ({
 					descriptionInputRef={descriptionInputRef}
 					defaultProject={defaultProject}
 					completedAt={reminder?.completed ? reminder.completedAt : undefined}
-					onOpenDatePicker={() => transitionToView('date')}
-					onOpenProjectPicker={() => transitionToView('project')}
-					onOpenRecurrencePicker={() => transitionToView('recurrence')}
+					onOpenDatePicker={openDatePicker}
+					onOpenProjectPicker={openProjectPicker}
+					onOpenRecurrencePicker={openRecurrencePicker}
 					onTogglePriority={handlePriorityToggle}
 				/>
 			</div>

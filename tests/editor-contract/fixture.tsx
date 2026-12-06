@@ -4,6 +4,8 @@ import { RichTextInput, type RichTextInputHandle } from '@/reminders/ui/shared/R
 import { replaceReminderProject, toReminderCursorOffset } from '@/reminders/ui/reminder-editor/reminderEditorEdits';
 import { ReminderDraftFixture, ReminderModalFixture, PwaSaveFixture } from './reminder-draft-fixture';
 import css from '@/styles/main.scss?inline';
+// The plugin bundles the reminders shell styles, including the project suggestion list, from its view.
+import remindersCss from '@/reminders/ui/plugin/styles/reminders-view.scss?inline';
 import { parseReminderContent } from '@/reminders/core/grammar/reminderParser';
 
 const params = new URLSearchParams(location.search);
@@ -54,7 +56,7 @@ const container = document.getElementById('app')!;
 const root = params.get('host') === 'plugin' ? container.attachShadow({ mode: 'open' }) : container;
 const style = document.createElement('style');
 // This Sass-only harness does not generate Tailwind's modal positioning utilities.
-style.textContent = css + `
+style.textContent = css + remindersCss + `
   .rich-text-input-editor {min-height: 40px; white-space: pre-wrap;} main {max-width: 500px;}
   .base-modal-container {inset: 0; display: flex; flex-direction: column; justify-content: flex-end;}
   .base-modal-backdrop {position: absolute; inset: 0;}

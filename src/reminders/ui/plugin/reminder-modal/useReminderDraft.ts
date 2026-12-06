@@ -40,11 +40,15 @@ interface UseReminderDraftOptions {
 
 export function useReminderDraft({
 	reminder,
-	projects,
+	projects: projectsProp,
 	defaultProject,
 	initialDueDate,
 }: UseReminderDraftOptions) {
 	const resolvedDefaultProject = getDefaultProject(defaultProject);
+	// Keep one array per list of names. A caller may pass a new array each render,
+	// and the text is reconciled during render whenever the parsed metadata changes.
+	const [projects, setProjects] = useState(projectsProp);
+	if (projects !== projectsProp && projects.join('\u0000') !== projectsProp.join('\u0000')) setProjects(projectsProp);
 	const initialContent = useMemo(
 		() => buildInitialReminderContent(reminder, resolvedDefaultProject, initialDueDate),
 		[reminder, resolvedDefaultProject, initialDueDate],
@@ -63,7 +67,7 @@ export function useReminderDraft({
 	const [hasTime, setHasTime] = useState(initialHasTime);
 	const [recurrence, setRecurrence] = useState<RecurrenceRule | undefined>(initialRecurrence);
 
-	const dueDateSetFromText = useRef(false);
+	const [dueDateSetFromText, setDueDateSetFromText] = useState(false);
 	const draftRef = useRef<ReminderDraftContentState>({
 		content: initialContent,
 		dueDate: initialDueDateValue,
@@ -110,21 +114,33 @@ export function useReminderDraft({
 		[content, projects, resolvedDefaultProject],
 	);
 
-	useEffect(() => {
+	const reconcile = useCallback(() => {
 		const next = reconcileDraftWithText(
 			{ content, dueDate, hasTime, recurrence, project, priority }, metadata,
-			{ initialContentHadSchedule, dueDateSetFromText: dueDateSetFromText.current },
+			{ initialContentHadSchedule, dueDateSetFromText },
 		);
-		dueDateSetFromText.current = next.dueDateSetFromText;
+		setDueDateSetFromText(next.dueDateSetFromText);
 		setPriority(next.state.priority);
 		setProject(next.state.project);
 		setRecurrence(next.state.recurrence);
 		setDueDate(next.state.dueDate);
 		setHasTime(next.state.hasTime);
-	}, [content, dueDate, hasTime, initialContentHadSchedule, metadata, priority, project, recurrence]);
+	}, [content, dueDate, dueDateSetFromText, hasTime, initialContentHadSchedule, metadata, priority, project, recurrence]);
+
+	// Apply new text during render, so a keystroke commits once rather than
+	// painting stale fields and rendering the whole editor again from an effect.
+	const [reconciledMetadata, setReconciledMetadata] = useState(metadata);
+	if (reconciledMetadata !== metadata) {
+		setReconciledMetadata(metadata);
+		reconcile();
+	}
+
+	// The first render and field-only changes still reconcile after commit.
+	// After a render-time pass this repeats the same values, so React skips it.
+	useEffect(() => reconcile(), [reconcile]);
 
 	const applyDateSelection = useCallback((nextDate: string | null, nextHasTime?: boolean) => {
-		dueDateSetFromText.current = false;
+		setDueDateSetFromText(false);
 		applyContentUpdate({
 			dueDate: nextDate,
 			recurrence: null,
@@ -137,7 +153,7 @@ export function useReminderDraft({
 	}, [applyContentUpdate]);
 
 	const applyRecurrenceSelection = useCallback((rule: RecurrenceRule | null) => {
-		dueDateSetFromText.current = false;
+		setDueDateSetFromText(false);
 		applyContentUpdate({ recurrence: rule, dueDate: null, hasTime: false });
 	}, [applyContentUpdate]);
 

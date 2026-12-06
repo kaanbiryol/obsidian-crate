@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { PluginContext } from '../../../../ui/plugin/plugin-context';
 import { PageTitleContext } from '../../shared/lexical/pageTitles';
 import type { RichTextInputHandle } from '../../shared/RichTextInput';
@@ -6,6 +6,8 @@ import type { ReminderDraft } from './useReminderDraft';
 import { getProjectColor } from '../../format/projectColors';
 import { ReminderActionChips } from '../../reminder-editor/ReminderActionChips';
 import { ReminderCompletedNote } from '../../reminder-editor/ReminderCompletedNote';
+import { useSettledWhileTyping } from '../../reminder-editor/useSettledWhileTyping';
+import type { TitleChangeSource } from '../../reminder-editor/useProjectAutocomplete';
 import { PluginReminderEditorFields as ReminderEditorFields } from '../PluginReminderEditorFields';
 
 interface AddReminderModalBodyProps {
@@ -45,7 +47,19 @@ export const AddReminderModalBody: React.FC<AddReminderModalBodyProps> = ({
 	// A replaced connection rejects, which the editor treats as no title.
 	const resolvePageTitle = useCallback((url: string) =>
 		plugin.syncRuntime.withCurrentApi(api => api.fetchPageTitle(url), 'Sync connection changed.'), [plugin]);
-	const projectColor = getProjectColor(draft.project || defaultProject)[isDark ? 'dark' : 'light'].accent;
+	const { dueDate, hasTime, project, priority, recurrence, setContent } = draft;
+	const parsed = useMemo(
+		() => ({ dueDate, hasTime, project, priority, recurrence }),
+		[dueDate, hasTime, project, priority, recurrence],
+	);
+	// Chips and the project accent follow typed text once typing pauses, not per keystroke.
+	const { value: chips, markTyping, settle } = useSettledWhileTyping(parsed);
+	const handleContentChange = useCallback((value: string, source?: TitleChangeSource) => {
+		if (source === 'suggestion') settle();
+		else markTyping();
+		setContent(value);
+	}, [markTyping, settle, setContent]);
+	const projectColor = getProjectColor(chips.project || defaultProject)[isDark ? 'dark' : 'light'].accent;
 
 	return (
 		<div
@@ -56,7 +70,7 @@ export const AddReminderModalBody: React.FC<AddReminderModalBodyProps> = ({
 			<PageTitleContext.Provider value={plugin.syncRuntime.getApiClient() ? resolvePageTitle : undefined}>
 				<ReminderEditorFields
 					content={draft.content}
-					onContentChange={draft.setContent}
+					onContentChange={handleContentChange}
 					description={draft.description}
 					onDescriptionChange={draft.setDescription}
 					onKeyDown={onKeyDown}
@@ -70,12 +84,12 @@ export const AddReminderModalBody: React.FC<AddReminderModalBodyProps> = ({
 			</PageTitleContext.Provider>
 
 			<ReminderActionChips
-				dueDate={draft.dueDate}
-				hasTime={draft.hasTime}
-				project={draft.project}
+				dueDate={chips.dueDate}
+				hasTime={chips.hasTime}
+				project={chips.project}
 				defaultProject={defaultProject}
-				priority={draft.priority}
-				recurrence={draft.recurrence}
+				priority={chips.priority}
+				recurrence={chips.recurrence}
 				onOpenDatePicker={onOpenDatePicker}
 				onOpenProjectPicker={onOpenProjectPicker}
 				onOpenRecurrencePicker={onOpenRecurrencePicker}

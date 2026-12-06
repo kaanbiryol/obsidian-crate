@@ -7,12 +7,15 @@ import { saveCursorPosition } from '../../../ui/shared/cursor-position';
 import { replaceReminderProject, toReminderTextOffset, toReminderCursorOffset } from './reminderEditorEdits';
 import type { RichTextInputHandle } from '../shared/RichTextInput';
 
+/** Typing reports no source; a picked suggestion reports 'suggestion'. */
+export type TitleChangeSource = 'suggestion';
+
 const MAX_RESULTS = 10;
 
 interface UseProjectAutocompleteOptions {
 	content: string;
 	projects: string[];
-	onContentChange: (content: string) => void;
+	onContentChange: (content: string, source?: TitleChangeSource) => void;
 	richTextInputRef: React.RefObject<RichTextInputHandle | null>;
 }
 
@@ -73,7 +76,7 @@ export function useProjectAutocomplete({
 			plainText, hashInfo.startIndex, offset - hashInfo.startIndex, project, projects,
 		);
 		richTextInputRef.current?.setCursorPosition(toReminderCursorOffset(next.text, next.cursor));
-		onContentChange(next.text);
+		onContentChange(next.text, 'suggestion');
 		dismiss();
 	}, [richTextInputRef, onContentChange, dismiss, projects]);
 
