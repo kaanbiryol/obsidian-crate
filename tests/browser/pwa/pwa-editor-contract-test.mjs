@@ -249,6 +249,29 @@ for (const browserType of [chromium, webkit]) {
     assert.equal(inboxBody.project, 'Inbox');
     assert.equal(inboxBody.priority, 1);
     await expect(title).toBeHidden();
+    // Chips follow typed text once typing pauses. A fake clock holds the pause open.
+    const settlePage = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    settlePage.on('pageerror', error => errors.push(error.message));
+    await settlePage.clock.install();
+    await settlePage.goto(`${origin}/notifications?folder=Reminders&tab=inbox`);
+    await settlePage.locator('[data-action="open-create-modal"]').first().tap();
+    const settleTitle = settlePage.getByRole('textbox', { name: 'Reminder title', exact: true });
+    const settleChip = settlePage.locator('.reminder-action-chips [data-picker="project"]');
+    await expect(settleTitle).toBeEditable();
+    await expect(settlePage.locator('.reminder-action-chips')).not.toHaveAttribute('inert');
+    await settlePage.clock.pauseAt(new Date(Date.now() + 1000));
+    await settleChip.evaluate(element => {
+      window.chipLabels = new Set();
+      new MutationObserver(() => window.chipLabels.add(element.textContent ?? ''))
+        .observe(element, { subtree: true, characterData: true, childList: true });
+    });
+    await settleTitle.tap();
+    await settleTitle.pressSequentially('Call #Work');
+    await expect(settleTitle).toHaveText('Call #Work');
+    await settlePage.clock.runFor(300);
+    await expect(settleChip).toHaveText('Work');
+    assert.deepEqual(await settlePage.evaluate(() => [...window.chipLabels]), ['Work']);
+    await settlePage.close();
     assert.deepEqual(errors, []);
     console.log(`${browserType.name()}: Editor autocomplete after links, caret, undo/redo, marker preservation, schedule validation, saved Markdown, draft reload, validation and history isolation passed`);
   } finally {

@@ -15,6 +15,8 @@ import type { RichTextInputHandle } from '@/reminders/ui/shared/RichTextInput';
 import { ReminderEditorFields } from '@/reminders/ui/reminder-editor/ReminderEditorFields';
 import { ReminderActionChips } from '@/reminders/ui/reminder-editor/ReminderActionChips';
 import { ReminderCompletedNote } from '@/reminders/ui/reminder-editor/ReminderCompletedNote';
+import { useSettledWhileTyping } from '@/reminders/ui/reminder-editor/useSettledWhileTyping';
+import type { TitleChangeSource } from '@/reminders/ui/reminder-editor/useProjectAutocomplete';
 import { useKeyboardDoneSave } from './useKeyboardDoneSave';
 import { useEditorSheetHeight } from './useEditorSheetHeight';
 import { useEditorFocus } from './useEditorFocus';
@@ -85,6 +87,18 @@ export const ReminderEditorScreen = forwardRef<ReminderEditorScreenHandle, {
 		() => deriveReminderDraftContentMetadata(draft.content, projectOptions, draft.defaultProject),
 		[draft.content, draft.defaultProject, projectOptions],
 	);
+	const { dueDate, dueTime, project, priority, recurrence } = draft;
+	const parsed = useMemo(
+		() => ({ dueDate, dueTime, project, priority, recurrence }),
+		[dueDate, dueTime, project, priority, recurrence],
+	);
+	// Chips and the project accent follow typed text once typing pauses, not per keystroke.
+	const { value: chips, markTyping, settle } = useSettledWhileTyping(parsed);
+	const handleContentChange = useCallback((content: string, source?: TitleChangeSource) => {
+		if (source === 'suggestion') settle();
+		else markTyping();
+		onPatchDraft({ content });
+	}, [markTyping, onPatchDraft, settle]);
 	const isEditing = modal.mode === 'edit';
 	const title = isEditing ? 'Edit reminder' : 'New reminder';
 	const editorInteractive = isActive || isReturningToEditor;
@@ -179,7 +193,7 @@ export const ReminderEditorScreen = forwardRef<ReminderEditorScreenHandle, {
 			<form
 				className="modal-form"
 				style={{
-					'--reminder-project-color': getProjectColor(draft.project || draft.defaultProject)[colorScheme].accent,
+					'--reminder-project-color': getProjectColor(chips.project || draft.defaultProject)[colorScheme].accent,
 				} as React.CSSProperties}
 				autoComplete="off"
 				onSubmit={(event) => {
@@ -217,7 +231,7 @@ export const ReminderEditorScreen = forwardRef<ReminderEditorScreenHandle, {
 				<div className="reminder-modal-body">
 					<ReminderEditorFields
 						content={draft.content}
-						onContentChange={(content) => onPatchDraft({ content })}
+						onContentChange={handleContentChange}
 						description={draft.description}
 						onDescriptionChange={(description) => onPatchDraft({ description })}
 						projects={projectOptions}
@@ -243,12 +257,12 @@ export const ReminderEditorScreen = forwardRef<ReminderEditorScreenHandle, {
 				</div>
 				<ReminderActionChips
 					animateLabels
-					dueDate={draft.dueDate || null}
-					dueDateLabel={draft.dueDate ? formatModalDueSummary(draft) : undefined}
-					project={draft.project}
+					dueDate={chips.dueDate || null}
+					dueDateLabel={chips.dueDate ? formatModalDueSummary({ ...draft, ...chips }) : undefined}
+					project={chips.project}
 					defaultProject={draft.defaultProject || DEFAULT_PROJECT}
-					priority={draft.priority}
-					recurrence={draft.recurrence}
+					priority={chips.priority}
+					recurrence={chips.recurrence}
 					disabled={saving}
 					inert={!canInteract || isClosing}
 					preventFocusOnPress
