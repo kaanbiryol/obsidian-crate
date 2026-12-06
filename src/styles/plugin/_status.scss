@@ -6,6 +6,8 @@
 
 /* Status bar */
 .crate-status-bar {
+	/* Stay rightmost whatever order plugins added their status bar items in. */
+	order: 1;
 	display: flex;
 	align-items: center;
 	gap: 4px;
