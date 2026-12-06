@@ -1,4 +1,5 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useReducer, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { ProjectDot } from './ProjectDot';
 
@@ -26,6 +27,30 @@ export const ProjectAutocompleteDropdown: React.FC<ProjectAutocompleteDropdownPr
 	onSelect,
 }) => {
 	const scrollRef = useRef<HTMLDivElement>(null);
+	const [, relayout] = useReducer((count: number) => count + 1, 0);
+	// Where the editor was when the caret was measured. Scrolling or resizing moves
+	// the editor and its caret together, so the list follows that offset.
+	const [measured, setMeasured] = useState<{ anchorRect: DOMRect | null; top: number; left: number }>(
+		{ anchorRect: null, top: 0, left: 0 },
+	);
+
+	useEffect(() => {
+		const container = containerRef.current;
+		if (!container) return;
+		const root = container.getRootNode() as Document | ShadowRoot;
+		const view = container.ownerDocument.defaultView;
+		const onScroll = (event: Event) => { if (event.target !== scrollRef.current) relayout(); };
+		root.addEventListener('scroll', onScroll, true);
+		view?.addEventListener('resize', relayout);
+		view?.visualViewport?.addEventListener('resize', relayout);
+		view?.visualViewport?.addEventListener('scroll', relayout);
+		return () => {
+			root.removeEventListener('scroll', onScroll, true);
+			view?.removeEventListener('resize', relayout);
+			view?.visualViewport?.removeEventListener('resize', relayout);
+			view?.visualViewport?.removeEventListener('scroll', relayout);
+		};
+	}, [containerRef]);
 
 	useEffect(() => {
 		const scrollContainer = scrollRef.current;
@@ -50,25 +75,38 @@ export const ProjectAutocompleteDropdown: React.FC<ProjectAutocompleteDropdownPr
 		return null;
 	}
 
-	const containerRect = containerRef.current.getBoundingClientRect();
+	const container = containerRef.current;
+	const containerRect = container.getBoundingClientRect();
+	const current = measured.anchorRect === anchorRect;
+	if (!current) setMeasured({ anchorRect, top: containerRect.top, left: containerRect.left });
+	const shiftX = current ? containerRect.left - measured.left : 0;
+	const shiftY = current ? containerRect.top - measured.top : 0;
+	const anchor = {
+		top: anchorRect.top + shiftY,
+		bottom: anchorRect.bottom + shiftY,
+		left: anchorRect.left + shiftX,
+	};
 	const horizontalGutter = containerRect.width <= 600 ? 18 : 26;
 	const availableWidth = Math.max(0, containerRect.width - (horizontalGutter * 2));
 	const width = Math.min(320, availableWidth);
-	const anchorLeft = anchorRect.left - containerRect.left;
+	const anchorLeft = anchor.left - containerRect.left;
 	const maxLeft = Math.max(horizontalGutter, containerRect.width - horizontalGutter - width);
 	const left = Math.min(Math.max(anchorLeft, horizontalGutter), maxLeft);
-	const surfaceRect = containerRef.current
-		.closest<HTMLElement>('.base-modal-surface')
-		?.getBoundingClientRect();
-	const boundaryTop = surfaceRect?.top ?? 0;
-	const boundaryBottom = surfaceRect?.bottom ?? window.innerHeight;
+	// The modal surface clips its content. Inside a modal, render the list in the
+	// modal's layer instead, so it can extend past the surface to the visible area.
+	const layer = container.closest<HTMLElement>('.base-modal-container');
+	const origin = layer?.getBoundingClientRect() ?? containerRect;
+	const boundary = layer
+		? visibleBounds(layer, origin)
+		: container.closest<HTMLElement>('.base-modal-surface')?.getBoundingClientRect()
+			?? { top: 0, bottom: window.innerHeight };
 	const availableBelow = Math.max(
 		0,
-		boundaryBottom - anchorRect.bottom - DROPDOWN_GAP - SURFACE_GUTTER,
+		boundary.bottom - anchor.bottom - DROPDOWN_GAP - SURFACE_GUTTER,
 	);
 	const availableAbove = Math.max(
 		0,
-		anchorRect.top - boundaryTop - DROPDOWN_GAP - SURFACE_GUTTER,
+		anchor.top - boundary.top - DROPDOWN_GAP - SURFACE_GUTTER,
 	);
 	const desiredHeight = Math.min(
 		DROPDOWN_MAX_HEIGHT,
@@ -80,10 +118,11 @@ export const ProjectAutocompleteDropdown: React.FC<ProjectAutocompleteDropdownPr
 		openAbove ? availableAbove : availableBelow,
 	);
 	const verticalPosition: React.CSSProperties = openAbove
-		? { bottom: containerRect.bottom - anchorRect.top + DROPDOWN_GAP }
-		: { top: anchorRect.bottom - containerRect.top + DROPDOWN_GAP };
+		? { bottom: origin.bottom - anchor.top + DROPDOWN_GAP }
+		: { top: anchor.bottom - origin.top + DROPDOWN_GAP };
+	const position = { left: left + containerRect.left - origin.left, width, maxHeight, ...verticalPosition };
 
-	return (
+	const dropdown = (
 		<div
 			ref={scrollRef}
 			onMouseDown={(e) => e.preventDefault()}
@@ -94,7 +133,7 @@ export const ProjectAutocompleteDropdown: React.FC<ProjectAutocompleteDropdownPr
 			role="listbox"
 			aria-label="Project suggestions"
 			data-placement={openAbove ? 'top' : 'bottom'}
-			style={{ left, width, maxHeight, ...verticalPosition }}
+			style={position}
 		>
 			{filteredProjects.map((project, index) => (
 				<div
@@ -113,4 +152,16 @@ export const ProjectAutocompleteDropdown: React.FC<ProjectAutocompleteDropdownPr
 			))}
 		</div>
 	);
+
+	return layer ? createPortal(dropdown, layer) : dropdown;
 };
+
+/** The layer's area that is on screen, above an on-screen keyboard. */
+function visibleBounds(layer: HTMLElement, rect: DOMRect): { top: number; bottom: number } {
+	const viewport = layer.ownerDocument.defaultView?.visualViewport;
+	if (!viewport) return rect;
+	return {
+		top: Math.max(rect.top, viewport.offsetTop),
+		bottom: Math.min(rect.bottom, viewport.offsetTop + viewport.height),
+	};
+}

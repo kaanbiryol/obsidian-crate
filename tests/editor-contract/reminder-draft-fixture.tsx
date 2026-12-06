@@ -13,7 +13,7 @@ import { PluginContext } from '@/ui/plugin/plugin-context';
 
 const params = new URLSearchParams(location.search);
 const reminder = params.has('reminder') ? JSON.parse(params.get('reminder')!) as Reminder : undefined;
-const projects = ['Inbox', 'Work'];
+const projects = params.get('projects')?.split(',') ?? ['Inbox', 'Work'];
 const defaultProject = params.get('defaultProject') ?? 'Inbox';
 const plugin = { syncRuntime: { getApiClient: () => null } } as unknown as ReturnType<typeof PluginContext.use>;
 
@@ -22,7 +22,9 @@ export function ReminderModalFixture() {
   const [saved, setSaved] = useState('');
   const [open, setOpen] = useState(true);
   return <main className="crate-reminders-ui reminders-shadow-root">
-    {open && <PluginContext.Provider value={plugin}><AddReminderModal reminder={reminder} projects={projects} defaultProject={defaultProject}
+    {open && <PluginContext.Provider value={plugin}><AddReminderModal reminder={reminder} defaultProject={defaultProject}
+      // Hosts may build the project list on every render, or leave it to the default.
+      projects={params.get('projectList') === 'fresh' ? [...projects] : params.get('projectList') === 'none' ? undefined : projects}
       animationConfig={{ enabled: false }} onClose={() => setOpen(false)}
       onAdd={async newReminder => { setSaved(JSON.stringify(newReminder)); }}
       onSave={async updated => { setSaved(JSON.stringify(updated)); }} /></PluginContext.Provider>}

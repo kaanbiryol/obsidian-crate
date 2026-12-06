@@ -3,12 +3,12 @@ import React, { useRef, useMemo, useContext } from 'react';
 import { PageTitleContext } from '../shared/lexical/pageTitles';
 import { ProjectAutocompleteDropdown } from './ProjectAutocompleteDropdown';
 import { RichTextInput, type RichTextInputHandle } from '../shared/RichTextInput';
-import { useProjectAutocomplete } from './useProjectAutocomplete';
+import { useProjectAutocomplete, type TitleChangeSource } from './useProjectAutocomplete';
 import { parseReminderContent } from '../../core/grammar/reminderParser';
 
 interface ReminderEditorFieldsProps {
 	content: string;
-	onContentChange: (value: string) => void;
+	onContentChange: (value: string, source?: TitleChangeSource) => void;
 	description: string;
 	onDescriptionChange: (value: string) => void;
 	onKeyDown?: (event: React.KeyboardEvent) => void;

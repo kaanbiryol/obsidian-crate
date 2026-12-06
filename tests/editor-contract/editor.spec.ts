@@ -221,6 +221,103 @@ for (const [timezone, dueDatetime] of [
   });
 }
 
+test('project suggestions extend past the modal surface and stay selectable', async ({ page }, info) => {
+  const projects = ['Inbox', 'Work', 'Home', 'Errands', 'Reading', 'Travel', 'Health', 'Finance'];
+  await page.goto(`/?fixture=modal&host=${String(info.project.metadata.host)}&projects=${projects.join(',')}`);
+  const title = page.getByRole('textbox', { name: 'Reminder title', exact: true });
+  await title.click();
+  await page.keyboard.type('Call #');
+  const listbox = page.getByRole('listbox', { name: 'Project suggestions' });
+  await expect(listbox.getByRole('option')).toHaveCount(projects.length);
+  // The surface clips its content, so a list inside it would be cut to the room left in the sheet.
+  const geometry = await listbox.evaluate(element => {
+    const list = element.getBoundingClientRect();
+    const root = element.getRootNode() as Document | ShadowRoot;
+    const surface = root.querySelector('.base-modal-surface')!.getBoundingClientRect();
+    const edge = (y: number) => element.contains(root.elementFromPoint(list.left + list.width / 2, y));
+    return { outside: list.top < surface.top || list.bottom > surface.bottom, height: list.height,
+      edgesVisible: edge(list.top + 8) && edge(list.bottom - 8) };
+  });
+  expect(geometry).toMatchObject({ outside: true, edgesVisible: true });
+  expect(geometry.height).toBeGreaterThanOrEqual(200);
+  await listbox.getByRole('option', { name: 'Finance', exact: true }).click();
+  await expect(title).toHaveText('Call #Finance');
+  await expect(listbox).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add reminder', exact: true })).toBeVisible();
+  await expect(page.locator('.reminder-action-chips [data-picker="project"]')).toHaveText('Finance');
+});
+
+for (const projectList of ['fresh', 'none']) test(`the editor parses typed text when the host passes ${projectList} project arrays`, async ({ page }, info) => {
+  await page.goto(`/?fixture=modal&host=${String(info.project.metadata.host)}&projectList=${projectList}`);
+  const title = page.getByRole('textbox', { name: 'Reminder title', exact: true });
+  await title.click();
+  await title.pressSequentially('Call Ada tomorrow');
+  await expect(page.locator('.reminder-action-chips [data-picker="date"]')).not.toHaveText('Date');
+  await page.getByRole('button', { name: 'Add reminder', exact: true }).click();
+  await expect.poll(async () => JSON.parse((await page.getByTestId('saved').textContent()) || 'null') as Reminder)
+    .toMatchObject({ content: 'Call Ada' });
+});
+
+test('project suggestions follow the editor when the modal moves', async ({ page }, info) => {
+  const projects = ['Inbox', 'Work', 'Home', 'Errands'];
+  await page.goto(`/?fixture=modal&host=${String(info.project.metadata.host)}&projects=${projects.join(',')}`);
+  const title = page.getByRole('textbox', { name: 'Reminder title', exact: true });
+  await title.click();
+  await page.keyboard.type('Call #');
+  const listbox = page.getByRole('listbox', { name: 'Project suggestions' });
+  await expect(listbox).toBeVisible();
+  const gap = () => listbox.evaluate(element => {
+    const root = element.getRootNode() as Document | ShadowRoot;
+    const editor = root.querySelector('[aria-label="Reminder title"]')!.getBoundingClientRect();
+    return Math.round(editor.top - element.getBoundingClientRect().bottom);
+  });
+  const before = await gap();
+  // An on-screen keyboard lifts the sheet the same way.
+  await listbox.evaluate(element => {
+    const root = element.getRootNode() as Document | ShadowRoot;
+    (root.querySelector('.base-modal-surface') as HTMLElement).style.marginBottom = '120px';
+    window.dispatchEvent(new Event('resize'));
+  });
+  await expect.poll(gap).toBe(before);
+});
+
+test('chips skip partial hashtags while typing and show the project once typing pauses', async ({ page }, info) => {
+  // A fake clock holds the settle timer, so keystroke timing cannot end the typing pause early.
+  await page.clock.install();
+  await page.goto(`/?fixture=modal&host=${String(info.project.metadata.host)}`);
+  const title = page.getByRole('textbox', { name: 'Reminder title', exact: true });
+  const chip = page.locator('.reminder-action-chips [data-picker="project"]');
+  await expect(chip).toHaveText('Inbox');
+  await page.clock.pauseAt(new Date(Date.now() + 1000));
+  await chip.evaluate(element => {
+    const seen = new Set<string>();
+    (window as unknown as { chipLabels: Set<string> }).chipLabels = seen;
+    new MutationObserver(() => seen.add(element.textContent ?? '')).observe(element, { subtree: true, characterData: true, childList: true });
+  });
+  await title.click();
+  await title.pressSequentially('Call #Work');
+  await expect(title).toHaveText('Call #Work');
+  await expect(chip).toHaveText('Inbox');
+  await page.clock.runFor(300);
+  await expect(chip).toHaveText('Work');
+  const labels = await page.evaluate(() => [...(window as unknown as { chipLabels: Set<string> }).chipLabels]);
+  expect(labels).toEqual(['Work']);
+});
+
+test('a picked project suggestion shows on the chip without waiting for typing to pause', async ({ page }, info) => {
+  await page.clock.install();
+  await page.goto(`/?fixture=modal&host=${String(info.project.metadata.host)}`);
+  const title = page.getByRole('textbox', { name: 'Reminder title', exact: true });
+  await expect(title).toBeVisible();
+  await page.clock.pauseAt(new Date(Date.now() + 1000));
+  await title.click();
+  await title.pressSequentially('Call #Wo');
+  await expect(page.getByRole('listbox', { name: 'Project suggestions' })).toBeVisible();
+  await title.press('Tab');
+  await expect(title).toHaveText('Call #Work');
+  await expect(page.locator('.reminder-action-chips [data-picker="project"]')).toHaveText('Work');
+});
+
 test('invalid timezone input blocks button and Enter submission and remains correctable', async ({ page }, info) => {
   await page.goto(`/?fixture=modal&host=${String(info.project.metadata.host)}`);
   const title = page.getByRole('textbox', { name: 'Reminder title', exact: true });

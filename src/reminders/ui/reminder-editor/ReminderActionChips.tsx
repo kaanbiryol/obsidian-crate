@@ -27,7 +27,8 @@ interface ReminderActionChipsProps {
 	onTogglePriority: () => void;
 }
 
-export function ReminderActionChips({
+/** Memoized so typing in the title re-renders the chips only when their values change. */
+export const ReminderActionChips = React.memo(function ReminderActionChips({
 	dueDate,
 	project,
 	defaultProject,
@@ -107,4 +108,4 @@ export function ReminderActionChips({
 			</Button>
 		</div>
 	);
-}
+});

@@ -8,7 +8,7 @@ function render(isDark: boolean): string {
 	const rect = { top: 0, bottom: 400, left: 0, right: 400, width: 400, height: 400 } as DOMRect;
 	const container = {
 		getBoundingClientRect: () => rect,
-		closest: () => ({ getBoundingClientRect: () => rect }),
+		closest: (selector: string) => selector === '.base-modal-surface' ? { getBoundingClientRect: () => rect } : null,
 	} as unknown as HTMLElement;
 	return renderToStaticMarkup(React.createElement(ProjectAutocompleteDropdown, {
 		filteredProjects: ['Work'],

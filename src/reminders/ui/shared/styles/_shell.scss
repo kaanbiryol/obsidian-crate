@@ -340,6 +340,8 @@
 .project-autocomplete-dropdown {
     position: absolute;
     z-index: tokens.$layer-popover;
+    // Inside a modal the list renders in the modal layer, which ignores pointers.
+    pointer-events: auto;
     max-height: 224px;
     padding: 5px;
     overflow-y: auto;
