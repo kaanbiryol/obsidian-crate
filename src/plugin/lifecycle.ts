@@ -60,7 +60,7 @@ export async function bootstrapPlugin(plugin: CratePlugin): Promise<void> {
 		});
 	});
 	setSyncReady(plugin, syncReady);
-	registerCrateUpdateSync(plugin, signal, syncReady);
+	plugin.crateUpdate = registerCrateUpdateSync(plugin, signal, syncReady);
 	registerSharedFeatures(plugin);
 	// The notice compares the live server, which needs the API client sync creates.
 	void syncReady.then(() => { if (!signal.aborted) void showCloudflareServerUpdateNotice(plugin); });

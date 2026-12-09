@@ -4,6 +4,7 @@
 
 import { Plugin } from 'obsidian';
 import type { CloudflareSavedLogin } from '../cloudflare/oauth/saved-login';
+import type { CrateUpdateController } from './crate-update/sync';
 import { type CloudflareDeploymentService } from '../cloudflare/deployment/service';
 import {
 	type RemindersSettings,
@@ -40,6 +41,8 @@ export default class CratePlugin extends Plugin {
 	syncRuntime!: SyncRuntime;
 	cloudflareDeploymentService!: CloudflareDeploymentService;
 	cloudflareSavedLogin!: CloudflareSavedLogin;
+	/** Releases from other devices; unset until the plugin starts or when it has no folder. */
+	crateUpdate?: CrateUpdateController;
 	readonly settingsUiState: SettingsUiState = createSettingsUiState();
 	private settingTab?: CrateSettingTab;
 	/** No plugin data existed when settings loaded, as on a fresh install. */

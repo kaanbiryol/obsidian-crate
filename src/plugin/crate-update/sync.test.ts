@@ -86,6 +86,61 @@ describe('registerCrateUpdateSync', () => {
 		await vi.waitFor(() => expect(mainJs()).toBe('main 1.1.0'));
 	});
 
+	it('reports a failed install and installs on retry', async () => {
+		const { registerCrateUpdateSync } = await load();
+		const { disk, plugin, download, mainJs } = setup({ encrypted: false });
+		const controller = registerCrateUpdateSync(plugin as never, new AbortController().signal, Promise.resolve())!;
+		await download('1.1.0');
+		await vi.waitFor(() => expect(controller.available).toBe('1.1.0'));
+		const write = disk.vault.adapter.write.bind(disk.vault.adapter);
+		const failing = vi.spyOn(disk.vault.adapter, 'write').mockImplementationOnce(async () => { throw new Error('Disk is full.'); });
+		(notices.find(notice => notice instanceof FakeDocumentFragment) as FakeDocumentFragment).links[0]!.click();
+		await vi.waitFor(() => expect(notices).toContain('Crate could not install 1.1.0 from another device: Disk is full. Try again from Crate\'s sync settings, or update Crate in Community plugins.'));
+		expect(notices).toContain('Installing Crate 1.1.0…');
+		expect(mainJs()).toBe('main 1.0.0');
+		expect(controller.available).toBe('1.1.0');
+		failing.mockImplementation(write);
+		await controller.install();
+		expect(mainJs()).toBe('main 1.1.0');
+		expect(controller.available).toBeNull();
+		expect(controller.awaitingRestart).toBe('1.1.0');
+		expect(notices).toContain('Crate updated to 1.1.0 from another device. Restart Obsidian to apply it.');
+		await expect(controller.hasNewerRelease()).resolves.toBe(true);
+	});
+
+	it('reports an install that fails before it starts', async () => {
+		const { registerCrateUpdateSync } = await load();
+		const { disk, plugin, download, mainJs } = setup({ encrypted: false });
+		const controller = registerCrateUpdateSync(plugin as never, new AbortController().signal, Promise.resolve())!;
+		await download('1.1.0');
+		await vi.waitFor(() => expect(controller.available).toBe('1.1.0'));
+		vi.spyOn(disk.vault.adapter, 'read').mockRejectedValueOnce(new Error('Plugin manifest is unreadable.'));
+		await controller.install();
+		expect(notices).toContain('Crate could not install 1.1.0 from another device: Plugin manifest is unreadable. Try again from Crate\'s sync settings, or update Crate in Community plugins.');
+		expect(mainJs()).toBe('main 1.0.0');
+	});
+
+	it('offers the newest release and drops one that fails verification', async () => {
+		const { registerCrateUpdateSync } = await load();
+		const { plugin, download } = setup({ encrypted: false });
+		const controller = registerCrateUpdateSync(plugin as never, new AbortController().signal, Promise.resolve())!;
+		await download('1.1.0');
+		await vi.waitFor(() => expect(controller.available).toBe('1.1.0'));
+		await download('1.2.0');
+		await vi.waitFor(() => expect(controller.available).toBe('1.2.0'));
+		const tampered = JSON.parse(serializeCrateUpdate(await buildCrateUpdate(release('1.3.0')))) as Mutable;
+		tampered.files['main.js'].content = 'steal()';
+		await download('1.3.0', JSON.stringify(tampered));
+		await vi.waitFor(() => expect(controller.available).toBeNull());
+	});
+
+	it('reports no newer release when this device is current', async () => {
+		const { registerCrateUpdateSync } = await load();
+		const { plugin } = setup();
+		const controller = registerCrateUpdateSync(plugin as never, new AbortController().signal, Promise.resolve())!;
+		await expect(controller.hasNewerRelease()).resolves.toBe(false);
+	});
+
 	it('ignores older releases, tampered files and unsupported app versions', async () => {
 		const { registerCrateUpdateSync } = await load();
 		const { plugin, download, mainJs } = setup({ installed: '1.1.0' });

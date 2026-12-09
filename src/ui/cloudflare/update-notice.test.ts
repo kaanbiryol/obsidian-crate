@@ -35,6 +35,7 @@ function createPlugin(overrides: {
 	liveFingerprint?: string;
 	workerUrl?: string;
 	deployment?: boolean;
+	newerRelease?: boolean;
 } = {}) {
 	return {
 		settings: {
@@ -56,6 +57,7 @@ function createPlugin(overrides: {
 			}),
 		},
 		openSettingsTab: vi.fn(),
+		crateUpdate: overrides.newerRelease === undefined ? undefined : { hasNewerRelease: vi.fn(async () => overrides.newerRelease) },
 	};
 }
 
@@ -89,6 +91,14 @@ describe('showCloudflareServerUpdateNotice', () => {
 		]);
 		notices[0]?.links[0]?.click();
 		expect(plugin.openSettingsTab).toHaveBeenCalledOnce();
+	});
+
+	it('leaves a newer server to the Crate update another device shared', async () => {
+		const { showCloudflareServerUpdateNotice } = await loadUpdateNotice();
+		await showCloudflareServerUpdateNotice(createPlugin({ lastKnownRevision: release.revision + 1, newerRelease: true }) as never);
+		expect(notices).toHaveLength(0);
+		await showCloudflareServerUpdateNotice(createPlugin({ lastKnownRevision: release.revision + 1, newerRelease: false }) as never);
+		expect(notices).toHaveLength(1);
 	});
 
 	it.each([

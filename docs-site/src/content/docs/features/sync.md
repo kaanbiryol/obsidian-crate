@@ -94,6 +94,7 @@ Until you sync, the device you updated lists the update in sync activity as a **
 
 - In an encrypted vault, the update installs on its own, because only your own unlocked devices can create it.
 - Without encryption, Crate shows a notice first. Select **Install update** to accept it.
+- If you dismiss the notice or the install fails, open **Settings → Crate → Sync** and select **Install** next to the waiting version. A failed install says why in a notice. Crate keeps reporting your current version until an install finishes, and a retry or the next start completes one that stopped partway.
 - Updates never downgrade Crate or change its settings.
 
 To turn this off on a device, open **Settings → Crate → Sync → Sync options** and turn off **Sync Crate updates**.

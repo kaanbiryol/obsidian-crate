@@ -5,7 +5,7 @@ import { EMBEDDED_CLOUDFLARE_ARTIFACT } from '../../cloudflare/deployment/embedd
 import { isManagedDeploymentUrl } from '../../cloudflare/deployment/worker-origin';
 import release from '../../cloudflare/server-release.json';
 
-export async function showCloudflareServerUpdateNotice(plugin: Pick<CratePlugin, 'settings' | 'syncRuntime' | 'openSettingsTab'>): Promise<void> {
+export async function showCloudflareServerUpdateNotice(plugin: Pick<CratePlugin, 'settings' | 'syncRuntime' | 'openSettingsTab' | 'crateUpdate'>): Promise<void> {
 	const deployment = plugin.settings.cloudflareDeployment;
 	if (
 		!plugin.syncRuntime.isConfigured()
@@ -25,6 +25,8 @@ export async function showCloudflareServerUpdateNotice(plugin: Pick<CratePlugin,
 		?? (isManagedDeploymentUrl(plugin.settings)
 			? deployment.lastKnownRevision : undefined);
 	const serverIsNewer = revision !== undefined && revision > release.revision;
+	// Another device's release will update this plugin, and its own notice says how.
+	if (serverIsNewer && await plugin.crateUpdate?.hasNewerRelease()) return;
 	if (Platform.isMobile) {
 		// Server updates run only on desktop.
 		new Notice(serverIsNewer

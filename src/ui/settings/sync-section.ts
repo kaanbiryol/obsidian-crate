@@ -35,6 +35,25 @@ export function renderSyncSection(context: SettingsSectionContext): () => void {
 				if (await persistSettings({ automaticSync })) rerender();
 			}));
 
+	const update = plugin.crateUpdate;
+	if (update?.awaitingRestart) {
+		new Setting(containerEl)
+			.setName(`Crate ${update.awaitingRestart} installed`)
+			.setDesc('Restart Obsidian to apply the update from another device.');
+	} else if (update?.available) {
+		new Setting(containerEl)
+			.setName(`Crate ${update.available} is ready to install`)
+			.setDesc('Another device installed this version. Install it here, then restart Obsidian.')
+			.addButton(button => button
+				.setButtonText('Install')
+				.setCta()
+				.onClick(async () => {
+					button.setDisabled(true);
+					await update.install();
+					rerender();
+				}));
+	}
+
 	const options = createSettingsDisclosure(containerEl, 'Sync options', { summary: plugin.settings.automaticSync ? `After edits: ${plugin.settings.debounceDelay}s · Interval: ${plugin.settings.syncInterval}s` : 'Excluded files' });
 
 	if (plugin.settings.automaticSync) {
