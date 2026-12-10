@@ -42,7 +42,7 @@ This file lists the production dependencies recorded in `package-lock.json` and 
 | classnames | 2.5.1 | MIT |
 | commander | 12.1.0 | MIT |
 | css-select | 7.0.0 | BSD-2-Clause |
-| css-what | 8.0.0 | BSD-2-Clause |
+| css-what | 8.1.0 | BSD-2-Clause |
 | cssomnom | 0.1.12 | Apache-2.0 |
 | csstype | 3.2.4 | MIT |
 | date-fns | 4.4.0 | MIT |
@@ -1560,7 +1560,7 @@ THIS IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRE
 EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## css-what@8.0.0
+## css-what@8.1.0
 
 Declared license: BSD-2-Clause
 
