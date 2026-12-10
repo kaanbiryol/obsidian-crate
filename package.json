@@ -145,7 +145,7 @@
 		"@base-ui/react": "^1.9.0",
 		"@internationalized/date": "^3.12.4",
 		"@lexical/history": "0.53.0",
-		"@lexical/link": "0.53.0",
+		"@lexical/link": "0.54.0",
 		"@lexical/plain-text": "0.53.0",
 		"@lexical/utils": "0.53.0",
 		"@noble/ciphers": "2.4.0",
