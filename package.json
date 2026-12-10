@@ -149,7 +149,7 @@
 		"@lexical/plain-text": "0.53.0",
 		"@lexical/utils": "0.53.0",
 		"@noble/ciphers": "2.4.0",
-		"@tanstack/react-virtual": "3.14.26",
+		"@tanstack/react-virtual": "3.14.32",
 		"chrono-node": "^2.10.3",
 		"classnames": "^2.5.1",
 		"date-fns": "^4.4.0",
