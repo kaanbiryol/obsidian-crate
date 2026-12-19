@@ -7,7 +7,7 @@ import type { BatchUploadFile, FileEntry } from '../../protocol/sync-types';
 import { OVERSIZED_LOCAL_FILE_MESSAGE } from '../issues';
 import type { ApiHttpResponse, ApiHttpTransport } from '../worker-api/http';
 
-beforeEach(() => vi.stubGlobal('window', { setTimeout, clearTimeout }));
+beforeEach(() => vi.stubGlobal('window', { setTimeout, clearTimeout, setInterval, clearInterval }));
 afterEach(() => vi.unstubAllGlobals());
 
 const BIG = 'media/big.bin';

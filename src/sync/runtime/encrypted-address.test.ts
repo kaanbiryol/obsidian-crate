@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createVaultKeyBundle, generateRecoveryCode, sealRecoveryBundle } from '../../encryption/key-bundle';
 import { createEncryptionState } from '../../encryption/server-state';
 import { SecretStorageService } from '../secret-storage';
@@ -12,6 +12,9 @@ import { createRuntimeHarness } from './runtime-test-harness';
 import { resetStoredSyncState } from './sync-activity';
 import { SECRET_KEYS } from '../../platform/secret-keys';
 import { syncStoragePaths } from '../manifest/storage-paths';
+
+// Plugin timers run through `window`, which Node does not define.
+beforeEach(() => { vi.stubGlobal('window', globalThis); });
 
 afterEach(() => vi.restoreAllMocks());
 const oldUrl = 'https://old.trycloudflare.com', newUrl = 'https://new.trycloudflare.com';

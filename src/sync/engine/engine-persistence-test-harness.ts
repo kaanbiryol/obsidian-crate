@@ -1,5 +1,5 @@
 import type { Plugin } from 'obsidian';
-import { afterEach } from 'vitest';
+import { afterEach, vi } from 'vitest';
 import type { SyncSettings } from '../settings';
 import { createTestSettings } from '@/test/factories/settings';
 import { PersistentTestVault, TEST_PLUGIN_DIR } from '../../test/factories/sync-vault';
@@ -11,6 +11,8 @@ import type { ApiHttpTransport } from '../worker-api/http';
 
 const engines = new Set<SyncEngine>();
 afterEach(async () => {
+	// Stopping clears its timers through `window`, which the test's own afterEach may already have unstubbed.
+	if (engines.size && typeof window === 'undefined') vi.stubGlobal('window', { clearTimeout, clearInterval });
 	for (const engine of engines) engine.destroy();
 	await Promise.all([...engines].map(engine => engine.waitForIdle()));
 	engines.clear();

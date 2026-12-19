@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createReadingRefresh } from './refresh-batch';
 
+// Plugin timers run through `window`, which Node does not define.
+beforeEach(() => { vi.stubGlobal('window', globalThis); });
+
 function harness(options: { active?: boolean; canRun?: () => boolean } = {}) {
 	const controller = new AbortController();
 	const maintenance = { start: vi.fn(async () => {}), changed: vi.fn(async (_paths: Iterable<string>) => {}), retry: vi.fn(async () => {}) };

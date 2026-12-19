@@ -16,6 +16,9 @@ import {
 	type Harness,
 } from './engine-test-harness';
 
+// Plugin timers run through `window`, which Node does not define.
+beforeEach(() => { vi.stubGlobal('window', globalThis); });
+
 describe('SyncEngine event queue behavior', () => {
 	let harness: Harness;
 

@@ -26,7 +26,7 @@ interface ConflictTrackingContext {
 /** Keeps the conflict store in step with conflict copies in the vault: copies the user
  * creates, renames or deletes, recovery of copies the store lost, and review decisions. */
 export class ConflictTracking {
-	private recoveryTimer: ReturnType<typeof setTimeout> | null = null;
+	private recoveryTimer: number | null = null;
 
 	constructor(private readonly context: ConflictTrackingContext) {}
 
@@ -50,7 +50,7 @@ export class ConflictTracking {
 	/** Recovers copies the store does not list, once the vault has loaded. */
 	scheduleRecovery(): void {
 		if (this.context.signal.aborted || this.recoveryTimer !== null) return;
-		this.recoveryTimer = setTimeout(() => {
+		this.recoveryTimer = window.setTimeout(() => {
 			this.recoveryTimer = null;
 			this.recoverInBackground();
 		}, 0);
@@ -79,7 +79,7 @@ export class ConflictTracking {
 	}
 
 	destroy(): void {
-		if (this.recoveryTimer !== null) clearTimeout(this.recoveryTimer);
+		if (this.recoveryTimer !== null) window.clearTimeout(this.recoveryTimer);
 		this.recoveryTimer = null;
 	}
 

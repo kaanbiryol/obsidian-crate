@@ -3,6 +3,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createHarness, toArrayBuffer } from './engine-test-harness';
 import { sha256Hex } from '../../platform/sha256';
 
+// Plugin timers run through `window`, which Node does not define.
+beforeEach(() => { vi.stubGlobal('window', globalThis); });
+
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });
 

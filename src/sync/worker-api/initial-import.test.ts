@@ -1,7 +1,10 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { InitialImportApi } from './initial-import';
 import { INITIAL_IMPORT_CAPABILITY } from '@/protocol/initial-import';
 import { syncErrorIssues } from '../issues';
+
+// Plugin timers run through `window`, which Node does not define.
+beforeEach(() => { vi.stubGlobal('window', globalThis); });
 
 afterEach(() => vi.useRealTimers());
 function harness() {

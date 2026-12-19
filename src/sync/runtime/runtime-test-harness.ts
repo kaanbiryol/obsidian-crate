@@ -44,6 +44,8 @@ export function mockApiClient(runtime: SyncRuntime, overrides: Partial<SyncApiCl
 
 const runtimes = new Set<SyncRuntime>();
 afterEach(() => {
+	// Stopping clears its timers through `window`, which the test's own afterEach may already have unstubbed.
+	if (runtimes.size && typeof window === 'undefined') vi.stubGlobal('window', { clearTimeout, clearInterval });
 	for (const runtime of runtimes) runtime.destroy();
 	runtimes.clear();
 });

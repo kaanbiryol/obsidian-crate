@@ -6,6 +6,9 @@ import type { SyncResult } from '../types';
 import { SyncQueueController } from './controller';
 import { createAbortError } from '../abort';
 
+// Plugin timers run through `window`, which Node does not define.
+beforeEach(() => { vi.stubGlobal('window', globalThis); });
+
 function createController(options: Partial<{
 	automaticSync: boolean;
 	destroyed: boolean;

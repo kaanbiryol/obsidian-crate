@@ -14,6 +14,9 @@ import {
 	type Deferred,
 } from './runtime-test-harness';
 
+// Plugin timers run through `window`, which Node does not define.
+beforeEach(() => { vi.stubGlobal('window', globalThis); });
+
 describe('SyncRuntime teardown and reinitialization', () => {
 	const changes = ['connect', 'disconnect', 'encrypted address', 'reset address'] as const;
 	function change(runtime: ReturnType<typeof createRuntimeHarness>['runtime'], action: typeof changes[number]) {

@@ -1,9 +1,12 @@
-import { expect, it } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { ReadingLibrary, type ReadingFile, type ReadingVault } from './library';
 import { createReadingNote } from '../core/notes';
 import { readReadingFrontmatter } from '../core/frontmatter';
 import { ARTICLE_END, ARTICLE_START } from '../core/model';
 import { filterReadingItems } from '../core/reading-presentation';
+
+// Plugin timers run through `window`, which Node does not define.
+beforeEach(() => { vi.stubGlobal('window', globalThis); });
 
 // A repeatable local measurement of the plugin's Reading library, not a device claim.
 // `npm run benchmark:reading` sets 50,000 notes; the ordinary suite keeps it small.

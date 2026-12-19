@@ -6,7 +6,7 @@ import { TEST_PLUGIN_DIR } from '../../test/factories/sync-vault';
 import { sha256Hex } from '../../platform/sha256';
 import type { ApiHttpTransport } from '../worker-api/http';
 
-beforeEach(() => vi.stubGlobal('window', { setTimeout, clearTimeout }));
+beforeEach(() => vi.stubGlobal('window', { setTimeout, clearTimeout, setInterval, clearInterval }));
 afterEach(() => vi.unstubAllGlobals());
 
 it('keeps every checkpoint baseline when a force full sync stops mid-upload', async () => {

@@ -1,7 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpError } from './worker-api/client';
 import { retryWithBackoff, runConcurrentTasks } from './concurrency';
 import { createAbortError } from './abort';
+
+// Plugin timers run through `window`, which Node does not define.
+beforeEach(() => { vi.stubGlobal('window', globalThis); });
 
 const destroy = (controller: AbortController) => controller.abort(createAbortError('Sync engine destroyed'));
 

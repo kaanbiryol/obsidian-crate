@@ -11,7 +11,7 @@ import { BATCH_DELETE_MAX_FILES } from '../../protocol/sync-limits';
 const path = '.private/note.md';
 const entry = { hash: 'a'.repeat(64), revision: 'original-incarnation', size: 4, modified: new Date(1000).toISOString() };
 
-beforeEach(() => vi.stubGlobal('window', { setTimeout, clearTimeout }));
+beforeEach(() => vi.stubGlobal('window', { setTimeout, clearTimeout, setInterval, clearInterval }));
 afterEach(() => vi.unstubAllGlobals());
 
 async function persistentHarness(lastSeq = 0) {

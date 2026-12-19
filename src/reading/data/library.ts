@@ -60,7 +60,7 @@ export class ReadingLibrary {
 	private building = false;
 	// Views using the list; at zero the list is released after a delay.
 	private holders = 0;
-	private releaseTimer: ReturnType<typeof setTimeout> | undefined;
+	private releaseTimer: number | undefined;
 	private stopIssues: (() => void) | undefined;
 	// The last parsed note: an update's rescan and reread see the same bytes.
 	private parsed: { content: string; metadata: ReadingMetadata | null } | undefined;
@@ -73,7 +73,7 @@ export class ReadingLibrary {
 	/** A view uses the list: it is built now, and kept current until the last holder lets go. */
 	retain(): () => void {
 		this.holders++;
-		clearTimeout(this.releaseTimer); this.releaseTimer = undefined;
+		window.clearTimeout(this.releaseTimer); this.releaseTimer = undefined;
 		this.stopIssues ??= this.background?.subscribe(() => { if (this.listed) this.publishLibrary(); });
 		if (!this.listed) void this.refresh().catch(() => { /* The library publishes its error. */ });
 		let held = true;
@@ -86,8 +86,8 @@ export class ReadingLibrary {
 	}
 	private scheduleRelease(): void {
 		if (this.holders > 0 || this.closed) return;
-		clearTimeout(this.releaseTimer);
-		this.releaseTimer = setTimeout(() => {
+		window.clearTimeout(this.releaseTimer);
+		this.releaseTimer = window.setTimeout(() => {
 			this.releaseTimer = undefined;
 			if (this.holders > 0 || this.closed) return;
 			// Queued so a running scan or action finishes with the list it started with.
@@ -120,7 +120,7 @@ export class ReadingLibrary {
 	/** Accepted host writes cannot be cancelled; drain both queues before replacing their owner. */
 	close(): Promise<void> {
 		this.closed = true;
-		clearTimeout(this.releaseTimer); this.stopIssues?.();
+		window.clearTimeout(this.releaseTimer); this.stopIssues?.();
 		return this.closing ??= Promise.allSettled([this.queue, this.captureQueue]).then(() => {});
 	}
 	/** Lists the whole folder. Startup uses it; later changes use `refreshPaths`. */

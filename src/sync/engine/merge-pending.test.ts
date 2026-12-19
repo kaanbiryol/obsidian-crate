@@ -1,9 +1,12 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHarness, toArrayBuffer } from './engine-test-harness';
 import { arrayBufferToBase64 } from '@/platform/base64';
 import { VERIFICATION_FILE_BUDGET } from './content-verifier';
 import { MarkdownBaseCache } from '../merge/markdown-base-cache';
 import { sha256Hex } from '../../platform/sha256';
+
+// Plugin timers run through `window`, which Node does not define.
+beforeEach(() => { vi.stubGlobal('window', globalThis); });
 
 const path = 'note.md';
 const base = 'first\nsecond\nthird\n';

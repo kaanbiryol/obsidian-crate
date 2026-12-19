@@ -35,8 +35,8 @@ export interface SyncEngineLifecycleDependencies {
 }
 
 export class SyncEngineLifecycle {
-	private syncInterval: ReturnType<typeof setInterval> | null = null;
-	private manualCheckInterval: ReturnType<typeof setInterval> | null = null;
+	private syncInterval: number | null = null;
+	private manualCheckInterval: number | null = null;
 	private abortController = new AbortController();
 	private consecutiveCheckFailures = 0;
 	private lastCheckAttempt = 0;
@@ -57,7 +57,7 @@ export class SyncEngineLifecycle {
 		if (this.abortSignal.aborted) return;
 		const syncIntervalSeconds = this.dependencies.getSyncIntervalSeconds();
 		if (syncIntervalSeconds > 0) {
-			this.syncInterval = setInterval(
+			this.syncInterval = window.setInterval(
 				() => { void this.periodicCheck(); },
 				syncIntervalSeconds * 1000,
 			);
@@ -65,11 +65,11 @@ export class SyncEngineLifecycle {
 		}
 		if (this.dependencies.automaticSyncEnabled?.() !== false) return;
 		if (this.dependencies.verifyLocalContent) {
-			this.syncInterval = setInterval(() => { void this.localContentCheck(); }, LOCAL_CONTENT_CHECK_INTERVAL_MS);
+			this.syncInterval = window.setInterval(() => { void this.localContentCheck(); }, LOCAL_CONTENT_CHECK_INTERVAL_MS);
 		}
 		const manualCheckSeconds = this.dependencies.getManualCheckSeconds?.() ?? 0;
 		if (manualCheckSeconds > 0 && this.dependencies.manualCheckDue) {
-			this.manualCheckInterval = setInterval(() => this.dependencies.manualCheckDue?.(), manualCheckSeconds * 1000);
+			this.manualCheckInterval = window.setInterval(() => this.dependencies.manualCheckDue?.(), manualCheckSeconds * 1000);
 		}
 	}
 
@@ -166,8 +166,8 @@ export class SyncEngineLifecycle {
 	}
 
 	private stopPeriodicSync(): void {
-		if (this.syncInterval) clearInterval(this.syncInterval);
-		if (this.manualCheckInterval) clearInterval(this.manualCheckInterval);
+		if (this.syncInterval) window.clearInterval(this.syncInterval);
+		if (this.manualCheckInterval) window.clearInterval(this.manualCheckInterval);
 		this.syncInterval = null;
 		this.manualCheckInterval = null;
 	}

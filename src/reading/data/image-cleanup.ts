@@ -23,9 +23,9 @@ export interface ReadingImageCleanupHost {
  */
 export class ReadingImageCleanup {
 	private ids = new Set<string>();
-	private timer: ReturnType<typeof setTimeout> | undefined;
+	private timer: number | undefined;
 	constructor(private host: ReadingImageCleanupHost) {
-		host.signal.addEventListener('abort', () => { clearTimeout(this.timer); }, { once: true });
+		host.signal.addEventListener('abort', () => { window.clearTimeout(this.timer); }, { once: true });
 	}
 	/** A note was deleted; `id` is the Reading ID its last indexed properties had. */
 	deleted(id: unknown): void {
@@ -35,8 +35,8 @@ export class ReadingImageCleanup {
 	}
 	private schedule(): void {
 		if (this.host.signal.aborted) return;
-		clearTimeout(this.timer);
-		this.timer = setTimeout(() => { this.timer = undefined; void this.run(); }, this.host.delayMs ?? CLEANUP_DELAY_MS);
+		window.clearTimeout(this.timer);
+		this.timer = window.setTimeout(() => { this.timer = undefined; void this.run(); }, this.host.delayMs ?? CLEANUP_DELAY_MS);
 	}
 	async run(): Promise<void> {
 		if (this.host.signal.aborted || !this.ids.size) return;

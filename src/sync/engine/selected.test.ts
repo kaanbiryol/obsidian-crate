@@ -11,7 +11,7 @@ import { sha256Hex } from '../../platform/sha256';
 import { Notice } from '../../test/mocks/obsidian';
 import { AUTH_ERROR_MESSAGE } from '../sync-attempt';
 
-beforeEach(() => vi.stubGlobal('window', { setTimeout, clearTimeout }));
+beforeEach(() => vi.stubGlobal('window', { setTimeout, clearTimeout, setInterval, clearInterval }));
 afterEach(() => vi.unstubAllGlobals());
 const bytes = new TextEncoder().encode('local').buffer;
 function response(value: unknown): ApiHttpResponse {

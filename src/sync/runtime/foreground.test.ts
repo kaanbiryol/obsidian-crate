@@ -3,6 +3,9 @@ import { createEmptySyncResult } from '../sync-result';
 import { createRuntimeHarness, initializeRuntime } from './runtime-test-harness';
 import { FOREGROUND_SYNC_COOLDOWN_MS, FOREGROUND_SYNC_DEBOUNCE_MS } from './foreground-sync';
 
+// Plugin timers run through `window`, which Node does not define.
+beforeEach(() => { vi.stubGlobal('window', globalThis); });
+
 describe('SyncRuntime foreground sync', () => {
 	beforeEach(() => {
 		vi.useFakeTimers();

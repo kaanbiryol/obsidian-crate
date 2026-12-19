@@ -9,7 +9,7 @@ export type ForegroundSyncReason = 'focus' | 'visible' | 'online';
 /** Debounces focus, visibility and network events into at most one automatic
  * sync per cooldown. Any completed ordinary sync restarts the cooldown. */
 export class ForegroundSyncScheduler {
-	private timer: ReturnType<typeof setTimeout> | null = null;
+	private timer: number | null = null;
 	private lastSyncAt: number | null = null;
 
 	constructor(private readonly context: {
@@ -19,7 +19,7 @@ export class ForegroundSyncScheduler {
 
 	trigger(reason: ForegroundSyncReason): void {
 		if (!this.context.canSync() || this.timer || this.onCooldown()) return;
-		this.timer = setTimeout(() => {
+		this.timer = window.setTimeout(() => {
 			this.timer = null;
 			void this.run(reason);
 		}, FOREGROUND_SYNC_DEBOUNCE_MS);
@@ -31,7 +31,7 @@ export class ForegroundSyncScheduler {
 
 	cancel(): void {
 		if (!this.timer) return;
-		clearTimeout(this.timer);
+		window.clearTimeout(this.timer);
 		this.timer = null;
 	}
 

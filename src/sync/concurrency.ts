@@ -68,7 +68,7 @@ export async function retryWithBackoff<T>(
 			while (remaining > 0) {
 				if (options.signal?.aborted) throw createAbortError('Sync retry aborted');
 				const interval = Math.min(remaining, 250);
-				await new Promise(resolve => setTimeout(resolve, interval));
+				await new Promise(resolve => window.setTimeout(resolve, interval));
 				remaining -= interval;
 			}
 		}

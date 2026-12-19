@@ -7,7 +7,7 @@ import type { ApiHttpResponse, ApiHttpTransport } from '../worker-api/http';
 import type { FileEntry } from '../../protocol/sync-types';
 import { TEST_PLUGIN_DIR } from '../../test/factories/sync-vault';
 
-beforeEach(() => vi.stubGlobal('window', { setTimeout, clearTimeout }));
+beforeEach(() => vi.stubGlobal('window', { setTimeout, clearTimeout, setInterval, clearInterval }));
 afterEach(() => vi.unstubAllGlobals());
 
 const bytes = (text: string) => new TextEncoder().encode(text).buffer;

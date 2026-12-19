@@ -1,9 +1,12 @@
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { createPersistentEngineHarness } from './engine-persistence-test-harness';
 import { createHarness, toArrayBuffer } from './engine-test-harness';
 import { createDeferred } from '../runtime/runtime-test-harness';
 import { TEST_PLUGIN_DIR } from '../../test/factories/sync-vault';
 import { sha256Hex } from '../../platform/sha256';
+
+// Plugin timers run through `window`, which Node does not define.
+beforeEach(() => { vi.stubGlobal('window', globalThis); });
 
 const unexpectedRequest = vi.fn(async (): Promise<never> => { throw new Error('Unexpected network request'); });
 

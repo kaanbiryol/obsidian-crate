@@ -1,9 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHarness, runPeriodicCheck } from './engine-test-harness';
 import { createDeferred } from '../runtime/runtime-test-harness';
 import { HttpError } from '../worker-api/client';
 import { createSyncFailureResult } from '../sync-result';
 import { AUTH_ERROR_MESSAGE } from '../sync-attempt';
+
+// Plugin timers run through `window`, which Node does not define.
+beforeEach(() => { vi.stubGlobal('window', globalThis); });
 
 function fixture() {
 	const h = createHarness({ lastSync: '2026-09-08T10:00:00.000Z', syncInterval: 0 });

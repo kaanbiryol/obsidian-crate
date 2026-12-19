@@ -31,7 +31,7 @@ const LARGE_UPLOAD_QUIET_MS = 60_000;
 const LARGE_UPLOAD_MAX_WAIT_MS = 5 * 60_000;
 
 export class SyncQueueController {
-	private debounceTimer: ReturnType<typeof setTimeout> | null = null;
+	private debounceTimer: number | null = null;
 	private consecutiveFailures = 0;
 	private maxWaitStart: number | null = null;
 	private readonly pending = new PendingSet();
@@ -41,7 +41,7 @@ export class SyncQueueController {
 	private verificationKeys = new Set<string>();
 	/** Dropped startup-sync events awaiting verification, until a live event replaces them. */
 	private replayedKeys = new Set<string>();
-	private verificationTimer: ReturnType<typeof setTimeout> | null = null;
+	private verificationTimer: number | null = null;
 	private verificationTask: Promise<void> | null = null;
 
 	constructor(private readonly context: SyncQueueControllerContext) {}
@@ -156,7 +156,7 @@ export class SyncQueueController {
 
 	destroy(): void {
 		this.clearDebounceTimer();
-		if (this.verificationTimer !== null) clearTimeout(this.verificationTimer);
+		if (this.verificationTimer !== null) window.clearTimeout(this.verificationTimer);
 		this.verificationTimer = null;
 		this.verificationKeys.clear();
 		this.replayedKeys.clear();
@@ -229,17 +229,17 @@ export class SyncQueueController {
 		const maxWaitStart = this.maxWaitStart;
 		if (maxWaitMs !== undefined && maxWaitStart !== null && Date.now() - maxWaitStart >= maxWaitMs) {
 			if (existingTimer) {
-				clearTimeout(existingTimer);
+				window.clearTimeout(existingTimer);
 			}
 			this.flushNow();
 			return;
 		}
 
 		if (existingTimer) {
-			clearTimeout(existingTimer);
+			window.clearTimeout(existingTimer);
 		}
 
-		this.debounceTimer = setTimeout(this.flushNow, debounceDelayMs);
+		this.debounceTimer = window.setTimeout(this.flushNow, debounceDelayMs);
 	}
 
 	/** Ends the current wait and flushes. */
@@ -274,7 +274,7 @@ export class SyncQueueController {
 		let readyAt = Infinity;
 		for (const key of this.pending.queuedKeys()) readyAt = Math.min(readyAt, this.largeUploadReadyAt(key, now) ?? Infinity);
 		if (readyAt === Infinity) return false;
-		if (!this.debounceTimer) this.debounceTimer = setTimeout(this.flushNow, readyAt - now);
+		if (!this.debounceTimer) this.debounceTimer = window.setTimeout(this.flushNow, readyAt - now);
 		return true;
 	}
 
@@ -301,7 +301,7 @@ export class SyncQueueController {
 		if (!this.verificationKeys.size || this.verificationTimer !== null || this.verificationTask
 			|| this.context.signal.aborted || this.context.getStatus() === 'syncing') return;
 		// Coalesce bursts independently of the automatic network-sync preference.
-		this.verificationTimer = setTimeout(() => {
+		this.verificationTimer = window.setTimeout(() => {
 			this.verificationTimer = null;
 			const task = this.verifyPendingChanges();
 			this.verificationTask = task;
@@ -342,7 +342,7 @@ export class SyncQueueController {
 
 	private clearDebounceTimer(): void {
 		if (this.debounceTimer) {
-			clearTimeout(this.debounceTimer);
+			window.clearTimeout(this.debounceTimer);
 			this.debounceTimer = null;
 		}
 		this.maxWaitStart = null;

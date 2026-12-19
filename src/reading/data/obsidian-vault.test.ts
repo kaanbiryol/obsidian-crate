@@ -1,7 +1,10 @@
 import { TFile, TFolder, type TAbstractFile, type Vault } from 'obsidian';
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { createObsidianReadingVault } from './obsidian-vault';
 import { ReadingLibrary } from './library';
+
+// Plugin timers run through `window`, which Node does not define.
+beforeEach(() => { vi.stubGlobal('window', globalThis); });
 
 function harness() {
 	const file = Object.assign(new TFile(), { path: 'Reading/note.md', extension: 'md', stat: { size: 4, mtime: 1 } });

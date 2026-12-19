@@ -1,12 +1,15 @@
 import { pendingChangeKey } from '../pending/pending-change';
 import type { TFile } from 'obsidian';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHarness, createSyncResult, runPeriodicCheck, spyOnConflictRecovery, spyOnIncrementalSync, toArrayBuffer } from './engine-test-harness';
 import { createDeferred } from '../runtime/runtime-test-harness';
 import { normalizeCrateSettings } from '../../plugin/settings';
 import { VERIFICATION_FILE_BUDGET } from './content-verifier';
 import { LOCAL_CONTENT_CHECK_INTERVAL_MS } from './lifecycle';
 import { sha256Hex } from '../../platform/sha256';
+
+// Plugin timers run through `window`, which Node does not define.
+beforeEach(() => { vi.stubGlobal('window', globalThis); });
 
 async function setup(ignorePatterns?: string[]) {
 	const h = createHarness({ automaticSync: false, lastSync: '2026-09-19T10:00:00Z', ...(ignorePatterns ? { ignorePatterns } : {}) });

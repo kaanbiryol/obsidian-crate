@@ -10,7 +10,7 @@ import type { SyncResult } from '../types';
 import { sha256Hex } from '../../platform/sha256';
 import { BATCH_DELETE_MAX_FILES, BATCH_UPLOAD_MAX_FILES } from '../../protocol/sync-limits';
 
-beforeEach(() => { vi.useFakeTimers(); vi.stubGlobal('window', { setTimeout, clearTimeout }); });
+beforeEach(() => { vi.useFakeTimers(); vi.stubGlobal('window', { setTimeout, clearTimeout, setInterval, clearInterval }); });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 function response(value: unknown): ApiHttpResponse {

@@ -183,7 +183,7 @@ export class InitialImportApi {
 			const seconds = Date.now() - started < 60_000 ? 1 : 5;
 			for (let waited = 0; waited < seconds; waited++) {
 				if (waited) signal.throwIfAborted();
-				await new Promise(resolve => setTimeout(resolve, 1000));
+				await new Promise(resolve => window.setTimeout(resolve, 1000));
 			}
 		}
 		throw new Error('Files uploaded. Reminder setup is still running; sync again to check completion.');

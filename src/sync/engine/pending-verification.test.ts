@@ -6,6 +6,9 @@ import { createDeferred } from '../runtime/runtime-test-harness';
 import { MAX_FILE_SIZE_BYTES } from '../../protocol/sync-limits';
 import { sha256Hex } from '../../platform/sha256';
 
+// Plugin timers run through `window`, which Node does not define.
+beforeEach(() => { vi.stubGlobal('window', globalThis); });
+
 let h: Harness;
 const path = '.vault-config/app.json';
 const original = toArrayBuffer('{"setting":true}');

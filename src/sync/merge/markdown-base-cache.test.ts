@@ -1,8 +1,11 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MarkdownBaseCache, PRUNE_INTERVAL_MS } from './markdown-base-cache';
 import type { FileEntry } from '../../protocol/sync-types';
 import { sha256Hex } from '../../platform/sha256';
 import { createAbortError } from '../abort';
+
+// Plugin timers run through `window`, which Node does not define.
+beforeEach(() => { vi.stubGlobal('window', globalThis); });
 
 const PLUGIN_DIR = '.vault-config/plugins/crate';
 

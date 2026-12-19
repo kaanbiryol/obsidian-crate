@@ -6,7 +6,7 @@ import { createPersistentEngineHarness } from './engine-persistence-test-harness
 import type { ApiHttpResponse, ApiHttpTransport } from '../worker-api/http';
 import { sha256Hex } from '../../platform/sha256';
 
-beforeEach(() => { vi.useFakeTimers(); vi.stubGlobal('window', { setTimeout, clearTimeout }); });
+beforeEach(() => { vi.useFakeTimers(); vi.stubGlobal('window', { setTimeout, clearTimeout, setInterval, clearInterval }); });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 const path = '.obsidian/plugins/obsidian-minimal-settings/data.json';

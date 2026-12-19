@@ -1,9 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReadingLibrary, type ReadingFile, type ReadingVault } from './library';
 import { ReadingMaintenance } from './maintenance';
 import { createReadingNote, parseReadingNote, updateReadingNote } from '../core/notes';
 import { readReadingFrontmatter } from '../core/frontmatter';
 import { readingDocument } from '../core/markdown';
+
+// Plugin timers run through `window`, which Node does not define.
+beforeEach(() => { vi.stubGlobal('window', globalThis); });
 
 vi.mock('../core/frontmatter', async importOriginal => {
 	const actual = await importOriginal<typeof import('../core/frontmatter')>();

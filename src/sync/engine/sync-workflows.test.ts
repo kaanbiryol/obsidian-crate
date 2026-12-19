@@ -9,6 +9,9 @@ import { AUTH_ERROR_MESSAGE } from '../sync-attempt';
 import { HttpError } from '../worker-api/client';
 import type { SyncResult } from '../types';
 
+// Plugin timers run through `window`, which Node does not define.
+beforeEach(() => { vi.stubGlobal('window', globalThis); });
+
 afterEach(() => { vi.useRealTimers(); });
 
 describe('SyncEngine incremental sync cursor/state safeguards', () => {

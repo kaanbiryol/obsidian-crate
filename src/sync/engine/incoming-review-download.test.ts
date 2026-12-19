@@ -7,7 +7,7 @@ import { arrayBufferToBase64 } from '@/platform/base64';
 import type { ApiHttpResponse, ApiHttpTransport } from '../worker-api/http';
 import type { FileEntry } from '../../protocol/sync-types';
 
-beforeEach(() => vi.stubGlobal('window', { setTimeout, clearTimeout }));
+beforeEach(() => vi.stubGlobal('window', { setTimeout, clearTimeout, setInterval, clearInterval }));
 afterEach(() => vi.unstubAllGlobals());
 
 const reviewIssue: unknown = expect.objectContaining({ path: 'image.bin', code: 'incoming-review', message: expect.stringContaining('Incoming file saved at') as string });

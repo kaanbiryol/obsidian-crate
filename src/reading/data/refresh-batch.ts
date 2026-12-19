@@ -21,7 +21,7 @@ interface ReadingRefreshOptions {
  * The first refresh finds clips waiting for import; later ones handle notes that changed and
  * retry work that waited for sync or an editor. */
 export function createReadingRefresh({ maintenance, library, signal, canRun, beforeRefresh, onError }: ReadingRefreshOptions) {
-	let timer: ReturnType<typeof setTimeout> | undefined;
+	let timer: number | undefined;
 	let scheduledAt = 0;
 	let starting = true, retrying = false;
 	// Vault events update cards; re-indexed notes update cards from the cache and are checked
@@ -50,8 +50,8 @@ export function createReadingRefresh({ maintenance, library, signal, canRun, bef
 		if (signal.aborted) return;
 		const now = Date.now();
 		if (timer === undefined) scheduledAt = now;
-		else clearTimeout(timer);
-		timer = setTimeout(refresh, Math.min(REFRESH_DELAY_MS, Math.max(0, scheduledAt + REFRESH_MAX_WAIT_MS - now)));
+		else window.clearTimeout(timer);
+		timer = window.setTimeout(refresh, Math.min(REFRESH_DELAY_MS, Math.max(0, scheduledAt + REFRESH_MAX_WAIT_MS - now)));
 	};
 
 	return {
@@ -66,7 +66,7 @@ export function createReadingRefresh({ maintenance, library, signal, canRun, bef
 		retry(): void { retrying = true; schedule(); },
 		/** Stops the pending timer and settles once running refreshes finish. */
 		stop(): Promise<void> {
-			clearTimeout(timer); timer = undefined;
+			window.clearTimeout(timer); timer = undefined;
 			return Promise.allSettled([...refreshes]).then(() => {});
 		},
 	};

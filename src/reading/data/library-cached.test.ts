@@ -1,9 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReadingLibrary, type ReadingFile, type ReadingVault } from './library';
 import { ReadingMaintenance } from './maintenance';
 import { createReadingNote } from '../core/notes';
 import { readReadingFrontmatter } from '../core/frontmatter';
 import { READING_DUPLICATE_ID_ISSUE } from '../core/inventory';
+
+// Plugin timers run through `window`, which Node does not define.
+beforeEach(() => { vi.stubGlobal('window', globalThis); });
 
 const id = (index: number) => `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
 const note = (index: number, title = `Article ${index}`) => createReadingNote({ id: id(index), url: `https://example.invalid/${index}`, title, savedAt: new Date(Date.UTC(2026, 0, 1, 0, index)).toISOString() });

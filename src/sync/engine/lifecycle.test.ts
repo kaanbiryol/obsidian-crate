@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	createHarness,
 	createNamedAbortError,
@@ -8,6 +8,9 @@ import {
 import { createDeferred } from '../runtime/runtime-test-harness';
 import { sha256Hex } from '../../platform/sha256';
 import { LOCAL_CONTENT_CHECK_INTERVAL_MS } from './lifecycle';
+
+// Plugin timers run through `window`, which Node does not define.
+beforeEach(() => { vi.stubGlobal('window', globalThis); });
 
 describe('SyncEngine initialization', () => {
 	it('defers conflict recovery until the workspace layout is ready', async () => {

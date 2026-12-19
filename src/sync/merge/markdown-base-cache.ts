@@ -166,7 +166,7 @@ export class MarkdownBaseCache {
 				await options.runConcurrent(batch, SEED_CONCURRENCY);
 				batch = [];
 				bytes = 0;
-				await new Promise<void>(resolve => setTimeout(resolve, 0));
+				await new Promise<void>(resolve => window.setTimeout(resolve, 0));
 				if (options.signal.aborted) return;
 			}
 			batch.push(seed(path));

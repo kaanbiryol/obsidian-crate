@@ -1,3 +1,6 @@
+
+// Plugin timers run through `window`, which Node does not define.
+beforeEach(() => { vi.stubGlobal('window', globalThis); });
 /* eslint-disable @typescript-eslint/unbound-method -- Vitest spies on the engine prototype. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { SyncEngine } from '../engine/engine';

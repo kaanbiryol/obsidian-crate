@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ReadingImageCleanup } from './image-cleanup';
 
+// Plugin timers run through `window`, which Node does not define.
+beforeEach(() => { vi.stubGlobal('window', globalThis); });
+
 const id = '0cf86c65-51e2-4e2b-8987-0a4732473588', other = '6f2f5a8e-3c55-4a0e-9d2b-8a1f0c7e4b21';
 const folder = (value: string) => `Reading/attachments/${value}`;
 

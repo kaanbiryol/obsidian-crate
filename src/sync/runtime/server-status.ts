@@ -13,7 +13,7 @@ const SERVER_CHECK_COOLDOWN_MS = 60_000;
 export class RuntimeServerStatus {
 	private versionInfo?: { client: SyncApiClient; connection: string; expires: number; info: CrateServerInfo };
 	private versionRequest?: { client: SyncApiClient; connection: string; promise: Promise<CrateServerInfo> };
-	private timer: ReturnType<typeof setTimeout> | null = null;
+	private timer: number | null = null;
 	private controller: AbortController | null = null;
 	private lastCheckAt: number | null = null;
 	private connectionIssue: string | null = null;
@@ -78,7 +78,7 @@ export class RuntimeServerStatus {
 
 	cancelCheck(): void {
 		// A check that never ran does not hold back the next one.
-		if (this.timer) { clearTimeout(this.timer); this.lastCheckAt = null; }
+		if (this.timer) { window.clearTimeout(this.timer); this.lastCheckAt = null; }
 		this.timer = null;
 		this.controller?.abort();
 		this.controller = null;
@@ -89,7 +89,7 @@ export class RuntimeServerStatus {
 		if (this.lastCheckAt !== null && Date.now() - this.lastCheckAt < SERVER_CHECK_COOLDOWN_MS) return;
 		// Measured from scheduling, so a one-minute check interval is not skipped every other time.
 		this.lastCheckAt = Date.now();
-		this.timer = setTimeout(() => {
+		this.timer = window.setTimeout(() => {
 			this.timer = null;
 			void this.check();
 		}, SERVER_CHECK_DELAY_MS);
@@ -102,11 +102,11 @@ export class RuntimeServerStatus {
 		const controller = new AbortController();
 		this.controller = controller;
 		let timedOut = false;
-		const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, SERVER_CHECK_TIMEOUT_MS);
+		const timeout = window.setTimeout(() => { timedOut = true; controller.abort(); }, SERVER_CHECK_TIMEOUT_MS);
 		const stale = () => (controller.signal.aborted && !timedOut) || this.controller !== controller || !isCurrent();
 		try {
 			const result = await checkServerReachability(this.options.settings.workerUrl, controller.signal);
-			clearTimeout(timeout);
+			window.clearTimeout(timeout);
 			if (stale()) return;
 			const issue = timedOut ? 'The sync server took too long to respond. Check that it is running.' : result;
 			if (this.connectionIssue !== issue) {
@@ -122,7 +122,7 @@ export class RuntimeServerStatus {
 		} catch (error) {
 			if (!controller.signal.aborted) logger.warn('Server check failed:', errorMessage(error));
 		} finally {
-			clearTimeout(timeout);
+			window.clearTimeout(timeout);
 			if (this.controller === controller) this.controller = null;
 		}
 	}

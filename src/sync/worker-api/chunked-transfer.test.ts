@@ -1,7 +1,10 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { SyncWorkerApi } from './sync';
 import { HttpError, type WorkerApiHttpClient } from './http';
 import { MAX_FILE_SIZE_BYTES, UPLOAD_PART_BYTES } from '../../protocol/sync-limits';
+
+// Plugin timers run through `window`, which Node does not define.
+beforeEach(() => { vi.stubGlobal('window', globalThis); });
 
 const size = UPLOAD_PART_BYTES + 10;
 const file = () => { const bytes = new Uint8Array(size); bytes[0] = 1; bytes[size - 1] = 2; return bytes; };
