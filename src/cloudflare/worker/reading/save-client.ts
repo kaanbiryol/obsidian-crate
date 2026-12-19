@@ -89,7 +89,8 @@ export function runReadingSavePage(config: ReadingSaveConfig): void {
 	};
 	const record = (input: Record<string, unknown>) => {
 		const clean = normalize({ shortcutRevision, shortcutContract, ...input });
-		const agent = navigator.userAgent;
+		// This page runs in the phone's browser, outside Obsidian, so Obsidian's Platform API is not available.
+		const { userAgent: agent } = navigator;
 		diagnostics = JSON.stringify({ format: 'crate-shortcut-diagnostics-v1', time: new Date().toISOString(), ...clean,
 			browser: /CriOS|Chrome/.test(agent) ? 'Chrome' : /Firefox|FxiOS/.test(agent) ? 'Firefox' : /Safari/.test(agent) ? 'Safari' : 'Other',
 			iosVersion: /(?:iPhone|iPad).*?OS (\d+(?:_\d+){0,2})/.exec(agent)?.[1]?.replace(/_/g, '.') ?? null }, null, 2);

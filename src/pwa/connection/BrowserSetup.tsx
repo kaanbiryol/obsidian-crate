@@ -10,7 +10,9 @@ import { ThemeIcon } from '@/ui/shared/ThemeIcon';
 export function needsBrowserSetup(): boolean {
 	let choice: string | null = null;
 	try { choice = localStorage.getItem(CHOICE_KEY); } catch { /* Incoming links still show the choice. */ }
-	return browserSetupNeeded(location.search, navigator.userAgent, navigator.maxTouchPoints, isStandaloneApp(), choice);
+	// The PWA runs in a mobile browser, outside Obsidian, so Obsidian's Platform API is not available.
+	const { userAgent, maxTouchPoints } = navigator;
+	return browserSetupNeeded(location.search, userAgent, maxTouchPoints, isStandaloneApp(), choice);
 }
 
 export function BrowserSetup({ onContinue }: { onContinue: () => void }) {
