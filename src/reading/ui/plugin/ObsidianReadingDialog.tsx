@@ -25,9 +25,7 @@ export function ObsidianReadingDialog(props: ReadingDialogProps) {
 	useLayoutEffect(() => {
 		const pane = marker.current?.closest('.plugin-workspace-navigation') ?? marker.current?.closest('.crate-reading-workspace');
 		if (!pane) return;
-		const overlay = pane.ownerDocument.createElement('div');
-		overlay.className = 'crate-reading-pane-overlay';
-		pane.append(overlay);
+		const overlay = pane.createDiv({ cls: 'crate-reading-pane-overlay' });
 		setContainer(overlay);
 		return () => overlay.remove();
 	}, []);

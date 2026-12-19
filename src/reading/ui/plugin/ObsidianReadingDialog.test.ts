@@ -11,6 +11,8 @@ import { ObsidianReadingDialog } from './ObsidianReadingDialog';
 it('portals to the owning pane outside its tab layer and removes the overlay on unmount', () => {
 	renderHook(() => null);
 	const pane = document.createElement('div');
+	// Obsidian gives every element createDiv; this pane is a plain DOM element.
+	pane.createDiv = (({ cls }: { cls: string }) => { const div = document.createElement('div'); div.className = cls; pane.append(div); return div; });
 	pane.className = 'plugin-workspace-navigation';
 	const tab = document.createElement('div');
 	tab.className = 'pwa-tab-panel';
