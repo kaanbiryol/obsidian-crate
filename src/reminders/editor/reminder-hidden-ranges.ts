@@ -229,6 +229,22 @@ function descriptionStart(doc: Text, number: number): number {
 	return number;
 }
 
+/**
+ * The first line of a description block left open above the changed lines, when they
+ * hold a `-->`. Any `-->` closes such a block, a reminder's ID marker included, so
+ * adding or removing one moves where the block ends.
+ */
+function openBlockAbove(doc: Text, from: number, to: number): number | null {
+	const first = doc.lineAt(from);
+	if (!doc.sliceString(first.from, doc.lineAt(to).to).includes('-->')) return null;
+	for (let at = first.number - 1; at > 1; at--) {
+		const { text } = doc.line(at);
+		if (text.includes('-->')) return null;
+		if (text.startsWith(DESCRIPTION_PREFIX)) return at;
+	}
+	return null;
+}
+
 /** Whether a changed line, or a line next to one, holds a comment marker that can open, close or detach a description block. */
 function nearCommentMarker(doc: Text, from: number, to: number): boolean {
 	for (let number = Math.max(1, doc.lineAt(from).number - 1), last = Math.min(doc.lines, doc.lineAt(to).number + 1); number <= last; number++) {
@@ -244,12 +260,17 @@ function nearCommentMarker(doc: Text, from: number, to: number): boolean {
  * false when the ranges only moved.
  */
 export function updatedDescriptionRanges(ranges: readonly DescriptionRange[], changes: ChangeSet, startDoc: Text, doc: Text): { ranges: DescriptionRange[]; rescanned: boolean } {
-	let oldFrom = Infinity, oldTo = -1, newFrom = Infinity, newTo = -1, touched = false;
+	let oldFrom = Infinity, oldTo = -1, newFrom = Infinity, newTo = -1, touched = false, reopened = Infinity;
 	changes.iterChangedRanges((fromA, toA, fromB, toB) => {
 		oldFrom = Math.min(oldFrom, fromA); oldTo = Math.max(oldTo, toA);
 		newFrom = Math.min(newFrom, fromB); newTo = Math.max(newTo, toB);
 		touched ||= nearCommentMarker(startDoc, fromA, toA) || nearCommentMarker(doc, fromB, toB);
+		// A `-->` added or removed below an open block, even inside an ID marker, moves where that block ends.
+		const oldOpen = openBlockAbove(startDoc, fromA, toA), newOpen = openBlockAbove(doc, fromB, toB);
+		if (oldOpen !== null) reopened = Math.min(reopened, doc.lineAt(changes.mapPos(startDoc.line(oldOpen).from, -1)).number);
+		if (newOpen !== null) reopened = Math.min(reopened, newOpen);
 	});
+	touched ||= reopened < Infinity;
 	const map = (range: DescriptionRange) => ({ ...range, from: changes.mapPos(range.from), to: changes.mapPos(range.to) });
 	if (oldTo < 0) return { ranges: [...ranges], rescanned: false };
 	// A block depends on its reminder's line and its own lines; a change on any of them can rewrite or break it.
@@ -257,7 +278,7 @@ export function updatedDescriptionRanges(ranges: readonly DescriptionRange[], ch
 	const hit = (range: DescriptionRange) => range.from <= lineTo && range.to >= lineFrom;
 	if (!touched && !ranges.some(hit)) return { ranges: ranges.map(map), rescanned: false };
 	const kept = ranges.filter(range => !hit(range)).map(map);
-	let first = descriptionStart(doc, doc.lineAt(newFrom).number), last = doc.lineAt(newTo).number + 1;
+	let first = Math.min(descriptionStart(doc, doc.lineAt(newFrom).number), reopened), last = doc.lineAt(newTo).number + 1;
 	for (const range of ranges.filter(hit)) {
 		first = Math.min(first, doc.lineAt(changes.mapPos(range.from, -1)).number + 1);
 		last = Math.max(last, doc.lineAt(changes.mapPos(range.to, 1)).number + 1);

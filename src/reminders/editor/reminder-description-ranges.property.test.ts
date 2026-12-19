@@ -44,6 +44,22 @@ describe('description blocks after an edit', () => {
 		}), { numRuns: 3000 });
 	});
 
+	it('reopen a block when the ID marker that closed it is deleted, and close it again when it comes back', () => {
+		const marker = ' <!-- crate-id:a -->';
+		let state = EditorState.create({ doc: ['- [ ] Call Sam', '<!-- crate-desc:First line', 'middle line', `- [ ] Buy milk${marker}`, '', 'stray -->'].join('\n') });
+		let current = ranges(state.doc);
+		const at = state.doc.toString().indexOf(marker), counts: number[] = [];
+		for (const changes of [{ from: at, to: at + marker.length }, { from: at, insert: marker }]) {
+			const transaction = state.update({ changes });
+			current = updatedDescriptionRanges(current, transaction.changes, state.doc, transaction.newDoc).ranges;
+			state = transaction.state;
+			expect(current).toEqual(ranges(state.doc));
+			counts.push(current.length);
+		}
+		// Without the ID marker the block runs on to `stray -->`.
+		expect(counts[0]).toBe(1);
+	});
+
 	it('match a full rescan after edits in several places at once', () => {
 		fc.assert(fc.property(fc.array(line, { minLength: 1, maxLength: 30 }), fc.array(fc.array(edit, { minLength: 2, maxLength: 4 }), { minLength: 1, maxLength: 6 }), (lines, steps) => {
 			let state = EditorState.create({ doc: lines.join('\n') });
