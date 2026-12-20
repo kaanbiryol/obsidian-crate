@@ -9,7 +9,7 @@ import { drainObjectCleanupQueue, expireFileVersions } from '../maintenance/obje
 
 const clients: SyncTestDevice[] = [];
 beforeEach(async () => {
-	vi.stubGlobal('window', { setTimeout, clearTimeout });
+	vi.stubGlobal('window', { setTimeout, clearTimeout, setInterval, clearInterval });
 	vi.spyOn(console, 'info').mockImplementation(() => {});
 	await applySchema(env.DB);
 });

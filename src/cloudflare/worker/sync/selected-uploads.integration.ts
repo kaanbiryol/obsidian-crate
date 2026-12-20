@@ -9,7 +9,7 @@ import { BATCH_UPLOAD_MAX_FILES, SELF_HOSTED_BATCH_LIMITS } from '../../../proto
 
 let device: SyncTestDevice;
 beforeEach(async () => {
-	vi.stubGlobal('window', { setTimeout, clearTimeout });
+	vi.stubGlobal('window', { setTimeout, clearTimeout, setInterval, clearInterval });
 	await applySchema(env.DB);
 	device = new SyncTestDevice('editing-device', env);
 	await device.authorize();

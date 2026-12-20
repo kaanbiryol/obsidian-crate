@@ -10,7 +10,7 @@ import { sha256Hex } from '@/platform/sha256';
 const devices: SyncTestDevice[] = [];
 const bindings = env as { CRATE_MAX_FILE_BYTES?: string };
 beforeEach(async () => {
-	vi.stubGlobal('window', { setTimeout, clearTimeout });
+	vi.stubGlobal('window', { setTimeout, clearTimeout, setInterval, clearInterval });
 	// Transfer objects read the binding from the shared environment, as a deployment does.
 	bindings.CRATE_MAX_FILE_BYTES = String(100 * 1024 * 1024);
 	await applySchema(env.DB);

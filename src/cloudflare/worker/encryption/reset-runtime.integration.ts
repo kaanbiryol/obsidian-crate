@@ -35,7 +35,7 @@ let dropBeginRequest = false;
 let revokeBeforeBegin = false;
 let settings = structuredClone(DEFAULT_SETTINGS);
 beforeEach(async () => {
-	vi.stubGlobal('window', { setTimeout, clearTimeout });
+	vi.stubGlobal('window', { setTimeout, clearTimeout, setInterval, clearInterval });
 	vi.spyOn(console, 'info').mockImplementation(() => {});
 	await applySchema(env.DB);
 	settings = { ...structuredClone(DEFAULT_SETTINGS), workerUrl: 'https://old.trycloudflare.com', automaticSync: false, syncInterval: 0 };

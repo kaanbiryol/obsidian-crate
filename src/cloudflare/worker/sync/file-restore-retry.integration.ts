@@ -12,7 +12,7 @@ import { sha256Hex } from '../../../platform/sha256';
 
 const clients: SyncTestDevice[] = [];
 beforeEach(async () => {
-	vi.stubGlobal('window', { setTimeout, clearTimeout });
+	vi.stubGlobal('window', { setTimeout, clearTimeout, setInterval, clearInterval });
 	vi.spyOn(console, 'info').mockImplementation(() => {});
 	await applySchema(env.DB);
 	await env.DB.prepare("INSERT INTO auth_tokens (id, token_hash, scope) VALUES ('restore-test', ?, 'vault')").bind(await sha256Hex('restore-test')).run();

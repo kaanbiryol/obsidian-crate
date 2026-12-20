@@ -19,7 +19,7 @@ const clients: SyncTestDevice[] = [];
 const json = (body: unknown) => new Request('https://test', { method: 'POST', body: JSON.stringify(body) });
 const note = (due: string, id = crypto.randomUUID()) => `- [ ] Task @${due} <!-- crate-id:${id} -->`;
 beforeEach(async () => {
-	vi.stubGlobal('window', { setTimeout, clearTimeout });
+	vi.stubGlobal('window', { setTimeout, clearTimeout, setInterval, clearInterval });
 	await applySchema(env.DB);
 	await handleNotificationPolicy(json({ folderPath: 'Reminders', timezone: 'UTC', allDayTime: null }), env.DB);
 });

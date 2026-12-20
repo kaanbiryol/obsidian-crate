@@ -10,7 +10,7 @@ import { vaultEntry } from '../../../sync/runtime/vault-event-gate';
 const devices: SyncTestDevice[] = [];
 let mutationLogs: unknown[][] = [];
 beforeEach(async () => {
-	vi.stubGlobal('window', { setTimeout, clearTimeout });
+	vi.stubGlobal('window', { setTimeout, clearTimeout, setInterval, clearInterval });
 	mutationLogs = [];
 	vi.spyOn(console, 'info').mockImplementation((...args: unknown[]) => { mutationLogs.push(args); });
 	await applySchema(env.DB);

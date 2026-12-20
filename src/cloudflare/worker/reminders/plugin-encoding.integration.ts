@@ -13,7 +13,7 @@ const before = new TextEncoder().encode('Unrelated: caf');
 const after = new TextEncoder().encode('\n\n- [ ] Task\n');
 const original = new Uint8Array([...before, 0xe9, ...after]).buffer;
 beforeEach(async () => {
-	vi.stubGlobal('window', { setTimeout, clearTimeout });
+	vi.stubGlobal('window', { setTimeout, clearTimeout, setInterval, clearInterval });
 	await applySchema(env.DB);
 });
 afterEach(async () => {

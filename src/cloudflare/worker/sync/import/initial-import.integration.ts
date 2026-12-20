@@ -22,7 +22,7 @@ import { D1_QUERIES_PER_INVOCATION } from '../../d1/platform-limits';
 
 const clients: SyncTestDevice[] = [];
 beforeEach(async () => {
-	vi.stubGlobal('window', { setTimeout, clearTimeout });
+	vi.stubGlobal('window', { setTimeout, clearTimeout, setInterval, clearInterval });
 	await applySchema(env.DB);
 });
 afterEach(async () => { for (const client of clients.splice(0)) client.close(); vi.restoreAllMocks(); vi.unstubAllGlobals(); await reset(); });

@@ -7,7 +7,7 @@ import { SyncTestDevice } from '../test-support/sync-engine-test-harness';
 
 const devices: SyncTestDevice[] = [];
 beforeEach(async () => {
-	vi.stubGlobal('window', { setTimeout, clearTimeout });
+	vi.stubGlobal('window', { setTimeout, clearTimeout, setInterval, clearInterval });
 	await applySchema(env.DB);
 });
 afterEach(async () => {

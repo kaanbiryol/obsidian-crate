@@ -16,7 +16,7 @@ import { sha256Hex } from '@/platform/sha256';
 
 const devices: SyncTestDevice[] = [];
 beforeEach(async () => {
-	vi.stubGlobal('window', { setTimeout, clearTimeout });
+	vi.stubGlobal('window', { setTimeout, clearTimeout, setInterval, clearInterval });
 	vi.spyOn(console, 'info').mockImplementation(() => {});
 	await applySchema(env.DB);
 	await env.DB.prepare("INSERT INTO server_state(id, import_token, import_state) VALUES(1, 'established', 'complete') ON CONFLICT(id) DO UPDATE SET import_token = excluded.import_token, import_state = excluded.import_state").run();

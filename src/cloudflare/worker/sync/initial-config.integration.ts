@@ -12,7 +12,7 @@ const setupText = '{"setting":"new vault default"}';
 const devices: SyncTestDevice[] = [];
 
 beforeEach(async () => {
-	vi.stubGlobal('window', { setTimeout, clearTimeout });
+	vi.stubGlobal('window', { setTimeout, clearTimeout, setInterval, clearInterval });
 	await applySchema(env.DB);
 });
 

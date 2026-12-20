@@ -18,7 +18,7 @@ let bundle: VaultKeyBundle;
 let paths: PathTags;
 const stored = async (path: string) => env.DB.prepare('SELECT storage_key, size FROM files WHERE path = ?').bind(await paths.wire(path)).first<{ storage_key: string; size: number }>();
 beforeEach(async () => {
-	vi.stubGlobal('window', { setTimeout, clearTimeout });
+	vi.stubGlobal('window', { setTimeout, clearTimeout, setInterval, clearInterval });
 	vi.spyOn(console, 'info').mockImplementation(() => {});
 	await applySchema(env.DB);
 	const fixture = await createEncryptionFixture('active');

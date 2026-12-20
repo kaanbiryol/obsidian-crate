@@ -18,7 +18,7 @@ const headers = (token: string) => ({ Authorization: `Bearer ${token}`, 'X-Crate
 const operationId = () => createReminderOperationId(Math.floor(Date.now() / 86400000));
 
 beforeEach(async () => {
-	vi.stubGlobal('window', { setTimeout, clearTimeout });
+	vi.stubGlobal('window', { setTimeout, clearTimeout, setInterval, clearInterval });
 	await applySchema(env.DB);
 	await env.DB.prepare("INSERT INTO auth_tokens(id, token_hash, scope) VALUES ('original', ?, 'vault')").bind(await sha256Hex('original')).run();
 });

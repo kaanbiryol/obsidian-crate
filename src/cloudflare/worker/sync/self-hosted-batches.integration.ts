@@ -8,7 +8,7 @@ import { SELF_HOSTED_BATCH_LIMITS } from '../../../protocol/sync-limits';
 
 const devices: SyncTestDevice[] = [];
 beforeEach(async () => {
-	vi.stubGlobal('window', { setTimeout, clearTimeout });
+	vi.stubGlobal('window', { setTimeout, clearTimeout, setInterval, clearInterval });
 	await applySchema(env.DB);
 });
 afterEach(async () => {

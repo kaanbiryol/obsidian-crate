@@ -11,7 +11,7 @@ import { sha256Hex } from '../../../platform/sha256';
 // Wall times describe this local workerd run, not a hosted or physical-device SLA.
 const devices: SyncTestDevice[] = [];
 beforeEach(async () => {
-	vi.stubGlobal('window', { setTimeout, clearTimeout });
+	vi.stubGlobal('window', { setTimeout, clearTimeout, setInterval, clearInterval });
 	vi.spyOn(console, 'info').mockImplementation(() => {});
 	await applySchema(env.DB);
 	// Explicitly clear this benchmark's local bindings. The workerd reset helper
