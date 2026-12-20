@@ -11,6 +11,7 @@ Crate has three parts to update: the Obsidian plugin, your server, and the web a
 
 Update Crate on one Obsidian device:
 
+- **Installed from community plugins:** open **Settings → Community plugins** and select **Check for updates**.
 - **Installed with BRAT:** use BRAT's update controls.
 - **Installed by hand:** download all the plugin files from the same release, replace the installed files together, then reload Obsidian. [Installation](/docs/getting-started/installation/) shows where the files go.
 

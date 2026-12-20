@@ -101,7 +101,7 @@ ${chrome.header}
 <p class="feature-label">Changelog</p>
 <h1 id="changelog-title">What’s new in Crate.</h1>
 <p class="body-copy">New features, improvements, and fixes in every release.</p>
-<p class="changelog-hero-links"><a class="section-guide" href="/#setup">Install the beta <span aria-hidden="true">→</span></a></p>
+<p class="changelog-hero-links"><a class="section-guide" href="https://community.obsidian.md/plugins/crate">Install Crate <span aria-hidden="true">→</span></a></p>
 </section>
 <div class="changelog-list changelog-column wrap">
 ${published.length ? published.map((release, index) => entry(release, index === 0)).join('\n') : '<p class="changelog-empty">No releases have been published yet.</p>'}

@@ -19,7 +19,7 @@ See the [feature guides](https://crate.kaanbiryol.com/docs/) for details.
 
 ## Install
 
-Crate needs Obsidian 1.13.0 or newer. Until it's in Obsidian's community plugin catalog, install it with [BRAT](https://github.com/TfTHacker/obsidian42-brat) using `kaanbiryol/obsidian-crate`, or copy the files from a [release](https://github.com/kaanbiryol/obsidian-crate/releases). The [installation guide](https://crate.kaanbiryol.com/docs/getting-started/installation/) walks through both.
+Crate needs Obsidian 1.13.0 or newer. Install it from [Obsidian's community plugins](https://community.obsidian.md/plugins/crate): open **Settings → Community plugins → Browse** and search for **Crate**. The [installation guide](https://crate.kaanbiryol.com/docs/getting-started/installation/) also covers pre-releases with [BRAT](https://github.com/TfTHacker/obsidian42-brat) and installing release files by hand.
 
 Then open **Settings → Crate** and connect to Cloudflare or a local server. See [choose your hosting](https://crate.kaanbiryol.com/docs/getting-started/hosting/) and [connect your devices](https://crate.kaanbiryol.com/docs/getting-started/devices/).
 

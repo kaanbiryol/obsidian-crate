@@ -278,18 +278,8 @@
 
 
 #installation-steps { scroll-margin-top:100px; }
-#crate-repository { scroll-margin-top:120px; }
 
 .reminders-mobile > .feature-group { max-width:1000px; margin-inline:auto; }
-
-.copy-button { flex-shrink:0; min-height:36px; min-width:60px; padding:7px 10px; border:1px solid var(--line-strong); border-radius:5px; background:#ffffff04; color:#c4c4cc; font-size:12px; white-space:nowrap; }
-.copy-button:hover { background:#ffffff09; color:var(--text); }
-.copy-button:disabled { cursor:wait; }
-.copy-field { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 10px; border:1px solid var(--line); border-radius:6px; background:var(--panel); }
-.repository-copy { margin-top:14px; }
-.install-steps .copy-field code { background:none; padding:0; font-size:13px; user-select:all; }
-.copy-feedback:empty { display:none; }
-.install-steps .copy-feedback { margin:8px 0 0; color:var(--muted); font-size:13px; line-height:1.6; }
 
 /* The sync overview opens wide; related details stay in compact cards below. */
 .sync-intro { grid-template-columns:minmax(0,1fr); gap:36px; padding:0; }

@@ -1,25 +1,20 @@
 ---
 title: Install Crate
-description: Install the Crate beta in Obsidian using BRAT, or install release files manually.
+description: Install Crate from Obsidian's community plugins, try pre-releases with BRAT, or install release files manually.
 ---
 
 Crate is an Obsidian plugin, so you install it inside Obsidian on each device where you want it. You need **Obsidian 1.13.0 or newer**.
 
-Crate isn't in Obsidian's community plugin catalog yet. Until it is, a helper plugin called BRAT installs it for you and keeps it updated. Crate is in beta, so keep a separate backup of your vault.
+Crate is in beta, so keep a separate backup of your vault.
 
-## Install with BRAT
+## Install from community plugins
 
 1. In Obsidian, open **Settings → Community plugins**. Enable community plugins if asked, then select **Browse**.
-2. Search for **BRAT**, install it, and enable it.
-3. Open **Settings → BRAT** and select **Add beta plugin**.
-4. Enter the repository below, select the latest release, and add the plugin.
-5. Go back to **Settings → Community plugins** and enable **Crate**.
+2. Search for **Crate**, install it, and enable it.
 
-```text
-kaanbiryol/obsidian-crate
-```
+You can also start from the [Crate listing](https://community.obsidian.md/plugins/crate), or [open Crate in Obsidian](obsidian://show-plugin?id=crate) directly.
 
-Crate is now installed. Open **Settings → Crate** to finish setup. If BRAT gives you trouble, see [BRAT's installation guide](https://tfthacker.com/brat-quick-guide).
+Crate is now installed. Open **Settings → Crate** to finish setup.
 
 ## What next?
 
@@ -38,6 +33,19 @@ Download `main.js`, `manifest.json`, and `styles.css` from the same [Crate relea
 ```
 
 Reload Obsidian, then enable **Crate** under **Settings → Community plugins**. If your vault uses a custom configuration folder, use it instead of `.obsidian`.
+
+</details>
+
+<details>
+<summary>Try pre-releases with BRAT</summary>
+
+Community plugins only offer regular releases. To try pre-releases sooner, install **BRAT** from **Settings → Community plugins**, then open **Settings → BRAT**, select **Add beta plugin** and enter:
+
+```text
+kaanbiryol/obsidian-crate
+```
+
+If BRAT gives you trouble, see [BRAT's installation guide](https://tfthacker.com/brat-quick-guide).
 
 </details>
 

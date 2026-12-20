@@ -68,6 +68,9 @@
 
 /* Hero secondary action. */
 .hero-copy .actions { gap:12px; }
+.install-fallback { margin:12px auto 0; color:var(--muted); font-size:13px; }
+.install-fallback a { color:var(--accent-text); }
+.install-fallback a:hover { color:var(--text); }
 .button--secondary { background:transparent; color:var(--text); border-color:var(--line-strong); }
 .button--secondary:hover { background:#ffffff0a; }
 
@@ -195,6 +198,7 @@ main { overflow-x:clip; }
  .hero-copy h1 > span + span { animation-delay:160ms; }
  .hero-copy .body-copy { animation-delay:240ms; }
  .hero-copy .actions { animation-delay:320ms; }
+ .hero-copy .install-fallback { animation-delay:360ms; }
  .hero-copy .release-note { animation-delay:400ms; }
  .hero-visual { transform-origin:50% 0; animation:crate-hero-tilt 1.6s var(--ease-out-expo) 300ms both; }
  .hero-visual::before { animation:crate-glow 2.2s var(--ease-out-expo) 700ms both; }
@@ -324,7 +328,6 @@ main h1 { margin-bottom:18px; letter-spacing:-.05em; }
 .install-steps { gap:0; padding:4px 28px; border:1px solid var(--line); border-radius:16px; background-color:var(--surface); box-shadow:inset 0 1px 0 #ffffff0d,0 1px 2px #0004; }
 .install-steps li,.install-steps li + li { padding-block:24px; }
 .install-steps li > span { border-color:#bca7ef33; background:#1c1826; }
-.copy-field { background:#0c0c0f; }
 @media(max-width:600px) { .install-steps { padding-inline:18px; } }
 
 /* Feature intros: the heading on the left, its description and guide on the right. */

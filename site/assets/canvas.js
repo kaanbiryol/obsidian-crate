@@ -182,35 +182,6 @@ document.querySelectorAll('.reminder-recording video, .notification-preview vide
   updatePlayback();
 });
 
-// Copy only the displayed setup text; keep it selectable if the clipboard is blocked.
-document.querySelectorAll('[data-copy-target]').forEach((button) => {
-  const target = document.getElementById(button.dataset.copyTarget);
-  if (!target || !navigator.clipboard?.writeText) return;
-  const feedback = button.closest('[data-copy-container]').querySelector('[data-copy-status]');
-  const label = button.textContent;
-  let resetTimer;
-  button.hidden = false;
-  button.addEventListener('click', async () => {
-    window.clearTimeout(resetTimer);
-    button.disabled = true;
-    feedback.textContent = '';
-    try {
-      await navigator.clipboard.writeText(target.textContent.trim());
-      button.textContent = 'Copied';
-      feedback.textContent = 'Copied to clipboard.';
-    } catch {
-      button.textContent = label;
-      feedback.textContent = 'Copy unavailable. Select the text and copy it manually.';
-    } finally {
-      button.disabled = false;
-      resetTimer = window.setTimeout(() => {
-        button.textContent = label;
-        feedback.textContent = '';
-      }, 4000);
-    }
-  });
-});
-
 // Reveal the notification banners once their stage scrolls into view.
 document.querySelectorAll('.notify-stage').forEach((stage) => {
   if (!('IntersectionObserver' in window)) return;

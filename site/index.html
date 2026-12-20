@@ -26,7 +26,7 @@
   <script src="/assets/canvas.js?v=poster-under-video-1" defer></script>
   <script src="/assets/gallery.js?v=escape-focus-1" defer></script>
   <script src="/assets/home-images.js?v=smooth-images-1" defer></script>
-  <link rel="stylesheet" href="/assets/home.css?v=home-refresh-22">
+  <link rel="stylesheet" href="/assets/home.css?v=home-refresh-23">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -35,7 +35,7 @@
 <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-navigation">Menu <svg class="icon" aria-hidden="true"><use href="/assets/study-icons.svg#chevron" /></svg></button>
 <nav class="nav-links" id="main-navigation" aria-label="Main navigation"><a href="#sync">Sync</a><a href="#reminders">Reminders</a><a href="#reading">Reading</a><a href="#hosting">Hosting</a><a href="/docs/">Docs</a><a class="nav-github" href="https://github.com/kaanbiryol/obsidian-crate">GitHub <span aria-hidden="true">↗</span></a></nav>
 <div class="header-actions"><a class="header-github" href="https://github.com/kaanbiryol/obsidian-crate" aria-label="View Crate source code on GitHub" title="View source on GitHub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 19 4.77 5.07 5.07 0 0 0 18.91 1S17.73.65 15 2.48a13.38 13.38 0 0 0-7 0C5.27.65 4.09 1 4.09 1A5.07 5.07 0 0 0 4 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 8 18.13V22" /></svg></a>
-<a class="header-action" href="#setup">Install beta <svg class="icon" aria-hidden="true"><use href="/assets/study-icons.svg#arrow" /></svg></a></div>
+<a class="header-action" href="https://community.obsidian.md/plugins/crate">Install <svg class="icon" aria-hidden="true"><use href="/assets/study-icons.svg#arrow" /></svg></a></div>
 </header></div>
 <main id="main">
 <section class="hero-band"><div class="hero-grid wrap">
@@ -43,8 +43,9 @@
 <a class="beta-pill" href="/changelog/"><span class="beta-pill-tag">Beta</span>See what’s new <span aria-hidden="true">→</span></a>
 <h1><span>Sync. Reminders.</span> <span>Read it later.</span></h1>
 <p class="body-copy">Sync your vault, plan reminders, and save articles to read later, all as plain Markdown in Obsidian.</p>
-<div class="actions"><a class="button" href="#setup"><svg class="icon" aria-hidden="true"><use href="/assets/study-icons.svg#download" /></svg> Install beta</a><a class="button button--secondary" href="/docs/">Read the docs <span aria-hidden="true">→</span></a></div>
-<p class="release-note">Free and open source. Runs on your own server or your Cloudflare account, which asks for a payment method to turn on R2 storage.</p>
+<div class="actions"><a class="button" href="obsidian://show-plugin?id=crate"><svg class="icon" aria-hidden="true"><use href="/assets/study-icons.svg#download" /></svg> Install</a><a class="button button--secondary" href="/docs/">Read the docs <span aria-hidden="true">→</span></a></div>
+<p class="install-fallback">Opens Obsidian · <a href="https://community.obsidian.md/plugins/crate">View in community plugins</a></p>
+<p class="release-note">Free and open source.</p>
 
 </div>
 <figure class="hero-visual hero-devices" id="markdown-example">
@@ -208,7 +209,7 @@
 <article class="hosting-option" aria-labelledby="hosting-cloudflare-title">
 <svg class="icon" aria-hidden="true"><use href="/assets/study-icons.svg#cloud" /></svg>
 <h3 id="hosting-cloudflare-title">Cloudflare</h3>
-<p>Use your own Cloudflare account. Crate handles setup; Cloudflare keeps it running.</p>
+<p>Use your own Cloudflare account. Crate handles setup; Cloudflare keeps it running. Cloudflare may ask for a payment method to turn on R2 storage, even within its free allowance.</p>
 <a class="hosting-guide" href="/docs/getting-started/cloudflare/">Cloudflare setup guide <span aria-hidden="true">→</span></a>
 </article>
 <article class="hosting-option" id="self-hosting" aria-labelledby="hosting-server-title">
@@ -222,11 +223,10 @@
 </section>
 
 <section class="section wrap install-section" id="setup" aria-labelledby="installation-title">
-<header class="install-intro"><h2 id="installation-title">Install the beta.</h2><p class="body-copy">Crate is in beta, so it installs through BRAT, Obsidian’s tool for beta plugins.</p><p class="install-note">Obsidian 1.13.0+ · Desktop and mobile<br><a class="section-guide" href="/docs/getting-started/installation/">Full installation guide <span aria-hidden="true">→</span></a></p></header>
+<header class="install-intro"><h2 id="installation-title">Install Crate.</h2><p class="body-copy">Crate is in Obsidian’s community plugins. It’s in beta, so keep a separate backup of your vault.</p><p class="install-note">Obsidian 1.13.0+ · Desktop and mobile<br><a class="section-guide" href="/docs/getting-started/installation/">Full installation guide <span aria-hidden="true">→</span></a></p></header>
 <ol class="install-steps" id="installation-steps">
-<li><span aria-hidden="true">1</span><div><h3>Install BRAT</h3><p>Find <a href="https://community.obsidian.md/plugins/obsidian42-brat">BRAT</a> in <b>Settings → Community plugins</b>.</p><a class="button button--secondary button--small install-open" href="obsidian://show-plugin?id=obsidian42-brat">Open in Obsidian</a></div></li>
-<li><span aria-hidden="true">2</span><div><h3>Add Crate</h3><p>In BRAT, select <b>Add beta plugin</b> and paste:</p><div class="repository-copy" data-copy-container=""><div class="copy-field"><code id="crate-repository">kaanbiryol/obsidian-crate</code><button type="button" class="copy-button" data-copy-target="crate-repository" aria-label="Copy repository name" hidden>Copy</button></div><p class="copy-feedback" data-copy-status="" role="status"></p></div></div></li>
-<li><span aria-hidden="true">3</span><div><h3>Connect your server</h3><p>Choose Cloudflare or your own server in <b>Settings → Crate</b>.</p><p class="install-done">That’s it. Select <b>Sync now</b> to run your first sync.</p></div></li>
+<li><span aria-hidden="true">1</span><div><h3>Install Crate</h3><p>Find <a href="https://community.obsidian.md/plugins/crate">Crate</a> in <b>Settings → Community plugins</b>, then install and enable it.</p><a class="button button--secondary button--small install-open" href="obsidian://show-plugin?id=crate">Open in Obsidian</a></div></li>
+<li><span aria-hidden="true">2</span><div><h3>Connect your server</h3><p>Choose Cloudflare or your own server in <b>Settings → Crate</b>.</p><p class="install-done">That’s it. Select <b>Sync now</b> to run your first sync.</p></div></li>
 
 </ol>
 </section>
