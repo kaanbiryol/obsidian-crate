@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo, useEffect } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import type React from 'react';
 
 import { filterProjects, extractHashtagQuery } from './projectSearch';
@@ -35,14 +35,11 @@ export function useProjectAutocomplete({
 
 	const isOpen = query !== null && filteredProjects.length > 0;
 
-	// Reset highlighted index when query or results change
-	useEffect(() => {
-		setHighlightedIndex(0);
-	}, [query]);
-
 	const updateAutocomplete = useCallback((q: string | null, r: DOMRect | null) => {
 		setQuery(q);
 		setRect(r);
+		// Reset with the query: an effect would run later and drop an arrow key pressed in between.
+		setHighlightedIndex(0);
 	}, []);
 
 	const dismiss = useCallback(() => {
