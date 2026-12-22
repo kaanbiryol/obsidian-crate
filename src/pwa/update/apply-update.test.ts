@@ -26,7 +26,7 @@ describe('reliable PWA updates', () => {
 		vi.mocked(hasUnsettledReminders).mockReturnValue(false);
 		vi.mocked(hasUnsettledReading).mockResolvedValue(false);
 		vi.mocked(fetchPwaAssetVersion).mockResolvedValue('new');
-		vi.stubGlobal('window', { location: { reload } });
+		vi.stubGlobal('location', { reload });
 	});
 	afterEach(() => {
 		vi.unstubAllGlobals();

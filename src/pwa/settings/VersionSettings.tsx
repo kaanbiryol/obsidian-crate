@@ -20,7 +20,7 @@ export function VersionSettings() {
 		const controller = new AbortController();
 		const timer = window.setTimeout(() => controller.abort(), 15_000);
 		void Promise.allSettled([
-			fetch('/.well-known/crate', { cache: 'no-store', signal: controller.signal })
+			window.fetch('/.well-known/crate', { cache: 'no-store', signal: controller.signal })
 				.then(async response => response.ok ? parseCrateServerInfo(await response.json()) : null),
 			fetchPwaAssetVersion(),
 		]).then(([info, version]) => {

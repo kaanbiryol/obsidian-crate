@@ -37,7 +37,7 @@ beforeEach(() => {
 		setItem: (key: string, value: string) => { storage.set(key, value); },
 		removeItem: (key: string) => { storage.delete(key); },
 	});
-	vi.stubGlobal('window', { dispatchEvent: (event: Event) => { events.push(event.type); return true; } });
+	vi.stubGlobal('dispatchEvent', (event: Event) => { events.push(event.type); return true; });
 });
 afterEach(() => { vi.unstubAllGlobals(); });
 

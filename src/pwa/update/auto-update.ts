@@ -10,7 +10,7 @@ export function startAutoPwaUpdate(
 	onDeferred: () => void,
 ): () => void {
 	let stopped = false;
-	let timer: ReturnType<typeof setTimeout> | undefined;
+	let timer: number | undefined;
 	const alreadyReloaded = () => {
 		try { return sessionStorage.getItem(AUTO_UPDATE_VERSION_KEY) === version; }
 		catch { return true; } // Keep manual updates when a reload cannot be guarded.
@@ -31,7 +31,7 @@ export function startAutoPwaUpdate(
 		try {
 			if (!isSafe()) {
 				// Hydration may still be finishing behind the bounded launch splash.
-				timer = setTimeout(() => { void run(); }, 50);
+				timer = window.setTimeout(() => { void run(); }, 50);
 				return;
 			}
 			if (!await apply(version, isSafe, beforeNavigation) && !stopped) onDeferred();
@@ -45,6 +45,6 @@ export function startAutoPwaUpdate(
 	});
 	return () => {
 		stopped = true;
-		clearTimeout(timer);
+		window.clearTimeout(timer);
 	};
 }

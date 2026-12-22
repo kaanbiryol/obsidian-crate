@@ -55,7 +55,7 @@ export function prepareReminderEncryption(token: string, rawFetch: ApiFetch, ref
 		if (!current()) { local.destroy(); throw new Error('Session changed before unlocking'); }
 		// The session follows reminders folder changes made in Obsidian.
 		adoptReminderFolder(keys.folderPath);
-		unlockPrivateStorage(local, keys.folderPath, localStorage, sessionStorage);
+		unlockPrivateStorage(local, keys.folderPath, window.localStorage, sessionStorage);
 		rememberEncryptionUnlock(expected.vaultId);
 		publish({ status: 'ready', folderPath: keys.folderPath });
 		return keys;
@@ -75,7 +75,7 @@ export function prepareReminderEncryption(token: string, rawFetch: ApiFetch, ref
 
 export async function unlockRemindersWithCode(code: string): Promise<void> {
 	const sessionCurrent = capturePwaSession();
-	const token = localStorage.getItem(AUTH_TOKEN_KEY);
+	const token = window.localStorage.getItem(AUTH_TOKEN_KEY);
 	if (!token || !state) throw new Error('Open a fresh enrollment link from Crate first');
 	const expected = state;
 	const current = () => sessionCurrent() && state === expected;

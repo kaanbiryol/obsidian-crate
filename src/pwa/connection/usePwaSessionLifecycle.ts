@@ -80,7 +80,7 @@ export function usePwaSessionLifecycle({
 		cleanupWarning.current = null;
 		// Resetting a connection that has no sign-in yet must not close the settings sheet.
 		let closeSettings = discardPrivateData;
-		try { closeSettings ||= localStorage.getItem(AUTH_TOKEN_KEY) !== null; } catch { closeSettings = true; }
+		try { closeSettings ||= window.localStorage.getItem(AUTH_TOKEN_KEY) !== null; } catch { closeSettings = true; }
 		invalidatePwaSession();
 		resetReminderEncryption();
 		setAuthToken(nextToken);
@@ -91,10 +91,10 @@ export function usePwaSessionLifecycle({
 		// its sign-in on expiry/replacement, preserving durable drafts and queues.
 		try {
 			const reading = readingSession();
-			if (reading && reading.token !== nextToken) localStorage.removeItem(READING_SESSION_KEY);
+			if (reading && reading.token !== nextToken) window.localStorage.removeItem(READING_SESSION_KEY);
 		} catch { /* Remaining storage cleanup reports failures below. */ }
 		// Revoke in-memory authority before touching fallible browser storage.
-		try { if (nextToken === null) localStorage.removeItem(AUTH_TOKEN_KEY); }
+		try { if (nextToken === null) window.localStorage.removeItem(AUTH_TOKEN_KEY); }
 		catch { reportCleanupFailure('The saved sign-in could not be removed. Clear this site’s data in browser settings and revoke this browser session in Obsidian.'); }
 		window.dispatchEvent(new Event(PWA_AUTH_CHANGED_EVENT));
 		let isCurrent: () => boolean;
@@ -112,7 +112,7 @@ export function usePwaSessionLifecycle({
 		// Other tabs must clear their sessionStorage drafts only for an explicit
 		// logout. An auth-token removal alone may instead mean automatic expiry.
 		const clearing = resetLocalSession(null, true);
-		try { localStorage.setItem(PWA_LOGOUT_KEY, crypto.randomUUID()); }
+		try { window.localStorage.setItem(PWA_LOGOUT_KEY, crypto.randomUUID()); }
 		catch { reportCleanupFailure('Close other Crate tabs to clear their drafts. Browser storage could not be updated.'); }
 		return clearing;
 	}, [resetLocalSession, reportCleanupFailure]);
@@ -129,18 +129,18 @@ export function usePwaSessionLifecycle({
 		const onStorage = (event: StorageEvent) => {
 			try {
 				if (event.key === PWA_LOGOUT_KEY) {
-					if (event.newValue !== localStorage.getItem(PWA_LOGOUT_KEY)) return;
+					if (event.newValue !== window.localStorage.getItem(PWA_LOGOUT_KEY)) return;
 					// A suspended tab can receive logout after another tab has
 					// already reconnected. Its old drafts must still be erased.
 					clearReminderDrafts();
-					if (localStorage.getItem(AUTH_TOKEN_KEY)) return;
+					if (window.localStorage.getItem(AUTH_TOKEN_KEY)) return;
 					explicitLogout = true;
 					invalidatePwaSession();
 					reportError(null);
 					return;
 				}
 				if ((event.key === AUTH_TOKEN_KEY && event.newValue !== event.oldValue) || event.key === null) {
-					if (event.key !== null && event.newValue !== localStorage.getItem(AUTH_TOKEN_KEY)) return;
+					if (event.key !== null && event.newValue !== window.localStorage.getItem(AUTH_TOKEN_KEY)) return;
 					setConfig(loadStoredConfig());
 					void resetLocalSession(event.newValue, event.key === null);
 					reportError(event.key !== null && event.newValue === null && !explicitLogout ? SESSION_RECOVERY_ISSUE : null);
@@ -163,7 +163,7 @@ export function usePwaSessionLifecycle({
 		setLoggingOut(true);
 		try {
 			let revokeAppSession = true;
-			try { revokeAppSession = localStorage.getItem(AUTH_TOKEN_KEY) !== null; } catch { /* Still clear local data if credentials cannot be read. */ }
+			try { revokeAppSession = window.localStorage.getItem(AUTH_TOKEN_KEY) !== null; } catch { /* Still clear local data if credentials cannot be read. */ }
 			const remoteCleanupFailed = await performPwaLogout({
 				apiFetch,
 				clearLocalSession,

@@ -9,7 +9,7 @@ const cleanups: Array<() => void> = [];
 afterEach(() => { cleanups.splice(0).forEach(cleanup => cleanup()); vi.unstubAllGlobals(); });
 
 function harness() {
-	const browser = new EventTarget(), page = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+	const browser = Object.assign(new EventTarget(), { setTimeout, clearTimeout }), page = Object.assign(new EventTarget(), { visibilityState: 'visible' });
 	vi.stubGlobal('window', browser); vi.stubGlobal('document', page);
 	let active = true;
 	const finish = vi.fn(), loadReminders = vi.fn(async () => {}), showToast = vi.fn();

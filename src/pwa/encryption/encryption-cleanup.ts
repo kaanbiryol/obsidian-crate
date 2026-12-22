@@ -6,11 +6,11 @@ import { clearVaultKeys } from './encryption-keys';
 
 /** Capture before any cleanup awaits; a new enrollment owns its own saved keys. */
 export function captureEncryptionCleanupAuthority(): () => boolean {
-	const reminders = localStorage.getItem(AUTH_TOKEN_KEY);
-	const reading = localStorage.getItem(READING_SESSION_KEY);
+	const reminders = window.localStorage.getItem(AUTH_TOKEN_KEY);
+	const reading = window.localStorage.getItem(READING_SESSION_KEY);
 	return () => {
-		const currentReading = localStorage.getItem(READING_SESSION_KEY);
-		const currentReminders = localStorage.getItem(AUTH_TOKEN_KEY);
+		const currentReading = window.localStorage.getItem(READING_SESSION_KEY);
+		const currentReminders = window.localStorage.getItem(AUTH_TOKEN_KEY);
 		return (currentReminders === null || currentReminders === reminders) && (currentReading === null || currentReading === reading);
 	};
 }
@@ -18,8 +18,8 @@ export function captureEncryptionCleanupAuthority(): () => boolean {
 export function clearEncryptionSessionMarkers(isCurrent: () => boolean): void {
 	if (isCurrent()) resetReadingEncryption();
 	if (!isCurrent()) return;
-	for (const key of Object.keys(localStorage)) {
-		if (key.startsWith('crate-encryption-session:') || key.startsWith('crate-encryption-unlocked:')) localStorage.removeItem(key);
+	for (const key of Object.keys(window.localStorage)) {
+		if (key.startsWith('crate-encryption-session:') || key.startsWith('crate-encryption-unlocked:')) window.localStorage.removeItem(key);
 	}
 }
 

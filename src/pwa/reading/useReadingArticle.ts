@@ -227,14 +227,14 @@ export function useReadingArticle({ session, cache, pending, isCurrentSession, r
 				setReaderMotion('none'); setReader(null); setReaderClosing(false); setRequestedItem(null);
 			});
 			const stack = articleStack.current; articleStack.current = null;
-			cancelAnimationFrame(historyFrame);
+			window.cancelAnimationFrame(historyFrame);
 			// Let the library paint before WebKit records the replacement history slot.
-			historyFrame = requestAnimationFrame(() => {
-				historyFrame = requestAnimationFrame(() => dismissReadingArticleHistory(stack));
+			historyFrame = window.requestAnimationFrame(() => {
+				historyFrame = window.requestAnimationFrame(() => dismissReadingArticleHistory(stack));
 			});
 			setRequestedItem(new URL(location.href).searchParams.get('item'));
 		};
-		window.addEventListener('popstate', back); return () => { cancelAnimationFrame(historyFrame); window.removeEventListener('popstate', back); };
+		window.addEventListener('popstate', back); return () => { window.cancelAnimationFrame(historyFrame); window.removeEventListener('popstate', back); };
 	}, []);
 	const closeReader = () => {
 		if (appBack.current || !hasReadingArticleHistory()) return;

@@ -31,14 +31,14 @@ crate-backup*.tgz
 # Generated files
 *.gen.ts
 .generated
-site/assets/screenshots/lossless/
-site/assets/videos/originals/*
-!site/assets/videos/originals/.gitkeep
-site/website-options/crate-ui/crate-ui.generated.css
-/site/docs/
-/docs-site/.astro/
-/docs-site/public/logo.png
-/docs-site/src/content/docs/reference/
+/docs/website/assets/screenshots/lossless/
+/docs/website/assets/videos/originals/*
+!/docs/website/assets/videos/originals/.gitkeep
+/docs/website/website-options/crate-ui/crate-ui.generated.css
+/docs/website/docs/
+/docs/docs-site/.astro/
+/docs/docs-site/public/logo.png
+/docs/docs-site/src/content/docs/reference/
 
 # Exclude macOS Finder (System Explorer) View States
 .DS_Store
@@ -59,17 +59,17 @@ __pycache__/
 *.pyc
 
 # Signed public shortcuts are downloaded from release assets by the Pages build.
-/site/shortcuts/**/*.shortcut
-/site/shortcuts/help/
-/site/shortcuts/v1/index.html
+/docs/website/shortcuts/**/*.shortcut
+/docs/website/shortcuts/help/
+/docs/website/shortcuts/v1/index.html
 # The changelog page is generated from published release notes by the Pages build.
-/site/changelog/
+/docs/website/changelog/
 
 # Machine-local development server version
 /server-development.local.json
 
 # Written into the published website to compare future releases.
-/site/deployment.json
+/docs/website/deployment.json
 
 # Unit test coverage reports
 /coverage/

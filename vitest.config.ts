@@ -18,8 +18,10 @@ export default defineConfig({
 		},
 	},
 	test: {
-		setupFiles: ['./src/test/setup-byte-equality.ts', './src/test/setup-build-flags.ts'],
+		setupFiles: ['./src/test/setup-byte-equality.ts', './src/test/setup-build-flags.ts', './src/test/setup-window.ts'],
 		include: ['src/**/*.test.ts'],
+		// Worker runtime suites run through vitest.cloudflare.config.ts.
+		exclude: ['src/cloudflare/**/*.integration.test.ts'],
 		// Floors for the folders where a silently dropped test risks user data. They
 		// sit just under current coverage: raise them as coverage grows, never lower them
 		// to make a change pass. The Worker is covered by `test:worker-runtime` instead.

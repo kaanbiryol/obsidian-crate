@@ -92,9 +92,9 @@ export function useFeatureNavigation(features: SharedFeatures) {
 	useLayoutEffect(() => {
 		if (!leavingSection) return;
 		// Also settle reduced motion and reversals before a transition starts.
-		const frame = requestAnimationFrame(finishSettledSection);
+		const frame = window.requestAnimationFrame(finishSettledSection);
 		const timeout = window.setTimeout(finishSectionTransition, MODE_TRANSITION_FALLBACK_MS);
-		return () => { cancelAnimationFrame(frame); window.clearTimeout(timeout); };
+		return () => { window.cancelAnimationFrame(frame); window.clearTimeout(timeout); };
 	}, [leavingSection, finishSectionTransition, finishSettledSection]);
 	useEffect(() => {
 		if (!restoreFocus.current || !root.current) return;
@@ -114,7 +114,7 @@ export function useFeatureNavigation(features: SharedFeatures) {
 		};
 		const retry = () => {
 			if (frame) return;
-			frame = requestAnimationFrame(() => {
+			frame = window.requestAnimationFrame(() => {
 				frame = 0;
 				if (focus()) attempts = 0;
 				else if (attempts++ < 8 && root.current?.querySelector(`[data-crate-section="${section}"] [data-dock-switcher="true"], [data-crate-section="${section}"] .pwa-feature-switch-button`)) retry();
@@ -130,7 +130,7 @@ export function useFeatureNavigation(features: SharedFeatures) {
 		});
 		observer.observe(root.current, { childList: true, subtree: true });
 		retry();
-		return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+		return () => { observer.disconnect(); window.cancelAnimationFrame(frame); };
 	}, [section]);
 	const switchSection = useCallback((next: CrateSection) => {
 		if (!features[next]) return;

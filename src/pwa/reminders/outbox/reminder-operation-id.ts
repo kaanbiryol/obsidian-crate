@@ -11,7 +11,7 @@ const OPERATION_DAY_REUSE_MS = 7 * 86_400_000;
  * ages the stored day; it never chooses one. A clock set back expires it. */
 function confirmedOperationDay(): number | undefined {
 	try {
-		const stored = JSON.parse(localStorage.getItem(OPERATION_DAY_KEY) ?? 'null') as { day?: unknown; fetchedAt?: unknown } | null;
+		const stored = JSON.parse(window.localStorage.getItem(OPERATION_DAY_KEY) ?? 'null') as { day?: unknown; fetchedAt?: unknown } | null;
 		const age = Date.now() - Number(stored?.fetchedAt);
 		return typeof stored?.day === 'number' && Number.isSafeInteger(stored.day) && age >= 0 && age < OPERATION_DAY_REUSE_MS ? stored.day : undefined;
 	} catch { return undefined; }
@@ -19,7 +19,7 @@ function confirmedOperationDay(): number | undefined {
 
 async function fetchOperationDay(): Promise<number> {
 	const info = await requireCompatibleServer();
-	try { localStorage.setItem(OPERATION_DAY_KEY, JSON.stringify({ day: info.reminderOperationDay, fetchedAt: Date.now() })); }
+	try { window.localStorage.setItem(OPERATION_DAY_KEY, JSON.stringify({ day: info.reminderOperationDay, fetchedAt: Date.now() })); }
 	catch { /* The next change fetches the day again. */ }
 	return info.reminderOperationDay;
 }

@@ -45,7 +45,7 @@ export async function prepareSiteDeployment({ directory, previousUrl, commit, fo
 
 if (import.meta.main) {
   const result = await prepareSiteDeployment({
-    directory: 'site', previousUrl: 'https://crate.kaanbiryol.com/deployment.json',
+    directory: 'docs/website', previousUrl: 'https://crate.kaanbiryol.com/deployment.json',
     commit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
     force: process.env.SITE_DEPLOY_FORCE === 'true',
   });

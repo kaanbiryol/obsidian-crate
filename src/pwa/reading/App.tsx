@@ -155,7 +155,7 @@ function ReadingAppContent() {
 
 /** Before Reading connects: how to connect it, and the notices that still apply. */
 function ReadingWelcome({ share, notices }: { share: boolean; notices: ReactNode }) {
-	const remindersConnected = Boolean(localStorage.getItem(AUTH_TOKEN_KEY));
+	const remindersConnected = Boolean(window.localStorage.getItem(AUTH_TOKEN_KEY));
 	return <section className="crate-reading crate-reading-welcome">
 		<div className="pwa-feature-welcome-action"><FeatureSwitcherButton /></div>
 		<h1>Your reading, everywhere</h1>

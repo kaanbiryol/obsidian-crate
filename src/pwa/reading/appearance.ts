@@ -5,7 +5,7 @@ const STORAGE_KEY = 'crate-reading-appearance-v1';
 
 export function loadReadingAppearance(): ReadingAppearance {
 	try {
-		const value = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<ReadingAppearance> | null;
+		const value = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<ReadingAppearance> | null;
 		return {
 			fontSize: typeof value?.fontSize === 'number' && Number.isInteger(value.fontSize) && value.fontSize >= 16 && value.fontSize <= 26
 				? value.fontSize : DEFAULT_READING_APPEARANCE.fontSize,
@@ -18,7 +18,7 @@ export function loadReadingAppearance(): ReadingAppearance {
 
 export function saveReadingAppearance(appearance: ReadingAppearance): void {
 	try {
-		localStorage.setItem(STORAGE_KEY, JSON.stringify(appearance));
+		window.localStorage.setItem(STORAGE_KEY, JSON.stringify(appearance));
 	} catch {
 		// Keep reading usable when device storage is unavailable, as for the app theme.
 	}

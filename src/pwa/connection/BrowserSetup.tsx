@@ -9,7 +9,7 @@ import { ThemeIcon } from '@/ui/shared/ThemeIcon';
 /** Keep the mobile setup landing visible across enrollment and page reloads. */
 export function needsBrowserSetup(): boolean {
 	let choice: string | null = null;
-	try { choice = localStorage.getItem(CHOICE_KEY); } catch { /* Incoming links still show the choice. */ }
+	try { choice = window.localStorage.getItem(CHOICE_KEY); } catch { /* Incoming links still show the choice. */ }
 	// The PWA runs in a mobile browser, outside Obsidian, so Obsidian's Platform API is not available.
 	const { userAgent, maxTouchPoints } = navigator;
 	return browserSetupNeeded(location.search, userAgent, maxTouchPoints, isStandaloneApp(), choice);
@@ -18,7 +18,7 @@ export function needsBrowserSetup(): boolean {
 export function BrowserSetup({ onContinue }: { onContinue: () => void }) {
 	const [install, setInstall] = useState(false);
 	useEffect(() => {
-		try { localStorage.setItem(CHOICE_KEY, 'choose'); } catch { /* The current page can still show both choices. */ }
+		try { window.localStorage.setItem(CHOICE_KEY, 'choose'); } catch { /* The current page can still show both choices. */ }
 	}, []);
 	return <AuthLayout className="browser-setup" title="Welcome to Crate" description="Your reading and reminders, wherever you are.">
 		<div className="browser-setup__choices">
@@ -28,7 +28,7 @@ export function BrowserSetup({ onContinue }: { onContinue: () => void }) {
 				<ThemeIcon id={install ? 'chevron-down' : 'chevron-right'} size="s" aria-hidden="true" />
 			</Button>
 			<Button className="browser-setup__choice" variant="ghost" size="touch" aria-labelledby="crate-web-label" aria-describedby="crate-web-description" onClick={() => {
-				try { localStorage.setItem(CHOICE_KEY, 'web'); } catch { /* This visit still continues when storage is unavailable. */ }
+				try { window.localStorage.setItem(CHOICE_KEY, 'web'); } catch { /* This visit still continues when storage is unavailable. */ }
 				onContinue();
 			}}>
 				<ThemeIcon id="arrow-up-right" size="l" aria-hidden="true" />

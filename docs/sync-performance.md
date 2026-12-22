@@ -87,7 +87,7 @@ reminder folder. Encrypted runs measured within 1% of plaintext ones.
 | Fixed per first sync | about 80 | 7 | 8 |
 
 Reads grow linearly with the vault. The import handler reads 20.4 rows per note in
-32-file batches (`initial-import.integration.ts`), down from 51.4: the upload lease
+32-file batches (`initial-import.integration.test.ts`), down from 51.4: the upload lease
 guard now matches its key as text and a fully settled lease is removed by counting its
 keys, instead of walking them with `json_each`. The note row above adds the engine's own
 requests and was estimated from that change, not measured again end to end.
@@ -162,7 +162,7 @@ old source records and cancels old projections without reading those files.
 Run the initial-import regression with:
 
 ```sh
-npx vitest run --config vitest.cloudflare.config.ts src/cloudflare/worker/sync/import/initial-import.integration.ts --reporter=verbose
+npx vitest run --config vitest.cloudflare.config.ts src/cloudflare/worker/sync/import/initial-import.integration.test.ts --reporter=verbose
 ```
 
 The normal 32-file upload path retains per-file receipts and changelog entries.
@@ -173,7 +173,7 @@ uploads, not the cost of an initial import.
 ## Rename write cost
 
 A plaintext rename of unchanged bytes is a server move (`POST /sync/batch-move`). For 32
-files, `sync/batch-move.integration.ts` measures 129 D1 row writes for the move and 32 more
+files, `sync/batch-move.integration.test.ts` measures 129 D1 row writes for the move and 32 more
 when maintenance prunes its log row, against 292 for the same renames sent as uploads and
 deletes and 33 more when their retained copies expire. The move writes no R2 object. That is
 about 4 rows per file at the move instead of 9: moving a folder of 10,000 notes writes about
@@ -193,7 +193,7 @@ are not predictions of hosted completion times.
 Run the benchmark with:
 
 ```sh
-npx vitest run --config vitest.cloudflare.config.ts src/cloudflare/worker/sync/staging/bulk-new-upload-benchmark.integration.ts --reporter=verbose
+npx vitest run --config vitest.cloudflare.config.ts src/cloudflare/worker/sync/staging/bulk-new-upload-benchmark.integration.test.ts --reporter=verbose
 ```
 
 Recovery tests cover response loss, interrupted R2 staging, failed transactions,

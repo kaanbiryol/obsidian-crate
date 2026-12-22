@@ -31,7 +31,7 @@ beforeEach(() => {
 		removeItem: (key: string) => values.delete(key),
 	});
 	vi.stubGlobal('document', { cookie: '' });
-	vi.stubGlobal('window', { dispatchEvent: vi.fn() });
+	vi.stubGlobal('dispatchEvent', vi.fn());
 	vi.stubGlobal('StorageEvent', class extends Event {});
 	vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 204 })));
 });

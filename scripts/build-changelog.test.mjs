@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildChangelog, changelogPage, releaseNotes, siteChrome } from './build-changelog.mjs';
 
-const homepage = await readFile(new URL('../site/index.html', import.meta.url), 'utf8');
+const homepage = await readFile(new URL('../docs/website/index.html', import.meta.url), 'utf8');
 const chrome = siteChrome(homepage);
 const release = (tag, publishedAt, body, extra = {}) => ({ tag_name: tag, published_at: publishedAt, body, prerelease: true, draft: false,
   html_url: `https://github.com/kaanbiryol/obsidian-crate/releases/tag/${tag}`, ...extra });

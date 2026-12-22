@@ -10,7 +10,7 @@
 		"./**/*.tsx",
 		"./**/*.js",
 		"./**/*.d.ts",
-		"../**/*.integration.ts",
+		"../**/*.integration.test.ts",
 		"../server-reset/server-delete-worker.js"
 	],
 	"exclude": []

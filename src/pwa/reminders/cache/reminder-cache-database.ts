@@ -43,11 +43,11 @@ export function deleteCacheDatabase(): Promise<boolean> {
 		const finish = (success: boolean) => {
 			if (finished) return;
 			finished = true;
-			clearTimeout(timer);
+			window.clearTimeout(timer);
 			reportCacheProblem(success ? null : 'blocked');
 			resolve(success);
 		};
-		const timer = setTimeout(() => finish(false), OPEN_TIMEOUT_MS);
+		const timer = window.setTimeout(() => finish(false), OPEN_TIMEOUT_MS);
 		try {
 			const request = indexedDB.deleteDatabase(CACHE_DATABASE_NAME);
 			request.onblocked = () => finish(false);

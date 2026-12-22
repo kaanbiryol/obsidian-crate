@@ -24,7 +24,7 @@ export function startUpdateChecks(check: () => Promise<void>): () => void {
 
 export async function fetchPwaAssetVersion(): Promise<string | null> {
 	// The launch splash waits for this check, so a stalled server must fail it promptly.
-	const response = await fetch(`/notifications/version.json?ts=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(8_000) });
+	const response = await window.fetch(`/notifications/version.json?ts=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(8_000) });
 	if (!response.ok) return null;
 	const result = await response.json() as { assetVersion?: string };
 	return typeof result.assetVersion === 'string' && result.assetVersion.trim() ? result.assetVersion : null;
@@ -36,13 +36,13 @@ const REPLACED_VERSION_KEY = 'crate-pwa-replaced-version';
 const REPLACED_VERSION_GRACE_MS = 10 * 60_000;
 
 export function rememberReplacedPwaVersion(version: string): void {
-	try { localStorage.setItem(REPLACED_VERSION_KEY, JSON.stringify({ version, at: Date.now() })); }
+	try { window.localStorage.setItem(REPLACED_VERSION_KEY, JSON.stringify({ version, at: Date.now() })); }
 	catch { /* Without storage a propagating deploy can only offer the old version briefly. */ }
 }
 
 export function wasPwaVersionJustReplaced(version: string): boolean {
 	try {
-		const stored = JSON.parse(localStorage.getItem(REPLACED_VERSION_KEY) ?? 'null') as { version?: unknown; at?: unknown } | null;
+		const stored = JSON.parse(window.localStorage.getItem(REPLACED_VERSION_KEY) ?? 'null') as { version?: unknown; at?: unknown } | null;
 		return stored?.version === version && typeof stored.at === 'number' && Date.now() - stored.at < REPLACED_VERSION_GRACE_MS;
 	} catch { return false; }
 }

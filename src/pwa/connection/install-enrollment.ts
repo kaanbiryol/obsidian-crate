@@ -47,21 +47,21 @@ export function restoreInstallEnrollment(params: URLSearchParams): URLSearchPara
 }
 
 export function wasEnrollmentRedeemed(fingerprint: string): boolean {
-	return localStorage.getItem(INSTALLED_KEY) === fingerprint || redeemedEnrollments().includes(fingerprint);
+	return window.localStorage.getItem(INSTALLED_KEY) === fingerprint || redeemedEnrollments().includes(fingerprint);
 }
 
 export function rememberRedeemedEnrollment(fingerprint: string, installed = false): void {
 	// Some platforms share storage with the browser that opened the QR link.
 	// Pin the first actual Home Screen grant even when a browser grant came first.
-	if (installed && !localStorage.getItem(INSTALLED_KEY)) localStorage.setItem(INSTALLED_KEY, fingerprint);
+	if (installed && !window.localStorage.getItem(INSTALLED_KEY)) window.localStorage.setItem(INSTALLED_KEY, fingerprint);
 	const previous = redeemedEnrollments();
 	if (previous.includes(fingerprint)) return;
 	const recent = previous.slice(-(MAX_REDEEMED_ENROLLMENTS - 1));
-	localStorage.setItem(REDEEMED_KEY, JSON.stringify([...recent, fingerprint]));
+	window.localStorage.setItem(REDEEMED_KEY, JSON.stringify([...recent, fingerprint]));
 }
 
 function redeemedEnrollments(): string[] {
-	const raw = localStorage.getItem(REDEEMED_KEY);
+	const raw = window.localStorage.getItem(REDEEMED_KEY);
 	if (!raw) return [];
 	try {
 		const parsed: unknown = JSON.parse(raw);

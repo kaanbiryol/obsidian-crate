@@ -45,7 +45,7 @@ async function rawReadingRequest(path: string, session: ReadingSession | null, b
 	const protocolHeaders = crateRequestHeaders(session?.token, await crateProtocol(path, method));
 	if (session) assertReadingSession(session);
 	const timeout = AbortSignal.timeout(readingRequestTimeout(path, body));
-	const response = await fetch(path, { method, cache: 'no-store', signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+	const response = await window.fetch(path, { method, cache: 'no-store', signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
 		headers: { ...protocolHeaders, ...session ? readingEncryptionHeaders() : {}, 'Content-Type': 'application/json', ...extraHeaders }, body }).catch(rethrowUnreachable);
 	if (session) assertReadingSession(session);
 	await forgetRefusedProtocol(response);

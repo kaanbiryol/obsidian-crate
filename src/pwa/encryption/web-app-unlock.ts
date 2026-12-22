@@ -9,10 +9,10 @@ const WRONG_RECOVERY_KEY = 'This recovery key doesn’t unlock this vault. In Ob
 
 function connectionGuard(sessionCurrent: () => boolean) {
 	const remindersCurrent = capturePwaSession();
-	const readingIdentity = localStorage.getItem(READING_SESSION_KEY);
+	const readingIdentity = window.localStorage.getItem(READING_SESSION_KEY);
 	const remindersFolder = loadStoredConfig().folderPath;
 	return () => sessionCurrent() && remindersCurrent()
-		&& localStorage.getItem(READING_SESSION_KEY) === readingIdentity && loadStoredConfig().folderPath === remindersFolder;
+		&& window.localStorage.getItem(READING_SESSION_KEY) === readingIdentity && loadStoredConfig().folderPath === remindersFolder;
 }
 
 async function storeBundle(bundle: VaultKeyBundle, expected: EncryptionServerState, current: () => boolean, mismatch: string): Promise<void> {

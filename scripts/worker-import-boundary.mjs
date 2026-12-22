@@ -18,7 +18,7 @@ const allowed = [
   'src/pwa/settings/dock-preferences', 'src/pwa/settings/preferences', 'src/pwa/navigation/opening-destination',
   'src/ui/shared/spinner-spokes', 'src/ui/shared/navigation/dock-destinations', 'src/ui/shared/list-style',
   'src/reading/shortcut-contract.json',
-  'site/assets/',
+  'docs/website/assets/',
 ];
 const blockedPackages = new Set(['obsidian']);
 

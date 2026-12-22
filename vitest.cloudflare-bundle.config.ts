@@ -3,7 +3,7 @@ import { defineConfig } from 'vitest/config';
 
 const srcPath = new URL('./src', import.meta.url).pathname;
 /** The one suite that runs the Worker the plugin deploys to Cloudflare. */
-export const CLOUDFLARE_BUNDLE_TEST = 'src/cloudflare/worker/cloudflare-bundle.integration.ts';
+export const CLOUDFLARE_BUNDLE_TEST = 'src/cloudflare/worker/cloudflare-bundle.integration.test.ts';
 
 // Every other Worker runtime suite runs the self-hosted bundle, the superset. This one runs
 // `.generated/cloudflare/worker.mjs`, built without self-hosted features, as Cloudflare does.

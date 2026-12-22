@@ -9,14 +9,14 @@ import { crateProtocol, crateRequestHeaders, forgetRefusedProtocol } from './req
 
 export function pairingConnection(feature: 'reading' | 'reminders', signal: AbortSignal) {
 	const reading = readingSession();
-	const token = feature === 'reading' ? reading?.token : localStorage.getItem(AUTH_TOKEN_KEY);
+	const token = feature === 'reading' ? reading?.token : window.localStorage.getItem(AUTH_TOKEN_KEY);
 	const localFolder = feature === 'reading' ? reading?.folderPath : loadStoredConfig().folderPath;
-	const readingIdentity = localStorage.getItem(READING_SESSION_KEY);
-	const remindersToken = localStorage.getItem(AUTH_TOKEN_KEY);
+	const readingIdentity = window.localStorage.getItem(READING_SESSION_KEY);
+	const remindersToken = window.localStorage.getItem(AUTH_TOKEN_KEY);
 	const sessionCurrent = capturePwaSession();
 	const assertSession = () => {
-		if (!token || !localFolder || !sessionCurrent() || localStorage.getItem(AUTH_TOKEN_KEY) !== remindersToken
-			|| localStorage.getItem(READING_SESSION_KEY) !== readingIdentity
+		if (!token || !localFolder || !sessionCurrent() || window.localStorage.getItem(AUTH_TOKEN_KEY) !== remindersToken
+			|| window.localStorage.getItem(READING_SESSION_KEY) !== readingIdentity
 			|| feature === 'reminders' && loadStoredConfig().folderPath !== localFolder) throw new PairingEndedError('The app connection changed. Start again.');
 	};
 	const current = () => { signal.throwIfAborted(); assertSession(); };
@@ -25,7 +25,7 @@ export function pairingConnection(feature: 'reading' | 'reminders', signal: Abor
 		const method = body ? 'POST' : 'GET';
 		const headers = { ...crateRequestHeaders(token!, await crateProtocol(path, method)), 'Content-Type': 'application/json' };
 		current();
-		const response = await fetch(path, { method, cache: 'no-store', signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
+		const response = await window.fetch(path, { method, cache: 'no-store', signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
 			headers, ...(body ? { body: JSON.stringify(body) } : {}) });
 		current();
 		await forgetRefusedProtocol(response);
@@ -40,7 +40,7 @@ export function pairingConnection(feature: 'reading' | 'reminders', signal: Abor
 	return { current, transport, localFolder: localFolder!, async cancel(id: string) {
 		assertSession();
 		const headers = { ...crateRequestHeaders(token!, await crateProtocol(PAIRING_PATH, 'POST')), 'Content-Type': 'application/json' };
-		await fetch(PAIRING_PATH, { method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(5000),
+		await window.fetch(PAIRING_PATH, { method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(5000),
 			headers, body: JSON.stringify({ action: 'cancel', id }) });
 	}, async encryption(): Promise<EncryptionServerState> {
 		const result = await request<{ encryption: unknown }>(feature === 'reading' ? '/reading/encryption' : '/encryption');

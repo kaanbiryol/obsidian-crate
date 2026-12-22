@@ -222,7 +222,7 @@ publishes their Markdown note. Article extraction still requires a connection.
 ### Saved YouTube videos
 
 For YouTube video capture, run the focused `youtube`, `desktop-capture`, and
-Reading extraction transport unit tests plus `reading/captures.integration.ts`
+Reading extraction transport unit tests plus `reading/captures.integration.test.ts`
 in the Worker runtime. After building the plugin, run
 `node scripts/visual-test-run.mjs tests/visual/reading-video.spec.ts --workers=2`
 for Chromium/WebKit coverage in both plugin and PWA hosts at phone and desktop
@@ -242,7 +242,7 @@ iPhone keyboard and VoiceOver checks remain separate.
 
 Shared feature regression coverage: `src/plugin/feature-settings.test.ts` checks
 server-first updates, offline failures, and cross-device reconciliation;
-`src/cloudflare/worker/server/feature-policy.integration.ts` checks stale edits, scoped
+`src/cloudflare/worker/server/feature-policy.integration.test.ts` checks stale edits, scoped
 access, blocked Reading publication, retained jobs, and reminder resume without
 repeat delivery. The Reading capture browser test also pauses and resumes from a
 second client and verifies the current browser hides and restores Reading.

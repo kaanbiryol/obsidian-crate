@@ -20,7 +20,7 @@ export function useDocumentReaderScroll(enabled: boolean, articleId: string | un
 		const measure = () => { if (navigation) reader.style.setProperty('--reader-navigation-height', `${navigation.offsetHeight}px`); };
 		// Resizing the reader inside the observer callback would trip its loop limit.
 		let frame = 0;
-		const resize = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(measure); });
+		const resize = new ResizeObserver(() => { window.cancelAnimationFrame(frame); frame = window.requestAnimationFrame(measure); });
 		let cancelled = false;
 		const slides = reader.closest('.crate-reading__reader-pane')?.getAnimations()
 			.filter(animation => 'transitionProperty' in animation && animation.transitionProperty === 'transform') ?? [];
@@ -33,7 +33,7 @@ export function useDocumentReaderScroll(enabled: boolean, articleId: string | un
 		return () => {
 			cancelled = true;
 			resize.disconnect();
-			cancelAnimationFrame(frame);
+			window.cancelAnimationFrame(frame);
 			delete reader.dataset.pinnedChrome;
 			reader.style.removeProperty('--reader-navigation-height');
 			const top = window.scrollY;

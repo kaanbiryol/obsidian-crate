@@ -33,12 +33,12 @@ Match verification to the change. Scripts in `package.json` are the source of tr
 
 | Suite | Command | Notes |
 | --- | --- | --- |
-| Unit tests | `npm test` | Vitest over `src/**/*.test.ts`. One file: `npx vitest run <file>`. |
+| Unit tests | `npm test` | Vitest over `src/**/*.test.ts`, except the Worker runtime `*.integration.test.ts` suites. One file: `npx vitest run <file>`. |
 | Unit coverage floors | `npm run test:coverage` | The unit suite with V8 coverage. Fails when `src/sync`, `src/encryption`, `src/protocol` or `src/reminders/core` drop under the floors in `vitest.config.ts`. `check:source` and CI run this instead of `npm test`. |
 | Frozen formats | `npx vitest run src/**/*.fixtures.test.ts src/encryption/format-fixtures.test.ts` | Part of the unit suite. Decode append-only samples in `__fixtures__/` folders. Encrypted formats: `CRATE_WRITE_ENCRYPTION_FIXTURES=1` writes only missing entries. Others: `CRATE_WRITE_FIXTURES=<file name>` writes only that missing file (see `src/test/frozen-fixtures.ts`). |
-| Old-client replay | `npm run test:worker-runtime` | `src/cloudflare/worker/old-client-replay.integration.ts` replays recorded protocol 1 client requests against local D1, R2 and Durable Objects. |
+| Old-client replay | `npm run test:worker-runtime` | `src/cloudflare/worker/old-client-replay.integration.test.ts` replays recorded protocol 1 client requests against local D1, R2 and Durable Objects. |
 | Property tests | `npx vitest run src/**/*.property.test.ts` | Part of the unit suite. fast-check invariants for sync reconciliation, reminders and the PWA outbox. |
-| Worker runtime | `npm run test:worker-runtime` | Builds both Workers, then runs the `*.integration.ts` suites against local D1, R2 and Durable Objects. They run the self-hosted Worker (`wrangler.jsonc`), the superset, except `cloudflare-bundle.integration.ts`, which runs the Cloudflare Worker the plugin deploys (`vitest.cloudflare-bundle.config.ts`, `wrangler.cloudflare.jsonc`) and checks that its server info, limits and routes are unchanged. Durable Objects run the built Worker, not the source, so both configs rebuild it first when it is missing, a development build, or older than a recorded input (`scripts/worker-test-setup.mjs`); running one file with `npx vitest` never tests stale code. |
+| Worker runtime | `npm run test:worker-runtime` | Builds both Workers, then runs the `*.integration.test.ts` suites against local D1, R2 and Durable Objects. They run the self-hosted Worker (`wrangler.jsonc`), the superset, except `cloudflare-bundle.integration.test.ts`, which runs the Cloudflare Worker the plugin deploys (`vitest.cloudflare-bundle.config.ts`, `wrangler.cloudflare.jsonc`) and checks that its server info, limits and routes are unchanged. Durable Objects run the built Worker, not the source, so both configs rebuild it first when it is missing, a development build, or older than a recorded input (`scripts/worker-test-setup.mjs`); running one file with `npx vitest` never tests stale code. |
 | Local server | `npm run test:local-server` | Builds the Worker, then runs every `packages/server/test/*.test.mjs`. |
 | Server package | `npm run test:server-package` | Packs the server and installs it through npx in an isolated cache. |
 | Docker hosting | `npm run test:docker` | Needs a running Docker engine and Compose. |
@@ -151,7 +151,7 @@ Record the Obsidian version, operating-system version, and result for each devic
 
 ## Mobile browser coverage
 
-The web app supports current mobile browsers only. [Use the web app](../docs-site/src/content/docs/features/web-app.md#requirements) states the same baseline for users; update both when the tested versions change.
+The web app supports current mobile browsers only. [Use the web app](docs-site/src/content/docs/features/web-app.md#requirements) states the same baseline for users; update both when the tested versions change.
 
 | Platform | Checked on | Covered |
 | --- | --- | --- |
@@ -218,9 +218,9 @@ Manual acceptance should connect two Obsidian devices and the PWA through truste
 HTTPS, exercise initial sync and reminder editing, and verify real push delivery
 after a host restart.
 
-`sync-engine.integration.ts` runs separate real sync engines through the authenticated Worker API. Each simulated device retains its own files, settings and disk checkpoints across restarts. It checks three-device offline merging, edit/delete ordering, rename/edit races, interrupted uploads after the server commits, binary conflict preservation, and filenames such as `__proto__`. Only the Obsidian filesystem/UI surface is simulated; planning, transfer, HTTP serialization, authentication, D1 and R2 use production code.
+`sync-engine.integration.test.ts` runs separate real sync engines through the authenticated Worker API. Each simulated device retains its own files, settings and disk checkpoints across restarts. It checks three-device offline merging, edit/delete ordering, rename/edit races, interrupted uploads after the server commits, binary conflict preservation, and filenames such as `__proto__`. Only the Obsidian filesystem/UI surface is simulated; planning, transfer, HTTP serialization, authentication, D1 and R2 use production code.
 
-`sync/initial-config.integration.ts` covers an empty device adopting server settings
+`sync/initial-config.integration.test.ts` covers an empty device adopting server settings
 without conflicts, subsequent concurrent settings edits, edits during download,
 and interrupted first pulls across restart. `planner/initial-config-pull.test.ts` covers
 the eligibility boundary, custom configuration folders and checkpoint persistence;
@@ -515,10 +515,10 @@ blocked/late opens, retry and version-change closure, preserving original bytes.
 push coverage for the same opener. These do not establish physical-device acceptance.
 
 `worker/routes/admission.test.ts` checks scopes, execution destination, coordinator
-wakes and projection initialization. Worker `commit-safety.integration.ts` checks
+wakes and projection initialization. Worker `commit-safety.integration.test.ts` checks
 single-file and atomic-move changelog/history publication against real D1, including
 rejected revisions that must leave derived state unchanged. Worker
-`sync/version-coalescing.integration.ts` checks which replaced copies single, batch,
+`sync/version-coalescing.integration.test.ts` checks which replaced copies single, batch,
 Worker-side Markdown and atomic two-file writes keep at commit-saved checkpoints, R2
 removal of copies that are not kept, file history restore, keeping a checkpoint's
 copy replaced within ten minutes, and the checkpoint download code for a revision that is
@@ -529,9 +529,9 @@ boundaries.
 ### Reading pagination and checkpoint boundaries
 
 `pwa/reading/list-response.test.ts` exercises malformed page envelopes, the first page and
-library queries. `reading/reading-search.integration.ts` checks title, tag and link search,
-sections, paging and encrypted cards through D1, and `reading/encryption.integration.ts` checks
-hashed search, upload cards and Shortcut saves end to end. `reading/capacity.integration.ts`
+library queries. `reading/reading-search.integration.test.ts` checks title, tag and link search,
+sections, paging and encrypted cards through D1, and `reading/encryption.integration.test.ts` checks
+hashed search, upload cards and Shortcut saves end to end. `reading/capacity.integration.test.ts`
 pages and searches 10,000- and 50,000-note libraries and bounds the rows each reads.
 `tests/browser/reading/reading-cache-recovery-test.mjs` verifies that a rejected list page
 preserves offline articles, pending commands and drafts in Chromium and WebKit.
@@ -543,7 +543,7 @@ disappear after listing, and retention of the previous decrypted cache after rej
 loads. `pwa/reading/encrypted-routing.test.ts` checks that the Reading app sends
 encrypted capture, update, retry and delete requests only as ciphertext, and
 `tests/browser/pwa/pwa-reading-encryption-test.mjs` covers the encrypted Reading app end
-to end in Chromium and WebKit. `encryption/encrypted-folder-lists.integration.ts` meters the rows of an
+to end in Chromium and WebKit. `encryption/encrypted-folder-lists.integration.test.ts` meters the rows of an
 unchanged poll at 100 and 1,000 notes, deltas, and the requests and queries of a cold list.
 
 `manifest.test.ts`, `manifest-checkpoint.test.ts` and `checkpoint-validation.test.ts`
@@ -551,32 +551,32 @@ retain entry-identity checks, checkpoint round trips, conflicting recovery metad
 torn-write recovery and overlapping saves. Content-verifier and pending-verification
 races ensure an older asynchronous read cannot replace or settle a newer baseline.
 
-`reminders/moves.integration.ts` runs the production handlers against real D1/R2
+`reminders/moves.integration.test.ts` runs the production handlers against real D1/R2
 bindings, including completed reminders, source conflicts and destination write
 failures. The other reminder route and list-cache tests also use real D1/R2;
-`reminders/plaintext-parity.integration.ts` compares the plaintext routes with the
+`reminders/plaintext-parity.integration.test.ts` compares the plaintext routes with the
 shared file command used by encrypted web apps. Operation-expiry and upload-retry
 integration tests exercise the shared receipt cleanup owner, including monotonic
 floors and batch rollback.
 
-`reminders/write-cost.integration.ts` uses `test-support/storage-cost-test-harness.ts`,
+`reminders/write-cost.integration.test.ts` uses `test-support/storage-cost-test-harness.ts`,
 which meters D1, R2 and Durable Object use including the alarms a request arms
 (the `X-Crate-D1-Usage` header leaves those out). It bounds rows written per
 reminder edit regardless of note size, request round trips, and the rows read by a
-pass with nothing to project. `reminders/list-delta.integration.ts` checks that a
+pass with nothing to project. `reminders/list-delta.integration.test.ts` checks that a
 web app merging deltas built from changed notes ends with the full list, including its
 issues: an oversized note's, and duplicate identities that appear and resolve in unchanged notes.
 
 `maintenance/object-cleanup.test.ts` and `maintenance/run.test.ts` distinguish nonfatal
 post-commit cleanup from scheduled failure reporting. The corresponding
-`maintenance/object-cleanup.integration.ts` regression uses local D1/R2 bindings
+`maintenance/object-cleanup.integration.test.ts` regression uses local D1/R2 bindings
 to retain failed cleanup and its diagnostic until a successful retry. It also
 drains 6,000 expired versions in 12 maintenance passes, each within the Free D1
 query limit, without sorting the queue, while referenced objects survive.
-`sync/history-state-restore.integration.ts` restores checkpoints through real sync and
+`sync/history-state-restore.integration.test.ts` restores checkpoints through real sync and
 rebuilds every surviving checkpoint of seeded random edits, across thinning and expiry,
 against the state replayed from the changelog, downloading each file. It also checks
-thinning buckets, list limits and the file counter. `sync/checkpoint-cost.integration.ts`
+thinning buckets, list limits and the file counter. `sync/checkpoint-cost.integration.test.ts`
 checks that saving a checkpoint reads about ten rows and that a rebuild reads the files and
 only the versions kept since.
 
@@ -654,9 +654,9 @@ startup recovery, selection, discard and newer edits during settlement.
 `tests/browser/plugin/activity-diff-test.mjs` checks independent labels, previews, selection,
 file actions and discard targets in Chromium and WebKit.
 
-`worker/delivery-integrity.integration.ts` runs old-delivery/new-occurrence races
+`worker/delivery-integrity.integration.test.ts` runs old-delivery/new-occurrence races
 against real D1 for both push success and failure. Remaining alarm unit SQL fakes
-reject unknown queries. `file-projection-parity.integration.ts` compares single
+reject unknown queries. `file-projection-parity.integration.test.ts` compares single
 and bulk publication for duplicate identities, timed/all-day occurrences, malformed
 sources and rejected revisions; bulk query-budget coverage remains separate.
 
@@ -685,7 +685,7 @@ without relying on a caller-provided abort signal.
 `engine/file-operations.test.ts` checks that raw API calls retain their transport
 semantics while engine operations persist interrupted uploads and guard deletion.
 `runtime/file-restore.test.ts` checks restore completion against the originating
-engine; `file-restore-retry.integration.ts` exercises its durable retry against the
+engine; `file-restore-retry.integration.test.ts` exercises its durable retry against the
 Worker. `activity/shared-history-loader.test.ts` checks coalesced reloads, errors and
 disposal through the loader's public interface. `activity/activity-status.test.ts`
 covers completion progress after engine idle, stopping, conflicts and status labels.
@@ -705,12 +705,12 @@ and preserved plaintext/encrypted conflict responses.
 
 `markdown-merge-transitions.test.ts` protects newly added, moved and removed code
 fences and indented blocks, alongside ordinary prose and independent-block controls.
-`sync-engine.integration.ts` checks authored conflict copies across both arrival
-orders, restart, retry and a third device. `reading/library-index.integration.ts`
+`sync-engine.integration.test.ts` checks authored conflict copies across both arrival
+orders, restart, retry and a third device. `reading/library-index.integration.test.ts`
 injects R2 failures, missing/invalid bytes and permanent parse errors into index
 rebuilds; it checks duplicate-capture prevention, delayed coordinator retry, and that
 edits, moves, deletions and duplicate IDs update the index in their commits without
-reading R2. `reading/d1-usage.integration.ts` measures `meta.rows_read` per request
+reading R2. `reading/d1-usage.integration.test.ts` measures `meta.rows_read` per request
 through the Worker, with 10,000 Reading notes and 10,000 other files.
 
 `node --test tests/browser/reading/reading-cache-recovery-test.mjs` exercises the production

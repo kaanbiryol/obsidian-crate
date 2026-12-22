@@ -7,7 +7,7 @@ import { UPLOAD_LEASE_TTL_MS } from '../sync/staging/upload-leases';
 const CLAIMED_LEASES = 10;
 /** Subrequests a maintenance pass makes besides this task's R2 heads: about 28 D1 queries
  * (this task's three among them), three R2 deletes and one coordinator request, as
- * measured by maintenance/object-cleanup.integration.ts. */
+ * measured by maintenance/object-cleanup.integration.test.ts. */
 const PASS_SUBREQUESTS = 32;
 /** Objects one pass checks with an R2 head each, so the whole pass stays within
  * SUBREQUESTS_PER_INVOCATION. The claim stops at this many objects, except that the first

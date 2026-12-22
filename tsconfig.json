@@ -37,7 +37,7 @@
 	],
 	"exclude": [
 		"src/cloudflare/worker/**",
-		"src/cloudflare/**/*.integration.ts",
+		"src/cloudflare/**/*.integration.test.ts",
 		"src/pwa/service-worker/**"
 	]
 }

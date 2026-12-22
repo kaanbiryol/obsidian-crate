@@ -8,11 +8,11 @@ Crate deploys its Cloudflare server from inside Obsidian with OAuth Authorizatio
 
 ## One-time GitHub Pages setup
 
-The site in `site/` is independent of the `kaanbiryol.com` blog repository. The Pages workflow in `.github/workflows/pages.yml` publishes only this repository's `site/` directory. Pull requests and pushes that touch the site, documentation or shortcut inputs build and check it without deploying.
+The site in `docs/website/` is independent of the `kaanbiryol.com` blog repository. The Pages workflow in `.github/workflows/pages.yml` publishes only this repository's `docs/website/` directory. Pull requests and pushes that touch the site, documentation or shortcut inputs build and check it without deploying.
 
 1. In the `obsidian-crate` repository, open **Settings → Pages**.
 2. Under **Build and deployment → Source**, select **GitHub Actions**.
-3. Run **Deploy GitHub Pages** with `release_tag` left empty and wait for the workflow to finish. Merging a `site/` change into `master` only builds and checks it; the site deploys when a release is published or the workflow is run manually.
+3. Run **Deploy GitHub Pages** with `release_tag` left empty and wait for the workflow to finish. Merging a `docs/website/` change into `master` only builds and checks it; the site deploys when a release is published or the workflow is run manually.
 4. In **Settings → Pages → Custom domain**, enter `crate.kaanbiryol.com` and save it.
 5. In the authoritative DNS zone for `kaanbiryol.com`, create exactly this record:
 
@@ -24,7 +24,7 @@ The site in `site/` is independent of the `kaanbiryol.com` blog repository. The 
 6. After GitHub finishes its DNS and certificate checks, enable **Enforce HTTPS** in **Settings → Pages**.
 7. Confirm that both `https://crate.kaanbiryol.com/` and `https://crate.kaanbiryol.com/oauth/callback/` load directly over HTTPS.
 
-GitHub recommends configuring the custom domain in the repository before changing DNS. The committed `site/CNAME` is a redundant declaration of the same custom domain; the Actions workflow otherwise deploys a completely static artifact.
+GitHub recommends configuring the custom domain in the repository before changing DNS. The committed `docs/website/CNAME` is a redundant declaration of the same custom domain; the Actions workflow otherwise deploys a completely static artifact.
 
 ## One-time Cloudflare OAuth client setup
 
@@ -234,7 +234,7 @@ If a request or local save fails, use **Resume server deletion** under **Advance
 
 If the local vault is the source for a fresh server, stop old clients and select **Crate settings → Advanced server actions → Delete server and all data**. Crate verifies ownership and can take over a settled update checkpoint as described above. After deletion finishes, select **Connect with Cloudflare**, create a new server, and select **Crate: Sync now**. Local vault files are kept; the old server's remote data is permanently removed. Back up any remote-only data before deleting.
 
-If deletion still needs review, retain its technical details and inspect the held operation using the command above. An unresolved provider request requires confirmed quiescence before `settle --owner <inspected-owner-id> --confirm-quiescent`; then retry deletion. Do not lower schema/revision markers or erase the fence to make the old deployment appear compatible. Automated coverage includes `server-reset/delete.test.ts`, `server-delete-worker.integration.ts`, `deployment/lifecycle.test.ts`, and `plugin/cloudflare/operations.test.ts`. Hosted deletion and physical-device acceptance still require manual verification.
+If deletion still needs review, retain its technical details and inspect the held operation using the command above. An unresolved provider request requires confirmed quiescence before `settle --owner <inspected-owner-id> --confirm-quiescent`; then retry deletion. Do not lower schema/revision markers or erase the fence to make the old deployment appear compatible. Automated coverage includes `server-reset/delete.test.ts`, `server-delete-worker.integration.test.ts`, `deployment/lifecycle.test.ts`, and `plugin/cloudflare/operations.test.ts`. Hosted deletion and physical-device acceptance still require manual verification.
 
 ### Notification abuse limits
 

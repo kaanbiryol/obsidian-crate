@@ -155,11 +155,11 @@ export async function readingDrainLock<T>(action: () => Promise<T>): Promise<T> 
 }
 export async function clearReadingData(isCurrent: () => boolean = () => true): Promise<void> {
 	if (!isCurrent()) return;
-	localStorage.removeItem(READING_SESSION_KEY);
+	window.localStorage.removeItem(READING_SESSION_KEY);
 	window.dispatchEvent(new Event(READING_CHANGED_EVENT));
 	// Serialize with in-flight cache writes. Credential checks stop later completions.
 	const db = await readingDatabase();
-	const signedOut = () => isCurrent() && localStorage.getItem(READING_SESSION_KEY) === null;
+	const signedOut = () => isCurrent() && window.localStorage.getItem(READING_SESSION_KEY) === null;
 	if (await clearSessionStore(db, 'values', signedOut)) window.dispatchEvent(new Event(READING_CHANGED_EVENT));
 }
 export async function exportReadingData(): Promise<void> {

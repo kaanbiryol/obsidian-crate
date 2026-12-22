@@ -10,9 +10,7 @@
 !scripts/**
 !src/
 !src/**
-!site/
-!site/assets/
-!site/assets/status.css
+!docs/website/assets/status.css
 !packages/
 !packages/server/
 !packages/server/**

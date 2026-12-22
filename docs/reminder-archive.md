@@ -44,4 +44,4 @@ Recovery runs on load and after sync, as for moves. For an archive record it rem
 - `src/reminders/core/reminder-archive.test.ts`: block selection, exact removal, appends, line endings and replacement.
 - `src/reminders/data/reminder-archive-runner.test.ts`: whole runs, interruption after each write, failed archive writes, concurrent edits and the sync wait.
 - `src/protocol/reminder-archive-path.test.ts`: path and project rules.
-- `src/cloudflare/worker/reminders/archive-scope.integration.ts` and `list-parity.integration.ts`: the Worker list, cache and revision ignore archive notes, and the encrypted web app lists the same reminders.
+- `src/cloudflare/worker/reminders/archive-scope.integration.test.ts` and `list-parity.integration.test.ts`: the Worker list, cache and revision ignore archive notes, and the encrypted web app lists the same reminders.

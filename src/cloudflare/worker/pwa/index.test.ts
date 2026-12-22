@@ -11,7 +11,7 @@ import {
 import { PWA_THEME_INIT_JS, PWA_THEME_STYLES_JS } from './theme-bootstrap';
 import { PWA_ASSET_VERSION } from '../../../pwa/shell/version';
 import { PWA_CHROME_COLOR, PWA_LIGHT_CHROME_COLOR } from '../../../pwa/shell/pwa-params';
-import statusStyles from '../../../../site/assets/status.css?raw-css';
+import statusStyles from '../../../../docs/website/assets/status.css?raw-css';
 
 const PWA_THEME_SCRIPTS_JS = PWA_THEME_INIT_JS + PWA_THEME_STYLES_JS;
 

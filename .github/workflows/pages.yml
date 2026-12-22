@@ -5,8 +5,6 @@ on:
     branches: [master]
     # Pull requests reuse this list below.
     paths: &site-paths
-      - "site/**"
-      - "docs-site/**"
       - "docs/**"
       - "package.json"
       - "package-lock.json"
@@ -82,14 +80,14 @@ jobs:
           cache: npm
           cache-dependency-path: |
             package-lock.json
-            docs-site/package-lock.json
+            docs/docs-site/package-lock.json
       - name: Install dependencies
         run: |
           npm ci
-          npm --prefix docs-site ci
+          npm --prefix docs/docs-site ci
       # Mermaid diagrams render to static SVG when the docs are checked and built in headless Chromium.
       - name: Install the diagram browser
-        run: npm --prefix docs-site exec -- playwright install --with-deps chromium
+        run: npm --prefix docs/docs-site exec -- playwright install --with-deps chromium
       - name: Check documentation
         run: npm run check:docs
       - name: Verify shortcut template and website downloads
@@ -100,12 +98,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: node scripts/download-release-shortcut.mjs published site/shortcuts/v1 --install-page
+        run: node scripts/download-release-shortcut.mjs published docs/website/shortcuts/v1 --install-page
       - name: Build changelog from published release notes
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: node scripts/build-changelog.mjs site/changelog
+        run: node scripts/build-changelog.mjs docs/website/changelog
       # Documentation links include the generated shortcut installation page.
       - name: Build static site and documentation
         run: npm run build:site
@@ -119,7 +117,7 @@ jobs:
         if: steps.website.outputs.deploy == 'true'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: site
+          path: docs/website
   deploy:
     needs: build
     if: github.event_name != 'push' && github.event_name != 'pull_request' && needs.build.outputs.deploy == 'true'

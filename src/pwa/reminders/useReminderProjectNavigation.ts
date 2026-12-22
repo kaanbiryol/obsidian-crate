@@ -22,7 +22,7 @@ export function useReminderProjectNavigation({ initialTab, requestedProject, red
 
 	useLayoutEffect(() => {
 		if (initialProject) void openProjectHistory(initialProject).then(stack => { projectStack.current = stack; });
-		return () => cancelAnimationFrame(historyFrame.current);
+		return () => window.cancelAnimationFrame(historyFrame.current);
 	}, [initialProject]);
 
 	useEffect(() => {
@@ -34,9 +34,9 @@ export function useReminderProjectNavigation({ initialTab, requestedProject, red
 			setSelectedProject(null);
 			const stack = projectStack.current;
 			projectStack.current = null;
-			cancelAnimationFrame(historyFrame.current);
-			historyFrame.current = requestAnimationFrame(() => {
-				historyFrame.current = requestAnimationFrame(() => {
+			window.cancelAnimationFrame(historyFrame.current);
+			historyFrame.current = window.requestAnimationFrame(() => {
+				historyFrame.current = window.requestAnimationFrame(() => {
 					dismissProjectHistory(stack);
 					const button = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-action="open-project"]'))
 						.find(candidate => candidate.dataset.project === lastProject.current);

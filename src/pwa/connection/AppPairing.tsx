@@ -21,14 +21,14 @@ export function AppPairing({ feature }: { feature: 'reading' | 'reminders' }) {
 			return;
 		}
 		let attempt: Awaited<ReturnType<typeof requestAppPairing>> | undefined;
-		let timer: ReturnType<typeof setTimeout> | undefined;
+		let timer: number | undefined;
 		let running = false;
 		let confirmed = false;
 		let expected: Awaited<ReturnType<typeof connection.encryption>>;
 		const poll = async () => {
 			if (running || controller.signal.aborted) return;
-			clearTimeout(timer);
-			if (document.hidden) { timer = setTimeout(() => { void poll(); }, 2500); return; }
+			window.clearTimeout(timer);
+			if (document.hidden) { timer = window.setTimeout(() => { void poll(); }, 2500); return; }
 			running = true;
 			try {
 				if (!attempt) {
@@ -45,7 +45,7 @@ export function AppPairing({ feature }: { feature: 'reading' | 'reminders' }) {
 					// receiving a packet alone is not evidence of approval in Obsidian.
 					if (!confirmed) {
 						setView({ started: true, code: result.code, received: true });
-						timer = setTimeout(() => { void poll(); }, 2500);
+						timer = window.setTimeout(() => { void poll(); }, 2500);
 						return;
 					}
 					setView({ started: true, code: result.code, importing: true });
@@ -61,7 +61,7 @@ export function AppPairing({ feature }: { feature: 'reading' | 'reminders' }) {
 					return;
 				}
 				setView(previous => previous.code === result.code && !previous.error ? previous : { started: true, code: result.code });
-				timer = setTimeout(() => { void poll(); }, 2500);
+				timer = window.setTimeout(() => { void poll(); }, 2500);
 			} catch (error) {
 				if (!controller.signal.aborted) setView(previous => ({ ...previous, importing: false, ended: error instanceof PairingEndedError || !!attempt && Date.now() >= attempt.expiresAt, error: error instanceof Error ? error.message : 'Could not connect. Try again.' }));
 			} finally { running = false; }
@@ -71,7 +71,7 @@ export function AppPairing({ feature }: { feature: 'reading' | 'reminders' }) {
 				// Best effort cancellation begins while the captured connection is still
 				// current; abort immediately fences any in-flight key import.
 				if (attempt) void connection.cancel(attempt.id).catch(() => {});
-				controller.abort(); clearTimeout(timer);
+				controller.abort(); window.clearTimeout(timer);
 			},
 			retry() { setView(previous => ({ ...previous, error: undefined })); void poll(); },
 			confirm() { confirmed = true; void poll(); },

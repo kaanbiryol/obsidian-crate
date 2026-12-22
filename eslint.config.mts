@@ -43,7 +43,7 @@ export default defineConfig(
 	},
 	{
 		// Worker runtime tests outside worker/ and the deletion Worker type-check with the Worker project.
-		files: ['src/cloudflare/**/*.integration.ts', 'src/cloudflare/server-reset/server-delete-worker.js'],
+		files: ['src/cloudflare/**/*.integration.test.ts', 'src/cloudflare/server-reset/server-delete-worker.js'],
 		ignores: ['src/cloudflare/worker/**'],
 		languageOptions: {
 			parserOptions: { projectService: false, project: './src/cloudflare/worker/tsconfig.json' },
@@ -117,7 +117,7 @@ export default defineConfig(
 			'scripts/**/*.{js,mjs}',
 			'tests/**/*.mjs',
 			'packages/server/{src,test}/**/*.mjs',
-			'site/**/*.js',
+			'docs/website/**/*.js',
 			'src/cloudflare/worker/**/*.{ts,tsx}',
 			'src/pwa/**/*.{ts,tsx}',
 			'src/test/**/*.{ts,tsx}',
@@ -210,7 +210,7 @@ export default defineConfig(
 	},
 	{
 		files: ['src/cloudflare/worker/**/*.{ts,tsx}'],
-		ignores: ['**/*.test.ts', '**/*.integration.ts', '**/*-test-harness.ts'],
+		ignores: ['**/*.test.ts', '**/*-test-harness.ts'],
 		plugins: { crate },
 		rules: {
 			'crate/worker-import-boundary': 'error',
@@ -266,7 +266,7 @@ export default defineConfig(
 		// Sync stays feature-neutral and host-agnostic; features plug in through callbacks the plugin wires.
 		// No earlier no-restricted-imports block covers src/sync, so none is replaced here.
 		files: ['src/sync/**/*.{ts,tsx}'],
-		ignores: ['**/*.test.ts', '**/*.integration.ts', '**/*-test-harness.ts'],
+		ignores: ['**/*.test.ts', '**/*-test-harness.ts'],
 		rules: {
 			'@typescript-eslint/no-restricted-imports': ['error', {
 				patterns: [{
@@ -291,11 +291,11 @@ export default defineConfig(
 		"dist/**",
 		".generated",
 		".generated/**",
-		"site/assets/*.generated.js",
-		"site/shortcuts/help/**",
+		"docs/website/assets/*.generated.js",
+		"docs/website/shortcuts/help/**",
 		// Starlight is a separate project, validated by npm run check:docs.
-		"docs-site/**",
-		"site/docs/**",
+		"docs/docs-site/**",
+		"docs/website/docs/**",
 		"test-vault",
 		"test-vault/**",
 		// Agent worktrees are full repository copies with their own node_modules.

@@ -7,7 +7,7 @@ const root = resolve(import.meta.dirname, '../..');
 
 describe('static OAuth callback page', () => {
 	it('clears the OAuth query before loading the callback handler', async () => {
-		const html = await readFile(resolve(root, 'site/oauth/callback/index.html'), 'utf8');
+		const html = await readFile(resolve(root, 'docs/website/oauth/callback/index.html'), 'utf8');
 		const captureIndex = html.indexOf('window.__crateOAuthCallback = window.location.search');
 		const clearIndex = html.indexOf("history.replaceState(null, '', '/oauth/callback/')");
 		const handlerIndex = html.indexOf('src="/assets/callback.js?');
@@ -25,8 +25,8 @@ describe('static OAuth callback page', () => {
 
 	it('contains no analytics or third-party script and provides an Obsidian fallback', async () => {
 		const [html, script] = await Promise.all([
-			readFile(resolve(root, 'site/oauth/callback/index.html'), 'utf8'),
-			readFile(resolve(root, 'site/assets/callback.js'), 'utf8'),
+			readFile(resolve(root, 'docs/website/oauth/callback/index.html'), 'utf8'),
+			readFile(resolve(root, 'docs/website/assets/callback.js'), 'utf8'),
 		]);
 		expect(html).not.toMatch(/analytics|googletag|segment|https:\/\/.*\.js/i);
 		expect(script).not.toContain('console.');

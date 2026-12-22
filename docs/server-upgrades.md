@@ -1,6 +1,6 @@
 # Server release and upgrade contract
 
-Pre-releases currently use server revision 7 and schema 1, with no registered migrations. See the checked [current contract](current-contract.md). **Delete server and all data** is independent of these upgrade requirements: it destroys the entire selected database and bucket without migrating or interpreting their application data.
+Pre-releases currently use server revision 8 and schema 1, with no registered migrations. See the checked [current contract](current-contract.md). **Delete server and all data** is independent of these upgrade requirements: it destroys the entire selected database and bucket without migrating or interpreting their application data.
 
 ## Independent versions
 
@@ -52,7 +52,7 @@ Keep product choices out of CHECK lists. Columns whose values the Worker chooses
 
 Data changes on large tables (`files`, `file_versions`, `changelog`, `note_terms`, `highlight_index`), including a new index on one, go through a resumable, batched Worker backfill instead, the way the encryption import resumes after the daily limit resets. Expand the schema in one release (a nullable column or a new table that current code tolerates), backfill in bounded batches with a cursor saved in D1 so an interrupted or rate-limited run continues where it stopped, and contract (drop the old column or table, add constraints) in a later release once every server has finished. A column added with `ALTER TABLE ... ADD COLUMN` is appended, so add it at the end of its table in `schema.sql` too.
 
-`src/cloudflare/deployment/database-migrations.integration.ts` (in `npm run test:worker-runtime`) enforces both rules through the provisioner's real runner:
+`src/cloudflare/deployment/database-migrations.integration.test.ts` (in `npm run test:worker-runtime`) enforces both rules through the provisioner's real runner:
 
 - It builds a database from the frozen schema of `minimumSchemaVersion` in `src/cloudflare/deployment/__fixtures__/schema-<version>.sql`, seeds the synthetic rows in `schema-<version>-rows.sql`, applies every registered migration and requires the same tables, columns, types, nullability, defaults, CHECKs, foreign keys and indexes as a fresh `schema.sql`, with every seeded row kept. A `schema.sql` change without a matching migration fails it.
 - It runs the same migrations against a synthetic vault of 100,000 rows in each large table and fails when all of them together write more than 10,000 rows.

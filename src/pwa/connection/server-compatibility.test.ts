@@ -41,7 +41,7 @@ it('retries at once after a failed read', async () => {
 
 it('negotiates the change protocol once per page until the server refuses it', async () => {
 	vi.stubGlobal('localStorage', { getItem: () => 'session' });
-	vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+	vi.stubGlobal('matchMedia', () => ({ matches: false }));
 	vi.stubGlobal('navigator', { userAgent: 'Test Browser', maxTouchPoints: 0 });
 	let refuse = false;
 	const network = vi.fn(async (path: string) => path === '/.well-known/crate' ? Response.json(info)

@@ -38,7 +38,7 @@ async function sync(device: SyncTestDevice) {
 
 it('syncs an attachment above the default limit through upload sessions and ranges, through initial import and an edit', { timeout: 120_000 }, async () => {
 	// Just above the default limit: the test isolate's memory holds both devices and the server.
-	// Multi-part transfers are covered by upload-sessions.integration.ts and the plugin unit tests.
+	// Multi-part transfers are covered by upload-sessions.integration.test.ts and the plugin unit tests.
 	const content = new Uint8Array(MAX_FILE_SIZE_BYTES + 1024 * 1024);
 	for (let index = 0; index < content.length; index += 4096) content[index] = (index / 4096) % 251;
 	const first = await device('chunked-first');

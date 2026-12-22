@@ -25,7 +25,7 @@ export function ShortcutSetup({ session }: { session: ReadingSession }) {
 		const update = () => setNow(Date.now());
 		const timer = window.setInterval(update, 1000);
 		document.addEventListener('visibilitychange', update);
-		return () => { alive.current = false; clearInterval(timer); document.removeEventListener('visibilitychange', update); };
+		return () => { alive.current = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', update); };
 	}, []);
 	const expired = pairing !== null && pairing.expiresAt <= now;
 	const create = async () => {

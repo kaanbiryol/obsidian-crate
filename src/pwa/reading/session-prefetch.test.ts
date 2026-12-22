@@ -12,7 +12,7 @@ beforeEach(() => {
 	values.clear(); network.mockReset().mockImplementation(async () => answer());
 	values.set(AUTH_TOKEN_KEY, 'reminders-token');
 	vi.stubGlobal('localStorage', { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => values.set(key, value), removeItem: (key: string) => values.delete(key) });
-	vi.stubGlobal('window', { dispatchEvent: vi.fn() });
+	vi.stubGlobal('dispatchEvent', vi.fn());
 	vi.stubGlobal('fetch', network);
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });

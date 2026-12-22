@@ -13,7 +13,7 @@ import type { Env } from '../../types';
 /** The Workers Free plan allows 50 subrequests per invocation, and fetches, R2 and D1 calls all
  * count. Staging an image costs its fetch (2 with a redirect) and an R2 write, beside the page
  * fetch and the run's own queries; publishing costs 2 D1 queries per image beside the note's
- * commit. Ten images keep both invocations under 50 (see image-budget.integration.ts). */
+ * commit. Ten images keep both invocations under 50 (see image-budget.integration.test.ts). */
 export const WORKER_IMAGE_LIMITS: ReadingImageLimits = { count: 10, bytes: 5 * 1024 * 1024, totalBytes: 20 * 1024 * 1024 };
 const TIMEOUT_MS = 10_000, MAX_REDIRECTS = 1;
 

@@ -1,4 +1,4 @@
-import statusStyles from '../../../../site/assets/status.css?raw-css';
+import statusStyles from '../../../../docs/website/assets/status.css?raw-css';
 import { PWA_ASSET_VERSION } from '../../../pwa/shell/version';
 
 export const OPEN_OBSIDIAN_JS = `(()=>{

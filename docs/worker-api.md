@@ -280,7 +280,7 @@ The route runs under the coordinator lock and is refused in an encrypted vault (
   - an upload lease or cleanup intent still names the key.
 - `validation` (`400`): case or Unicode-only renames, and paths named twice in one batch.
 
-A retry after a lost response finds the source gone and the destination holding the expected revision, and returns success without writing. Keys are never reused, so that revision proves the move committed. A move writes about four D1 rows per file and one more when its log row is pruned (`sync/batch-move.integration.ts` measures 129 and 32 for 32 files, against 292 and 33 for the same renames as uploads and deletes and their later expiry).
+A retry after a lost response finds the source gone and the destination holding the expected revision, and returns success without writing. Keys are never reused, so that revision proves the move committed. A move writes about four D1 rows per file and one more when its log row is pruned (`sync/batch-move.integration.test.ts` measures 129 and 32 for 32 files, against 292 and 33 for the same renames as uploads and deletes and their later expiry).
 
 Uploads compare the observed D1 content hash. Deletes also compare the original opaque revision, rejecting same-content recreations. Reminder edits compare a semantic revision captured by the client, then apply file-level preconditions. D1 commits the file row, changelog, retention, operation receipt, and notification projection intent atomically; stale writers receive `409`.
 
@@ -773,7 +773,7 @@ Cloudflare Free plan:
 - An invocation may make 50 subrequests. Fetches, R2 calls and D1 queries all count (a
   `db.batch()` counts once), and so does each redirect. Each image costs several (its fetch, any
   redirect and its R2 write), so one alarm run fits about 10 images next to the capture itself.
-  `reading/image-budget.integration.ts` checks that the alarm run and the publication each stay
+  `reading/image-budget.integration.test.ts` checks that the alarm run and the publication each stay
   within 50.
 - A Worker isolate has 128 MiB of memory, which bounds the total held during a run.
 - Each saved image writes about 3 D1 rows and reads about 45, against 100,000 rows written and

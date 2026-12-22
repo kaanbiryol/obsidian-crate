@@ -11,7 +11,7 @@ import { ReadingApiError } from './api-error';
 interface SessionAnswer { token: string; sessionCurrent: () => boolean; status: number; ok: boolean; failure: { message: string; code?: string } | null; data: { id?: unknown; folderPath?: unknown; generation?: unknown; expiresAt?: unknown; day?: unknown } | null }
 async function requestReadingSession(token: string): Promise<SessionAnswer> {
 	const sessionCurrent = capturePwaSession();
-	const response = await fetch('/reading/session', { cache: 'no-store', signal: AbortSignal.timeout(20_000),
+	const response = await window.fetch('/reading/session', { cache: 'no-store', signal: AbortSignal.timeout(20_000),
 		headers: crateRequestHeaders(token) });
 	const failure = response.ok ? null : await responseError(response, 'Reading is unavailable.');
 	const data = failure ? null : await response.json().catch(() => null) as SessionAnswer['data'];
@@ -24,7 +24,7 @@ let earlySession: { token: string; startedAt: number; answer: Promise<SessionAns
 /** Starts the next `connectReadingFromReminders` request now. Only its network request
  * runs early; the call that uses the answer applies it, as before. */
 export function prefetchReadingSession(): void {
-	const token = localStorage.getItem(AUTH_TOKEN_KEY);
+	const token = window.localStorage.getItem(AUTH_TOKEN_KEY);
 	if (!token) return;
 	const entry = { token, startedAt: Date.now(), answer: requestReadingSession(token) };
 	earlySession = entry;
@@ -35,12 +35,12 @@ export function prefetchReadingSession(): void {
 /** The Reminders credential's Reading session. `day` is the server's operation day
  * from the same response, so a drain right after it need not ask again. */
 export async function connectReadingFromReminders(): Promise<{ session: ReadingSession; day?: number } | null> {
-	const token = localStorage.getItem(AUTH_TOKEN_KEY);
+	const token = window.localStorage.getItem(AUTH_TOKEN_KEY);
 	if (!token) return null;
 	const early = earlySession; earlySession = undefined;
 	const { sessionCurrent, status, failure, data } = await (early?.token === token && Date.now() - early.startedAt < EARLY_SESSION_MAX_AGE_MS
 		? early.answer : requestReadingSession(token));
-	if (!sessionCurrent() || localStorage.getItem(AUTH_TOKEN_KEY) !== token) {
+	if (!sessionCurrent() || window.localStorage.getItem(AUTH_TOKEN_KEY) !== token) {
 		const stored = readingSession();
 		return stored && { session: stored };
 	}
@@ -56,7 +56,7 @@ export async function connectReadingFromReminders(): Promise<{ session: ReadingS
 	if (existing?.token === token && existing.generation === data.generation) return { session: existing, day };
 	const next: ReadingSession = { token, id: `reminders:${data.id}:${data.generation}`, folderPath: data.folderPath,
 		generation: data.generation, expiresAt: data.expiresAt };
-	localStorage.setItem(READING_SESSION_KEY, JSON.stringify(next));
+	window.localStorage.setItem(READING_SESSION_KEY, JSON.stringify(next));
 	window.dispatchEvent(new Event(READING_CHANGED_EVENT));
 	return { session: next, day };
 }

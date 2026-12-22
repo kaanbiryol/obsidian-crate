@@ -7,7 +7,7 @@ function waitForWorker(worker: ServiceWorker, activate: boolean): Promise<void> 
 	return new Promise((resolve, reject) => {
 		let requestedActivation = false;
 		const finish = (error?: Error) => {
-			clearTimeout(timeout);
+			window.clearTimeout(timeout);
 			worker.removeEventListener('statechange', check);
 			if (error) reject(error);
 			else resolve();
@@ -20,7 +20,7 @@ function waitForWorker(worker: ServiceWorker, activate: boolean): Promise<void> 
 			if (worker.state === 'activated' || (!activate && (worker.state === 'installed' || worker.state === 'activating'))) finish();
 			else if (worker.state === 'redundant') finish(new Error('The update could not be installed. Please try again.'));
 		};
-		const timeout = setTimeout(() => finish(new Error('The update timed out. Please try again.')), 20_000);
+		const timeout = window.setTimeout(() => finish(new Error('The update timed out. Please try again.')), 20_000);
 		worker.addEventListener('statechange', check);
 		check();
 	});

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'parse5';
 
-const site = path.resolve(fileURLToPath(new URL('../../site/', import.meta.url)));
+const site = path.resolve(fileURLToPath(new URL('../../website/', import.meta.url)));
 const docs = path.join(site, 'docs');
 const origin = 'https://crate.kaanbiryol.com';
 const failures = [];

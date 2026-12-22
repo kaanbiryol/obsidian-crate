@@ -14,7 +14,7 @@ type NotificationWork = { ready: number; projectionRetry: number | null; dispatc
 
 // Files each pass verifies and then projects, about two D1 queries each. The worst case,
 // 38 queries with a Reading index page, stays within D1_QUERIES_PER_INVOCATION
-// (coordinator-budget.integration.ts); per-pass source byte budgets bound memory and
+// (coordinator-budget.integration.test.ts); per-pass source byte budgets bound memory and
 // CPU for large and encrypted notes.
 const FILES_PER_PASS = 8;
 

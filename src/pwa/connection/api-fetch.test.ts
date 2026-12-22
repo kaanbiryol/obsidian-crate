@@ -18,7 +18,7 @@ vi.mock('./server-compatibility', async () => {
 
 beforeEach(() => {
 	vi.stubGlobal('localStorage', { getItem: () => 'session' });
-	vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+	vi.stubGlobal('matchMedia', () => ({ matches: false }));
 	vi.stubGlobal('navigator', { userAgent: 'Test Browser', maxTouchPoints: 0 });
 });
 afterEach(() => { invalidatePwaSession(); vi.unstubAllGlobals(); vi.mocked(prepareReminderEncryption).mockClear(); vi.mocked(adoptReminderFolder).mockClear(); });

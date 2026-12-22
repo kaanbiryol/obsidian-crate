@@ -8,7 +8,7 @@ vi.mock('./encryption-session', () => ({ prepareReminderEncryption: async () => 
 
 beforeEach(() => {
 	vi.stubGlobal('localStorage', { getItem: () => 'session' });
-	vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+	vi.stubGlobal('matchMedia', () => ({ matches: false }));
 	vi.stubGlobal('navigator', { userAgent: 'Test Browser', maxTouchPoints: 0 });
 });
 afterEach(() => { invalidatePwaSession(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });

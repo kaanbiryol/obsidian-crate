@@ -11,7 +11,7 @@ export function parsePwaThemePreference(value: unknown): PwaThemePreference {
 }
 
 export function loadPwaThemePreference(
-	storage: Pick<Storage, 'getItem'> = localStorage,
+	storage: Pick<Storage, 'getItem'> = window.localStorage,
 ): PwaThemePreference {
 	try {
 		return parsePwaThemePreference(storage.getItem(PWA_THEME_PREFERENCE_KEY));
@@ -22,7 +22,7 @@ export function loadPwaThemePreference(
 
 export function savePwaThemePreference(
 	preference: PwaThemePreference,
-	storage: Pick<Storage, 'setItem'> = localStorage,
+	storage: Pick<Storage, 'setItem'> = window.localStorage,
 ): void {
 	try {
 		storage.setItem(PWA_THEME_PREFERENCE_KEY, preference);

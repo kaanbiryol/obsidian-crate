@@ -14,7 +14,7 @@ it.each([false, true])('reports a session label during enrollment and existing-s
 		maxTouchPoints: 5,
 		standalone,
 	});
-	vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+	vi.stubGlobal('matchMedia', () => ({ matches: false }));
 	const network = vi.fn<(path: string, init?: RequestInit) => Promise<Response>>(async () => new Response(JSON.stringify({ authToken: 'new-session' })));
 	vi.stubGlobal('fetch', network);
 	const name = standalone ? 'iPhone · Home Screen app' : 'iPhone · Safari';

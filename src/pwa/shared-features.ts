@@ -26,8 +26,8 @@ export const useSharedFeatures = () => useContext(SharedFeaturesContext);
 export function useServerFeatures(): SharedFeatures {
 	const [features, setFeatures] = useState<SharedFeatures>(() => {
 		try {
-			if (!localStorage.getItem(AUTH_TOKEN_KEY) && !readingSession()?.token) return defaults;
-			const value = parseSharedFeatures(JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null'));
+			if (!window.localStorage.getItem(AUTH_TOKEN_KEY) && !readingSession()?.token) return defaults;
+			const value = parseSharedFeatures(JSON.parse(window.localStorage.getItem(CACHE_KEY) ?? 'null'));
 			if (value) return value;
 		} catch { /* Storage may be unavailable. */ }
 		return defaults;
@@ -39,15 +39,15 @@ export function useServerFeatures(): SharedFeatures {
 			busy = true;
 			checkedAt = Date.now();
 			try {
-				const token = localStorage.getItem(AUTH_TOKEN_KEY) ?? readingSession()?.token;
+				const token = window.localStorage.getItem(AUTH_TOKEN_KEY) ?? readingSession()?.token;
 				if (!token) return;
-				const response = await fetch('/features', { cache: 'no-store', signal: AbortSignal.timeout(10_000), headers: { Authorization: `Bearer ${token}` } });
+				const response = await window.fetch('/features', { cache: 'no-store', signal: AbortSignal.timeout(10_000), headers: { Authorization: `Bearer ${token}` } });
 				if (!response.ok) return;
 				const value = parseSharedFeatures(await response.json());
-				const currentToken = localStorage.getItem(AUTH_TOKEN_KEY) ?? readingSession()?.token;
+				const currentToken = window.localStorage.getItem(AUTH_TOKEN_KEY) ?? readingSession()?.token;
 				if (alive && currentToken === token && value) {
 					const serialized = JSON.stringify(value);
-					if (localStorage.getItem(CACHE_KEY) !== serialized) localStorage.setItem(CACHE_KEY, serialized);
+					if (window.localStorage.getItem(CACHE_KEY) !== serialized) window.localStorage.setItem(CACHE_KEY, serialized);
 					setFeatures(current => current.reading === value.reading && current.reminders === value.reminders && current.readingImages === value.readingImages ? current : value);
 				}
 			} catch { /* Keep confirmed state while offline. */ }

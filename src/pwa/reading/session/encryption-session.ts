@@ -33,7 +33,7 @@ export function prepareReadingEncryption(session: ReadingSession, refresh = fals
 	const current = () => isReadingSessionCurrent(session) && pending?.promise === work;
 	const work = (async () => {
 		const verified = await loadEncryptionState({ token: session.token, purpose: 'reading', current,
-			request: () => fetch('/reading/encryption', { cache: 'no-store', signal: AbortSignal.timeout(ENCRYPTION_CHECK_TIMEOUT_MS), headers: crateRequestHeaders(session.token) }) });
+			request: () => window.fetch('/reading/encryption', { cache: 'no-store', signal: AbortSignal.timeout(ENCRYPTION_CHECK_TIMEOUT_MS), headers: crateRequestHeaders(session.token) }) });
 		const state = verified?.state ?? null;
 		expected = state;
 		if (!state) { verifiedIdentity = identity; currentKeys = null; lockReadingStorage(false); return null; }

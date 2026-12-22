@@ -9,7 +9,7 @@ import {
 } from './install-enrollment';
 
 beforeEach(() => {
-	vi.stubGlobal('window', { location: { protocol: 'https:' } });
+	vi.stubGlobal('location', { protocol: 'https:' });
 	vi.stubGlobal('document', { cookie: '' });
 	const stored = new Map<string, string>();
 	vi.stubGlobal('localStorage', {

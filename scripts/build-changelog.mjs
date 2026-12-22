@@ -40,7 +40,7 @@ export function releaseNotes(body) {
 export function siteChrome(homepage) {
   const pick = (pattern, label) => {
     const match = homepage.match(pattern);
-    if (!match) throw new Error(`site/index.html no longer has the ${label} the changelog reuses.`);
+    if (!match) throw new Error(`docs/website/index.html no longer has the ${label} the changelog reuses.`);
     return match[0];
   };
   const toHomepage = html => html.replaceAll('href="#main"', 'href="/"').replaceAll('href="#', 'href="/#');
@@ -113,7 +113,7 @@ ${chrome.footer}
 `;
 }
 
-export async function buildChangelog(destination, { getReleases = releases, homepage = 'site/index.html' } = {}) {
+export async function buildChangelog(destination, { getReleases = releases, homepage = 'docs/website/index.html' } = {}) {
   const page = changelogPage(await getReleases(), siteChrome(await readFile(homepage, 'utf8')));
   await mkdir(destination, { recursive: true });
   await writeFile(join(destination, 'index.html'), page);

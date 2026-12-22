@@ -18,7 +18,7 @@ import { registerPwaServiceWorker } from '../service-worker-registration';
 
 /** Owns authentication, enrollment, encryption readiness and logout for one Crate app. */
 function useConnection() {
-	const [authority, setAuthority] = useState(() => ({ token: localStorage.getItem(AUTH_TOKEN_KEY) }));
+	const [authority, setAuthority] = useState(() => ({ token: window.localStorage.getItem(AUTH_TOKEN_KEY) }));
 	const setAuthToken = useCallback<Dispatch<SetStateAction<string | null>>>(next => {
 		setAuthority(current => ({ token: typeof next === 'function' ? next(current.token) : next }));
 	}, []);
@@ -58,7 +58,7 @@ function useConnection() {
 	const reading = useReadingConnection(useSharedFeatures().reading, enrolled, authority);
 
 	useEffect(() => onConnectionExpired(token => {
-		if (localStorage.getItem(AUTH_TOKEN_KEY) === token) handleUnauthorizedRef.current();
+		if (window.localStorage.getItem(AUTH_TOKEN_KEY) === token) handleUnauthorizedRef.current();
 	}), []);
 
 	useEffect(() => {

@@ -56,7 +56,7 @@ export function useReadingConnection(enabled: boolean, startupReady: boolean, au
 		return true;
 	}, []);
 	const connect = useCallback(async () => {
-		if (!startupReady || !enabled || connectingRef.current || !navigator.onLine || !localStorage.getItem(AUTH_TOKEN_KEY)) return;
+		if (!startupReady || !enabled || connectingRef.current || !navigator.onLine || !window.localStorage.getItem(AUTH_TOKEN_KEY)) return;
 		const revision = generation.current;
 		connectingRef.current = true; setConnecting(true);
 		try {

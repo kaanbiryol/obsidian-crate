@@ -87,7 +87,7 @@ export function usePwaBootstrap({
 
 			} catch (bootstrapError) {
 				if (!cancelled && session.current()) {
-					if (localStorage.getItem(AUTH_TOKEN_KEY)) {
+					if (window.localStorage.getItem(AUTH_TOKEN_KEY)) {
 						if (bootstrapError instanceof EncryptionKeyRequiredError && bootstrapError.firstUnlock) return;
 						showToast('error', bootstrapError instanceof Error ? bootstrapError.message : String(bootstrapError));
 						return;

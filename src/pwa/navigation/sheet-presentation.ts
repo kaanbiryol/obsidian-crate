@@ -55,7 +55,7 @@ export function trackSheetPresentation(popup: HTMLElement, recedeCanvas = true, 
 		source = undefined;
 	};
 	const schedule = () => {
-		if (!disposed && !frame) frame = requestAnimationFrame(sample);
+		if (!disposed && !frame) frame = window.requestAnimationFrame(sample);
 	};
 	const sample = () => {
 		frame = 0;
@@ -107,7 +107,7 @@ export function trackSheetPresentation(popup: HTMLElement, recedeCanvas = true, 
 	};
 	// Flush gesture writes before paint. Re-grabbing cancels the mirrored
 	// transition and uses the sheet's absolute position, never a reset delta.
-	const observer = new MutationObserver(() => { cancelAnimationFrame(frame); sample(); });
+	const observer = new MutationObserver(() => { window.cancelAnimationFrame(frame); sample(); });
 	observer.observe(popup, { attributes: true, attributeFilter: ['style', 'data-starting-style', 'data-ending-style', 'data-swiping'] });
 	const resize = new ResizeObserver(() => { height = popup.offsetHeight; schedule(); });
 	const mediaChanged = () => { clearMirrors(); schedule(); };
@@ -119,7 +119,7 @@ export function trackSheetPresentation(popup: HTMLElement, recedeCanvas = true, 
 	schedule();
 	return () => {
 		disposed = true;
-		cancelAnimationFrame(frame);
+		window.cancelAnimationFrame(frame);
 		clearMirrors();
 		observer.disconnect();
 		resize.disconnect();

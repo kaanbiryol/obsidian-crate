@@ -1,4 +1,4 @@
-import statusStyles from '../../../../site/assets/status.css?raw-css';
+import statusStyles from '../../../../docs/website/assets/status.css?raw-css';
 import { CRATE_PLUGIN_PROTOCOL } from '@/protocol/server-info';
 import { READING_SHORTCUT_CONTRACT as contract } from '@/reading/shortcut';
 import release from '../../server-release.json';

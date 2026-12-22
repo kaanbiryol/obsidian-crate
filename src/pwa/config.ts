@@ -25,7 +25,7 @@ export function parseStartTab(value: unknown): StartTab | null {
 
 export function loadStoredConfig(): StoredConfig {
 	try {
-		const raw = localStorage.getItem(CONFIG_KEY);
+		const raw = window.localStorage.getItem(CONFIG_KEY);
 		if (!raw) return { ...defaultConfig };
 		const parsed = JSON.parse(raw) as Partial<StoredConfig>;
 		return {
@@ -43,7 +43,7 @@ export function loadStoredConfig(): StoredConfig {
 }
 
 export function saveConfig(config: StoredConfig): void {
-	localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
+	window.localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
 }
 
 /** The server moved this session to the vault's current reminders folder. Each tab
@@ -65,7 +65,7 @@ export function applyConfigFromUrl(config: StoredConfig): {
 } {
 	const standalone = isStandaloneApp();
 	const launchParams = new URLSearchParams(window.location.search);
-	const params = standalone && !localStorage.getItem(AUTH_TOKEN_KEY)
+	const params = standalone && !window.localStorage.getItem(AUTH_TOKEN_KEY)
 		? restoreInstallEnrollment(launchParams)
 		: launchParams;
 	const token = enrollmentTokenFromParams(params);

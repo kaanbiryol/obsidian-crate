@@ -1,4 +1,4 @@
-import statusStyles from '../../../../site/assets/status.css?raw-css';
+import statusStyles from '../../../../docs/website/assets/status.css?raw-css';
 import { DEVELOPMENT_SHORTCUT_FILE_PATH } from '@/reading/shortcut';
 
 declare const __CRATE_DEVELOPMENT_SHORTCUT__: string | null | undefined;

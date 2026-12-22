@@ -46,14 +46,14 @@ export async function redeemLaunchEnrollment({ applied, storedConfig, authToken,
 		return { token, config: storedConfig, enrollmentFailed: false, redeemed: false };
 	}
 	try {
-		const previousLogout = localStorage.getItem(PWA_LOGOUT_KEY);
+		const previousLogout = window.localStorage.getItem(PWA_LOGOUT_KEY);
 		token = await exchangeEnrollmentToken(applied.token, token);
 		// Revoking the replaced credential can cause an older tab's
 		// in-flight read to suspend it before this response arrives.
 		// Adopt this explicit enrollment only if no user logout or
 		// another authenticated replacement intervened.
-		if (!cancelled() && !session.current() && !localStorage.getItem(AUTH_TOKEN_KEY)
-			&& previousLogout === localStorage.getItem(PWA_LOGOUT_KEY)) session.current = capturePwaSession();
+		if (!cancelled() && !session.current() && !window.localStorage.getItem(AUTH_TOKEN_KEY)
+			&& previousLogout === window.localStorage.getItem(PWA_LOGOUT_KEY)) session.current = capturePwaSession();
 	} catch (error) {
 		if (stale()) return null;
 		if (!token) throw error;
@@ -70,7 +70,7 @@ export async function redeemLaunchEnrollment({ applied, storedConfig, authToken,
 	rememberRedeemedEnrollment(fingerprint, isStandaloneApp());
 	// Other tabs read config on the auth storage event.
 	saveConfig(config);
-	localStorage.setItem(AUTH_TOKEN_KEY, token);
+	window.localStorage.setItem(AUTH_TOKEN_KEY, token);
 	window.dispatchEvent(new Event(PWA_AUTH_CHANGED_EVENT));
 	session.current = capturePwaSession();
 	return { token, config, enrollmentFailed: false, redeemed: true };

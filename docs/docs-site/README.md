@@ -1,7 +1,7 @@
 # Crate documentation website
 
 Astro Starlight builds the documentation at `/docs/`. The existing landing pages,
-OAuth callback, privacy page, and shortcut downloads remain in `site/`. GitHub
+OAuth callback, privacy page, and shortcut downloads remain in `docs/website/`. GitHub
 Pages serves the combined static output; no Astro or Node server is deployed.
 
 ## Local development
@@ -26,13 +26,13 @@ preview to test search and links between the landing page and documentation:
 ```sh
 npm run check:docs
 npm run build:site
-python3 -m http.server 8080 --bind 127.0.0.1 --directory site
+python3 -m http.server 8080 --bind 127.0.0.1 --directory docs/website
 ```
 
 Open `http://localhost:8080/docs/`. The Canvas design is the main website at
 `http://localhost:8080/`. Its former `/website-options/canvas/` URL redirects to
-the homepage. Edit `site/index.html` for landing-page content; its styles remain
-in `site/website-options/canvas/` and `site/website-options/studies.css`.
+the homepage. Edit `docs/website/index.html` for landing-page content; its styles remain
+in `docs/website/website-options/canvas/` and `docs/website/website-options/studies.css`.
 
 ## Write user guides
 
@@ -89,7 +89,7 @@ Playwright, and a diagram that fails to render fails the build.
   in Docker`"]
   ````
 - Check the result in both themes with the static preview above, and on GitHub.
-- Astro caches rendered Markdown in `docs-site/node_modules/.astro/`. After
+- Astro caches rendered Markdown in `docs/docs-site/node_modules/.astro/`. After
   changing `scripts/mermaid.mjs`, delete that folder so unchanged pages render
   again.
 
@@ -112,7 +112,7 @@ again to refresh it.
 `npm run check:docs` checks Astro and TypeScript. `npm run build:site` builds the
 existing styles and docs, creates the local Pagefind index, and checks built
 documentation links, anchors, assets, and landing-page links to the docs.
-Generated files go only into the ignored `site/docs/` directory.
+Generated files go only into the ignored `docs/website/docs/` directory.
 
 The Pages workflow validates website-related pushes to `master` without deploying.
 Publishing a release (including a beta) builds its tagged commit and deploys only

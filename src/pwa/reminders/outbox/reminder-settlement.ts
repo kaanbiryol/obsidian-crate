@@ -35,8 +35,8 @@ export async function createReminderSettlementChannel(authToken: string, folderP
 				recordId: change.recordId, previousRevision: body.expectedRevision, project: change.project,
 				orderedIds: change.orderedIds, expectedOrder: body.expectedOrder, reminder: result.reminder };
 			try {
-				localStorage.setItem(key, sealPrivateValue(JSON.stringify(settlement), key));
-				localStorage.removeItem(key);
+				window.localStorage.setItem(key, sealPrivateValue(JSON.stringify(settlement), key));
+				window.localStorage.removeItem(key);
 			} catch { throw new Error('Could not share the confirmed change with other tabs. Free up browser storage and retry.'); }
 		},
 		read(event: Pick<StorageEvent, 'key' | 'newValue'>): ReminderSettlement | null {

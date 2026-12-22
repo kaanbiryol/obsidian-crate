@@ -6,7 +6,7 @@ import { responseError } from './response-error';
 
 export async function exchangeEnrollmentToken(token: string, previousAuthToken: string | null = null): Promise<string> {
 	const protocol = await requireCompatibleProtocol();
-	const response = await fetch('/notifications/reminders-exchange', {
+	const response = await window.fetch('/notifications/reminders-exchange', {
 		signal: AbortSignal.timeout(30_000),
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json', [CRATE_PROTOCOL_HEADER]: String(protocol) },

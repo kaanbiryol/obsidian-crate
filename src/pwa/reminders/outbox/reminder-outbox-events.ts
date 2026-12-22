@@ -27,18 +27,18 @@ export function subscribeReminderOutboxEvents(options: {
 	// until it is shown, so one save does not download the list in every tab.
 	let refreshWhenVisible = false;
 	// One remote save arrives as a confirmation and a command removal; read once.
-	let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+	let refreshTimer: number | undefined;
 	const refreshList = () => {
 		if (page.visibilityState === 'hidden') { refreshWhenVisible = true; return; }
-		clearTimeout(refreshTimer);
-		refreshTimer = setTimeout(() => {
+		window.clearTimeout(refreshTimer);
+		refreshTimer = window.setTimeout(() => {
 			refreshTimer = undefined;
 			if (isCurrent()) void options.current().loadReminders({ silent: true });
 		}, PEER_REFRESH_DELAY_MS);
 	};
 	// A burst of peer key writes rereads the queue once. Earlier-session keys are
 	// read only when one of them changed. Hidden tabs wait until they are shown.
-	let outboxTimer: ReturnType<typeof setTimeout> | undefined;
+	let outboxTimer: number | undefined;
 	let recoveryChanged = false;
 	const loadRecovery = () => {
 		if (!recoveryChanged) return;
@@ -83,15 +83,15 @@ export function subscribeReminderOutboxEvents(options: {
 			refreshList();
 		}
 		if (event.key === null || !storage.acceptsKey(event.key)) recoveryChanged = true;
-		outboxTimer ??= setTimeout(syncOutbox, PEER_REFRESH_DELAY_MS);
+		outboxTimer ??= window.setTimeout(syncOutbox, PEER_REFRESH_DELAY_MS);
 	};
 	browser.addEventListener('online', resume);
 	page.addEventListener('visibilitychange', visible);
 	browser.addEventListener('storage', storageChanged);
 	return () => {
 		subscribed = false;
-		clearTimeout(refreshTimer);
-		clearTimeout(outboxTimer);
+		window.clearTimeout(refreshTimer);
+		window.clearTimeout(outboxTimer);
 		browser.removeEventListener('online', resume);
 		page.removeEventListener('visibilitychange', visible);
 		browser.removeEventListener('storage', storageChanged);

@@ -102,7 +102,7 @@ function retryDelayMs(response: Response): number {
 }
 
 function delay(milliseconds: number): Promise<void> {
-	return new Promise((resolve) => setTimeout(resolve, milliseconds));
+	return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
 }
 
 /** `first` is a response to the same request already in flight. While the server is

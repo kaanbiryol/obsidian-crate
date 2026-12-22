@@ -39,5 +39,5 @@ Choosing and running suites is covered in [testing](testing.md).
 format and guarded edits. `vaultScanner.test.ts` and
 `reminder-source-issue-presentation.test.ts` check structured categories and source
 lines through the index and UI, including compatibility with reason-only diagnostics.
-Worker `reminders/input-contract.integration.ts` verifies the shared format across
+Worker `reminders/input-contract.integration.test.ts` verifies the shared format across
 plugin-created notes and PWA mutations with local D1/R2/DO bindings.

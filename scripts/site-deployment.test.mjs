@@ -18,7 +18,7 @@ const response = fingerprint => Response.json({ format: 1, fingerprint, commit: 
 test('pull requests build the site for the same paths as pushes to master', async () => {
 	const workflow = parse(await readFile(new URL('../.github/workflows/pages.yml', import.meta.url), 'utf8'));
 	assert.deepEqual(workflow.on.push.branches, ['master']);
-	assert.ok(workflow.on.push.paths.includes('site/**'));
+	assert.ok(workflow.on.push.paths.includes('docs/**'));
 	assert.deepEqual(workflow.on.pull_request, { paths: workflow.on.push.paths });
 });
 

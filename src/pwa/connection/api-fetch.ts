@@ -53,7 +53,7 @@ export function makeApiFetch(authToken: string | null, onUnauthorized: () => voi
 		if (!headers.has('Content-Type') && init.body) headers.set('Content-Type', 'application/json');
 
 		const dispatched = encryptionOffDispatch();
-		const response = await fetch(path, { ...init, headers, signal: init.signal ?? AbortSignal.timeout(30_000) }).catch(rethrowUnreachable);
+		const response = await window.fetch(path, { ...init, headers, signal: init.signal ?? AbortSignal.timeout(30_000) }).catch(rethrowUnreachable);
 		if (!sessionCurrent() && !revokingSession) {
 			throw new ConnectionError('reconnect', 'Session changed. Open a fresh link from Crate.');
 		}

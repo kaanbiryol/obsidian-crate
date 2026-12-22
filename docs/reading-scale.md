@@ -54,7 +54,7 @@ neither can reach a deployed D1 or R2.
 - Plugin (`src/reading/data/library-capacity.test.ts`): a synthetic library in memory with
   Obsidian's frontmatter cache already computed. Times startup, a favorite, a status change, two
   saved links and a search, and counts note reads and full folder listings.
-- Worker (`src/cloudflare/worker/reading/capacity.integration.ts`): seeds indexed notes in local
+- Worker (`src/cloudflare/worker/reading/capacity.integration.test.ts`): seeds indexed notes in local
   workerd and D1 and lists them the way the web app does. Rows read come from D1's own billing
   metadata through the D1 usage header.
 
@@ -137,8 +137,8 @@ The Reading index writer (`readingIndexStatements` in
 they differ, and the upsert sets only unindexed columns and the change number. The library
 revision changes in the same statement as the change number. On an extracted note, a web app
 favorite went from 22 to 18 rows written and an archive from 19 to 15, for about 4 more rows
-read. `write-cost.integration.ts` keeps those bounds; the per-save read budget in
-`d1-usage.integration.ts` still holds.
+read. `write-cost.integration.test.ts` keeps those bounds; the per-save read budget in
+`d1-usage.integration.test.ts` still holds.
 
 Not done: skipping the article download job update on edits. The job must learn the note's new
 revision, or the download fails its revision check.
@@ -305,8 +305,8 @@ before relying on it in a release.
 npm run benchmark:reading
 ```
 
-`src/cloudflare/worker/reading/write-cost.integration.ts` measures rows written per web app edit.
-For an ad hoc query or trigger experiment, a throwaway `*.integration.ts` file under
+`src/cloudflare/worker/reading/write-cost.integration.test.ts` measures rows written per web app edit.
+For an ad hoc query or trigger experiment, a throwaway `*.integration.test.ts` file under
 `src/cloudflare/` runs in local workerd with `npx vitest run --config vitest.cloudflare.config.ts <file>`;
 wrap `env.DB` with `meterD1Usage` and delete the file afterwards.
 

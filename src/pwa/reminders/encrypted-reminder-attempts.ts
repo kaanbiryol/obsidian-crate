@@ -48,7 +48,7 @@ export async function pruneEncryptedReminderAttempts(scope: { vaultId: string; f
 	try {
 		if (!isCurrent()) return after;
 		// Include old sessions and malformed queue entries without decrypting them.
-		const pending = new Set(Object.keys(localStorage).filter(key => key.startsWith(REMINDER_OUTBOX_PREFIX)).map(key => key.slice(key.lastIndexOf(':') + 1)));
+		const pending = new Set(Object.keys(window.localStorage).filter(key => key.startsWith(REMINDER_OUTBOX_PREFIX)).map(key => key.slice(key.lastIndexOf(':') + 1)));
 		// Drafts are independent durable data. Skip deletion while any draft in
 		// this tab might still reference an attempt, including unrecognized formats.
 		const hasDraft = Object.keys(sessionStorage).some(key => key.startsWith(REMINDER_DRAFT_PREFIX));

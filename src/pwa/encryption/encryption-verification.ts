@@ -7,7 +7,7 @@ import { PathTags } from '../../encryption/path-tags';
 import { openFolderLabel } from '../../encryption/folder-label';
 
 export function hasEncryptedSessionEvidence(remembered: string | null): boolean {
-	return !!(remembered || Object.keys(localStorage).some(key => key.startsWith('crate-encryption-session:')));
+	return !!(remembered || Object.keys(window.localStorage).some(key => key.startsWith('crate-encryption-session:')));
 }
 
 function parseEncryptionState(value: unknown): EncryptionServerState {
@@ -38,7 +38,7 @@ export async function loadEncryptionState({ token, purpose, request, current }: 
 }): Promise<VerifiedEncryption | null> {
 	const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)));
 	const marker = `crate-encryption-session:${purpose === 'reading' ? 'reading:' : ''}${Array.from(digest, b => b.toString(16).padStart(2, '0')).join('')}`;
-	const remembered = localStorage.getItem(marker);
+	const remembered = window.localStorage.getItem(marker);
 	let expected: EncryptionServerState | null;
 	let folderLabel: string | null = null, folderPath: string | null = null;
 	const offlineCopy = !hasEncryptedSessionEvidence(remembered);
@@ -61,13 +61,13 @@ export async function loadEncryptionState({ token, purpose, request, current }: 
 		if (navigator.onLine !== false) throw cause;
 		if (!remembered && hasEncryptedSessionEvidence(remembered)) throw new Error('Go online once to verify this encrypted connection.');
 		expected = remembered ? parseEncryptionState(JSON.parse(remembered)) : null;
-		const folder = JSON.parse(localStorage.getItem(`${marker}:folder`) ?? 'null') as { path?: unknown; label?: unknown } | null;
+		const folder = JSON.parse(window.localStorage.getItem(`${marker}:folder`) ?? 'null') as { path?: unknown; label?: unknown } | null;
 		folderLabel = typeof folder?.label === 'string' ? folder.label : null;
 		folderPath = typeof folder?.path === 'string' ? folder.path : null;
 	}
 	if (!current()) throw new Error('Connection changed before unlocking.');
-	if (expected) localStorage.setItem(marker, JSON.stringify(expected));
-	if (expected && folderLabel) localStorage.setItem(`${marker}:folder`, JSON.stringify({ path: folderPath, label: folderLabel }));
+	if (expected) window.localStorage.setItem(marker, JSON.stringify(expected));
+	if (expected && folderLabel) window.localStorage.setItem(`${marker}:folder`, JSON.stringify({ path: folderPath, label: folderLabel }));
 	return expected && { state: expected, folderLabel, folderPath };
 }
 

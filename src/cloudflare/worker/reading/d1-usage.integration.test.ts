@@ -27,7 +27,7 @@ const MAX_READ_ROWS = 20;
 // checks that skip unchanged section columns and search terms. Was 135; stored tag counts and
 // rows keyed by note add about 20 (measured 146 for a favorite), for no write beyond what changed.
 // The duplicate check for IDs a commit's rows leave adds about 9 (measured 155): it replaced a
-// recount of every flagged row, which read thousands with many copies (tag-counts.integration.ts).
+// recount of every flagged row, which read thousands with many copies (tag-counts.integration.test.ts).
 const MAX_WRITE_ROWS = 160;
 const policy = { enabled: 1, folder_path: 'Reading', generation: 'g', revision: 'r' };
 const operationId = () => createReminderOperationId(Math.floor(Date.now() / 86400_000));

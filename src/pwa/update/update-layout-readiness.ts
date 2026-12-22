@@ -27,8 +27,8 @@ export function whenUpdateLayoutSettles(onReady: () => void): () => void {
 			onReady();
 			return;
 		}
-		frame = requestAnimationFrame(sample);
+		frame = window.requestAnimationFrame(sample);
 	};
-	frame = requestAnimationFrame(sample);
-	return () => cancelAnimationFrame(frame);
+	frame = window.requestAnimationFrame(sample);
+	return () => window.cancelAnimationFrame(frame);
 }

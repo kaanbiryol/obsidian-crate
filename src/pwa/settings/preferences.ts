@@ -15,7 +15,7 @@ export interface PwaPreferences {
 
 export function loadPwaPreferences(): PwaPreferences {
 	try {
-		const value = JSON.parse(localStorage.getItem(PWA_PREFERENCES_KEY) ?? '{}') as Partial<PwaPreferences> | null;
+		const value = JSON.parse(window.localStorage.getItem(PWA_PREFERENCES_KEY) ?? '{}') as Partial<PwaPreferences> | null;
 		return {
 			listStyle: normalizeListStyle(value?.listStyle),
 			dockTabs: normalizeDockTabs(value?.dockTabs),
@@ -29,5 +29,5 @@ export function loadPwaPreferences(): PwaPreferences {
 }
 
 export function savePwaPreferences(preferences: PwaPreferences): void {
-	localStorage.setItem(PWA_PREFERENCES_KEY, JSON.stringify(preferences));
+	window.localStorage.setItem(PWA_PREFERENCES_KEY, JSON.stringify(preferences));
 }

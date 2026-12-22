@@ -9,7 +9,7 @@ export default defineConfig({
   base: '/docs',
   trailingSlash: 'always',
   output: 'static',
-  outDir: '../site/docs',
+  outDir: '../website/docs',
   markdown: { processor: unified({ remarkPlugins: [remarkReferenceLinks, remarkMermaid] }) },
   integrations: [
     starlight({
@@ -17,7 +17,7 @@ export default defineConfig({
       description: 'Set up Crate, sync your Obsidian vault, and take your reminders and reading with you.',
       favicon: '/logo.png',
       social: [{ icon: 'github', label: 'Crate on GitHub', href: 'https://github.com/kaanbiryol/obsidian-crate' }],
-      editLink: { baseUrl: 'https://github.com/kaanbiryol/obsidian-crate/edit/master/docs-site/' },
+      editLink: { baseUrl: 'https://github.com/kaanbiryol/obsidian-crate/edit/master/docs/docs-site/' },
       customCss: ['./src/styles/custom.css'],
       components: {
         Head: './src/components/Head.astro',

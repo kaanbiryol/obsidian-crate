@@ -111,7 +111,7 @@ export function PwaModalSheet({
 			: host?.querySelector<HTMLElement>('.reminder-pagination select:not(:disabled), .sidebar-reminder-card-wrapper, [aria-current="page"]');
 		// Closing can remove the selected row and clamp its page after Base UI
 		// resolves the return target. Recover on the next frame only if focus was lost.
-		requestAnimationFrame(() => {
+		window.requestAnimationFrame(() => {
 			if (host?.isConnected && !popupRef.current?.isConnected && document.activeElement === document.body) {
 				target()?.focus({ preventScroll: true });
 			}

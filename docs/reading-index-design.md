@@ -173,8 +173,8 @@ Found in the same review; each grew with the library, the scroll depth or the ar
 
 ## Tests
 
-- `write-cost.integration.ts`: rows written by a favorite, archive, highlight, move and new note.
-- `capacity.integration.ts`: the tag list and an unchanged refresh at 10,000 and 50,000 notes.
+- `write-cost.integration.test.ts`: rows written by a favorite, archive, highlight, move and new note.
+- `capacity.integration.test.ts`: the tag list and an unchanged refresh at 10,000 and 50,000 notes.
 - A tag count test that compares `reading_tag_counts` with counts from the rows after creates,
   tag edits, favorites, archives, highlights, duplicates, moves and deletes.
 - Reconcile: a rebuild of an unchanged library writes no rows and reads no R2 objects; a changed

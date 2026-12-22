@@ -8,7 +8,8 @@ beforeEach(() => {
 	headerTop = 0;
 	vi.stubGlobal('requestAnimationFrame', (callback: () => void) => setTimeout(callback, 16));
 	vi.stubGlobal('cancelAnimationFrame', clearTimeout);
-	vi.stubGlobal('window', { innerWidth: 390, innerHeight: 844 });
+	vi.stubGlobal('innerWidth', 390);
+	vi.stubGlobal('innerHeight', 844);
 	vi.stubGlobal('document', {
 		fonts: { status: 'loaded' },
 		querySelectorAll: () => [{ getBoundingClientRect: () => ({ x: 0, y: headerTop, width: 390, height: 100 }) }],

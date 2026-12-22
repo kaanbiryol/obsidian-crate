@@ -86,7 +86,7 @@ Run `npm run build && npm run test:file-history-browser` for the production file
 
 Whole-vault history restore is covered by `src/sync/history/restore.test.ts`,
 `src/sync/runtime/history-restore.test.ts`, and
-`src/cloudflare/worker/sync/history-state-restore.integration.ts`, including a checkpoint
+`src/cloudflare/worker/sync/history-state-restore.integration.test.ts`, including a checkpoint
 whose saved version of one file is no longer kept. The file-history browser
 harness also checks the checkpoint action, per-file preview, cancellation, busy
 controls, unavailable versions, and retry in both engines and viewport sizes.
@@ -121,6 +121,6 @@ Shared-checkpoint coverage also exercises a second device discovering and restor
 a commit-saved checkpoint without its local history, retained attachments over
 256 KB, repeated saves of one state, rebuilding seeded random histories across
 thinning and expiry, list limits, expiry, and vault-token authorization. Run
-`npx vitest run --config vitest.cloudflare.config.ts src/cloudflare/worker/sync/history-state-restore.integration.ts`
-for those real D1/R2/DO checks, and `src/cloudflare/worker/sync/checkpoint-cost.integration.ts` for their row reads. Hosted and physical-device acceptance still requires
+`npx vitest run --config vitest.cloudflare.config.ts src/cloudflare/worker/sync/history-state-restore.integration.test.ts`
+for those real D1/R2/DO checks, and `src/cloudflare/worker/sync/checkpoint-cost.integration.test.ts` for their row reads. Hosted and physical-device acceptance still requires
 updating the server and plugin on both devices and restoring from the second one.

@@ -25,7 +25,7 @@ Crate is an Obsidian community plugin (`id: crate`, mobile supported) that syncs
 | `packages/server/` | Standalone local/Docker server around the Worker |
 | `scripts/` | Build, release, dev and check tooling; `scripts/recovery/` is Python |
 | `tests/` | Browser, visual and editor-contract suites |
-| `docs/` | Design, protocol and operations docs; `docs-site/` and `site/` are the public sites |
+| `docs/` | Design, protocol and operations docs, plus the public sites in `docs/docs-site/` and `docs/website/`. The sites live here because the Obsidian plugin review scans the whole repository but skips `docs/` |
 
 The Worker stores data, serves the PWA/API and schedules notifications; it never decides sync plans. Keep reminder rules in shared modules so the plugin, PWA predictions and Worker mutations agree.
 
@@ -62,7 +62,7 @@ Match verification to the change. Add regression tests for meaningful behavior a
 These tests protect stored user data and released clients. When one fails, the change is wrong; do not edit the test, fixture or floor to make it pass. Ask first if a format really must change.
 
 - Frozen formats: `*.fixtures.test.ts` files decode append-only samples in the `__fixtures__/` folder beside them: encrypted formats (`src/encryption/format-fixtures.test.ts`), protocol bodies, the local checkpoint manifest, upload journal, Worker read responses, the PWA reminder outbox and the Reading pending queue (all through `src/test/frozen-fixtures.ts`). A new format version adds a fixture; it never rewrites an old one. Each test file says how to freeze a new one.
-- Old clients: `src/cloudflare/worker/old-client-replay.integration.ts` (in `npm run test:worker-runtime`) replays recorded protocol 1 client requests against the real Worker, including retries after a lost response. When a new protocol ships, add a recording next to the old ones; never replace them.
+- Old clients: `src/cloudflare/worker/old-client-replay.integration.test.ts` (in `npm run test:worker-runtime`) replays recorded protocol 1 client requests against the real Worker, including retries after a lost response. When a new protocol ships, add a recording next to the old ones; never replace them.
 - Invariants: `*.property.test.ts` files (fast-check) cover sync reconciliation (deletion needs verified absence, plans converge), the changelog cursor, reminder recurrence, identity and sort, and outbox settlement and retries (identical resends, at most one commit).
 - Coverage floors: `npm run test:coverage` enforces per-folder minimums in `vitest.config.ts` for `src/sync`, `src/encryption`, `src/protocol` and `src/reminders/core`. Raise a floor when coverage grows; never lower it. Do not delete or skip tests to make a change pass.
 

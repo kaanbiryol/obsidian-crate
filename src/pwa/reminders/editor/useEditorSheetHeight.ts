@@ -29,7 +29,7 @@ export function useEditorSheetHeight(ref: RefObject<HTMLDivElement | null>, acti
 			// observed rows again, producing a WebKit ResizeObserver loop error.
 			// Initial sizing above stays synchronous; later changes share one frame.
 			if (frame) return;
-			frame = requestAnimationFrame(() => {
+			frame = window.requestAnimationFrame(() => {
 				frame = 0;
 				measure();
 			});
@@ -37,7 +37,7 @@ export function useEditorSheetHeight(ref: RefObject<HTMLDivElement | null>, acti
 		rows.forEach(row => observer.observe(row));
 		return () => {
 			observer.disconnect();
-			cancelAnimationFrame(frame);
+			window.cancelAnimationFrame(frame);
 		};
 	}, [active, ref, confirmingDelete]);
 }

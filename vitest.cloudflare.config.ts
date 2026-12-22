@@ -25,7 +25,7 @@ export default defineConfig({
 		// Durable Objects run the built Worker; a stale build is rebuilt first.
 		globalSetup: ['./scripts/worker-test-setup.mjs'],
 		setupFiles: ['./src/test/setup-byte-equality.ts'],
-		include: ['src/cloudflare/**/*.integration.ts'],
+		include: ['src/cloudflare/**/*.integration.test.ts'],
 		// Runs against the Cloudflare bundle in vitest.cloudflare-bundle.config.ts.
 		exclude: [CLOUDFLARE_BUNDLE_TEST],
 		// The first test in a file pays for loading the Worker and Defuddle (about 2.3 s on CI).

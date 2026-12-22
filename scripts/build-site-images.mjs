@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
-const site = new URL('../site/', import.meta.url);
+const site = new URL('../docs/website/', import.meta.url);
 const sources = await Promise.all(['index.html', 'assets/home.css'].map(path => readFile(new URL(path, site), 'utf8')));
 const paths = [...new Set(sources.flatMap(source => [...source.matchAll(/\/assets\/screenshots\/lossless\/([a-z0-9-]+)\.webp/g)].map(match => match[1])))];
 if (!paths.length) throw new Error('No lossless screenshot references found.');

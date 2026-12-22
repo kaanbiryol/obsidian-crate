@@ -2,11 +2,11 @@ import { readdir, stat } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-// Encodes the full-quality recordings in site/assets/videos/originals/ into the
+// Encodes the full-quality recordings in docs/website/assets/videos/originals/ into the
 // H.264 files the homepage serves. Resolution and frame rate stay as recorded.
 // Few reference frames keep hardware decoders (Safari, Chrome on macOS) within
 // the H.264 level limits, which avoids smeared blocks during fades.
-const videos = new URL('../site/assets/videos/', import.meta.url);
+const videos = new URL('../docs/website/assets/videos/', import.meta.url);
 const originals = new URL('originals/', videos);
 
 function run(command, args) {
@@ -23,7 +23,7 @@ function probe(path) {
 }
 
 const names = (await readdir(originals)).filter(name => /\.(mp4|mov)$/i.test(name));
-if (!names.length) throw new Error('No originals found in site/assets/videos/originals/.');
+if (!names.length) throw new Error('No originals found in docs/website/assets/videos/originals/.');
 let inputBytes = 0;
 let outputBytes = 0;
 for (const name of names) {
@@ -42,4 +42,4 @@ for (const name of names) {
   outputBytes += outSize;
   console.log(`${name}: ${after.width}×${after.height}, ${after.frames} frames, ${(inSize / 1048576).toFixed(2)} → ${(outSize / 1048576).toFixed(2)} MiB`);
 }
-console.log(`Encoded ${names.length} videos: ${(inputBytes / 1048576).toFixed(2)} → ${(outputBytes / 1048576).toFixed(2)} MiB. Bump each changed video's ?v= in site/index.html.`);
+console.log(`Encoded ${names.length} videos: ${(inputBytes / 1048576).toFixed(2)} → ${(outputBytes / 1048576).toFixed(2)} MiB. Bump each changed video's ?v= in docs/website/index.html.`);

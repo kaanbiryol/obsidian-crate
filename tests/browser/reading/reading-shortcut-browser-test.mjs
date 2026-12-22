@@ -155,8 +155,8 @@ for (const [name, engine] of [['chromium', chromium], ['webkit', webkit]]) test(
   const errors = []; let handoffs = 0;
   try {
     execFileSync(process.execPath, ['scripts/build-shortcut-support.mjs'], { stdio: 'ignore' });
-    const supportHtml = await readFile('site/shortcuts/help/index.html');
-    const supportScript = await readFile('site/shortcuts/help/support.js');
+    const supportHtml = await readFile('docs/website/shortcuts/help/index.html');
+    const supportScript = await readFile('docs/website/shortcuts/help/support.js');
     execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', join(dir, 'key.pem'), '-out', join(dir, 'cert.pem'), '-days', '1', '-subj', '/CN=localhost'], { stdio: 'ignore' });
     runtime = await openLocalRuntime({ dataDir: join(dir, 'data') });
     const vault = await issueLocalDevice(runtime.db, 'Shortcut diagnostics test');

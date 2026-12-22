@@ -161,7 +161,7 @@ it('moves unsent captures of an earlier sign-in to the same folder into the curr
 it('rolls back a Reading data clear when the sign-in check throws after clearing', async () => {
 	vi.stubGlobal('localStorage', { getItem: () => null, removeItem: vi.fn() });
 	const dispatch = vi.fn();
-	vi.stubGlobal('window', { dispatchEvent: dispatch });
+	vi.stubGlobal('dispatchEvent', dispatch);
 	values.set('draft:session', { url: 'https://example.com' });
 	let checks = 0;
 	await expect(clearReadingData(() => { if (++checks > 2) throw new Error('Storage unavailable'); return true; })).rejects.toThrow('Storage unavailable');

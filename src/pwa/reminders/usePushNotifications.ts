@@ -79,7 +79,7 @@ export function usePushNotifications({ authToken, apiFetch, prepareSession, show
 					setState(previous => previous.authToken === authToken ? { ...previous, initialCheckComplete: true } : previous);
 				}
 				if (!subscription || permission !== 'granted') {
-					const response = await fetch('/notifications/vapid-public-key', { signal: AbortSignal.timeout(30_000) });
+					const response = await window.fetch('/notifications/vapid-public-key', { signal: AbortSignal.timeout(30_000) });
 					if (!response.ok) throw new Error('Could not load notification settings. Try again.');
 					const { publicKey } = await response.json() as { publicKey?: string };
 					if (!publicKey) throw new Error('Missing VAPID public key');
