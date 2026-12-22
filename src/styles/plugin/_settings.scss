@@ -1,4 +1,7 @@
 /* Settings tab */
+/* Rows that only feed Obsidian's settings search; the sections render the real ones. */
+.crate-settings-search { display: none; }
+
 .crate-settings .crate-settings-section-heading {
 	margin-top: 20px;
 	margin-bottom: 8px;

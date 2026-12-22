@@ -97,6 +97,14 @@ Native details/summary controls support keyboard expansion. Stable section keys
 preserve expansion, control focus, and scroll across settings rerenders, even
 when summary values change or expanded sections mount lazily.
 
+`CrateSettingTab` implements `getSettingDefinitions()`. One `render` definition holds
+all the sections, and its cleanup saves the view and removes their listeners.
+`settings-search.ts` lists every setting for Obsidian's settings search in a hidden
+group; selecting a result opens the right disclosure and shows the real row. Obsidian
+keeps the definitions from registration until the next `update()`, so conditions must be
+`visible` functions. When adding, renaming or removing a settings row, update its entry
+there. `tests/browser/plugin/settings-tab-test.mjs` fails when the two differ.
+
 Plugin disclosure rows use the same 16px content inset as settings cards, a subtle
 border, a trailing CSS chevron, and smaller secondary summaries. Section headings
 use a 20px/8px spacing rhythm. Expanded controls sit inside the disclosure without
@@ -138,7 +146,11 @@ suite also checks stable loading/progress/completion geometry and recovery-key
 acknowledgment. Screenshots are saved under `.generated/plugin-dialog-review/` and
 `.generated/encryption-ui-review/`. CI runs it in the third editor shard.
 
+The group also renders the production settings tab in several connection states, follows
+every settings search result to its row, and checks that updates and reopening keep the
+view. Screenshots are saved under `.generated/settings-tab-review/`.
+
 Set `CRATE_PLUGIN_CSS_PATH` to an isolated plugin build's stylesheet when another
 build is using `dist/`. `CRATE_OBSIDIAN_CSS_PATH` optionally overlays a locally
-extracted Obsidian `app.css` in both dialog harnesses. These fixtures do not replace
+extracted Obsidian `app.css` in the dialog and settings harnesses. These fixtures do not replace
 manual acceptance in Obsidian, community themes, or physical iOS/Android devices.

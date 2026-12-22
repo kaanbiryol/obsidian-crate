@@ -10,7 +10,7 @@ import { renderQrCode } from './qr-modal';
 import { WebAppPairingModal } from './web-app-pairing-modal';
 
 /** Codes are written with the saved Cloudflare login, which a device added with a code does not have. */
-export function canAddDeviceWithCode(plugin: CratePlugin): boolean {
+export function canAddDeviceWithCode(plugin: Pick<CratePlugin, 'settings' | 'cloudflareSavedLogin'>): boolean {
 	const deployment = plugin.settings.cloudflareDeployment;
 	return Boolean(deployment?.accountId && deployment.d1DatabaseId && !deployment.deletion && plugin.cloudflareSavedLogin.connected);
 }

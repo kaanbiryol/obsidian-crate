@@ -27,7 +27,7 @@ export const obsidianDialogModule = `      export function setIcon(el) {
       }
       export class Setting {
         constructor(el) {
-          this.settingEl=el.createDiv({cls:'setting-item'});
+          this.settingEl=el.createDiv({cls:'setting-item',attr:{tabIndex:-1}});
           this.infoEl=this.settingEl.createDiv({cls:'setting-item-info'});
           this.nameEl=this.infoEl.createDiv({cls:'setting-item-name'});this.descEl=this.infoEl.createDiv({cls:'setting-item-description'});
           this.controlEl=this.settingEl.createDiv({cls:'setting-item-control'});
