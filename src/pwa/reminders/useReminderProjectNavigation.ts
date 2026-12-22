@@ -66,9 +66,9 @@ export function useReminderProjectNavigation({ initialTab, requestedProject, red
 		setSelectedProject(project);
 	}, []);
 
-	const handleProjectSelect = useCallback(async (project: string) => {
+	const handleProjectSelect = useCallback((project: string) => {
 		if (selectedProject || closingProject.current) return;
-		await showProject(project);
+		void showProject(project);
 	}, [selectedProject, showProject]);
 
 	const handleBackToProjects = useCallback(() => {

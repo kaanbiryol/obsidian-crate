@@ -1,5 +1,5 @@
 /// <reference types="@cloudflare/vitest-plugin/types" />
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { env } from 'cloudflare:workers';
 import { reset } from 'cloudflare:test';
 import { applySchema } from '../test-support/schema-test-harness';
@@ -26,8 +26,12 @@ const notes: Record<string, string> = {
 	'Archive/Inbox.md': '- [x] Archived <!-- crate-id:archived -->\n- [x] First again <!-- crate-id:first -->\n',
 };
 
-beforeEach(async () => { await applySchema(env.DB); });
-afterEach(async () => { await reset(); });
+beforeEach(async () => {
+	// The web app client reads its session through `window`, which workerd does not have.
+	vi.stubGlobal('window', globalThis);
+	await applySchema(env.DB);
+});
+afterEach(async () => { vi.unstubAllGlobals(); await reset(); });
 
 async function listPlaintext(): Promise<unknown> {
 	for (const [name, content] of Object.entries(notes)) await writeCommittedMarkdownFile(env.BUCKET, env.DB, `Reminders/${name}`, content, null);

@@ -18,8 +18,7 @@ it('waits for explicit activation and retains assets for every live client versi
 		TextEncoder, TextDecoder, URL,
 		self: { addEventListener: (type: string, handler: (event: Record<string, unknown>) => void) => handlers.set(type, handler), skipWaiting,
 			location: { href: `https://crate.test/notifications/sw.js?v=${PWA_ASSET_VERSION}` },
-			clients: { matchAll: async () => live, claim: async () => {} } },
-		fetch: async () => networkResponse(),
+			clients: { matchAll: async () => live, claim: async () => {} }, fetch: async () => networkResponse() },
 		caches: { keys: async () => [...shells], delete: async (name: string) => shells.delete(name), open: async () => ({ put }) },
 	});
 	const event = async (type: string, args = {}) => {
@@ -51,11 +50,11 @@ function runtimeHarness() {
 	const openWindow = vi.fn().mockResolvedValue(null);
 	const skipWaiting = vi.fn().mockResolvedValue(undefined);
 	new Script(SERVICE_WORKER_JS).runInNewContext({
-		TextEncoder, TextDecoder, URL, URLSearchParams, Response, Request, fetch,
+		TextEncoder, TextDecoder, URL, URLSearchParams, Response, Request,
 		caches: { open, match: matchAsset },
 		self: { addEventListener: (type: string, handler: (event: Record<string, unknown>) => void) => handlers.set(type, handler),
 			location: { origin: 'https://crate.test', href: `https://crate.test/notifications/sw.js?v=${PWA_ASSET_VERSION}` }, skipWaiting,
-			registration: { showNotification }, clients: { matchAll: matchClients, openWindow } },
+			registration: { showNotification }, clients: { matchAll: matchClients, openWindow }, fetch },
 	});
 	async function dispatch(type: string, value: Record<string, unknown> = {}) {
 		const work: Promise<unknown>[] = [];

@@ -43,7 +43,7 @@ function readStored(raw: string, operationId: string, folderPath: string): Store
 
 function browserStorage(): Storage {
 	try {
-		if (typeof localStorage !== 'undefined') return privateStorage(localStorage);
+		if (typeof window.localStorage !== 'undefined') return privateStorage(window.localStorage);
 	} catch { /* Access may be disabled by browser policy. */ }
 	throw new Error(STORAGE_ERROR);
 }

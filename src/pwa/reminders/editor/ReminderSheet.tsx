@@ -32,7 +32,7 @@ type ReminderSheetProps = {
 	onClose: () => void;
 	onClosed: () => void;
 	onSave: (modal: ModalState) => Promise<boolean>;
-	onDelete: (id: string, expectedRevision?: string, filePath?: string) => void;
+	onDelete: (id: string, expectedRevision?: string, filePath?: string) => Promise<void>;
 };
 
 export function ReminderSheet(props: ReminderSheetProps) {
@@ -199,7 +199,7 @@ function ReminderEditorSheet({
 							onClose={() => { if (!saving) returnToEditor(); }}
 							onConfirm={() => {
 								if (!saving && !isClosing && canInteract && modal.reminderId) {
-									onDelete(modal.reminderId, modal.expectedRevision, modal.filePath);
+									void onDelete(modal.reminderId, modal.expectedRevision, modal.filePath);
 								}
 							}}
 						/>

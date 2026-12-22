@@ -20,19 +20,19 @@ export async function receiveReadingShare(request: Request): Promise<Response> {
 		const generated = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 		const shareKey = await new Promise<{ key: CryptoKey; id: string }>((resolve, reject) => {
 			let expired = false;
-			const timer = setTimeout(() => { expired = true; reject(new Error('Reading storage is unavailable. Open Crate, then share again.')); }, 4000);
+			const timer = self.setTimeout(() => { expired = true; reject(new Error('Reading storage is unavailable. Open Crate, then share again.')); }, 4000);
 			const opening = indexedDB.open('crate-reading-v1');
 			opening.onupgradeneeded = () => { if (expired) opening.transaction?.abort(); else opening.result.createObjectStore('values'); };
-			opening.onerror = () => { clearTimeout(timer); reject(new Error('Reading storage is unavailable.')); };
+			opening.onerror = () => { self.clearTimeout(timer); reject(new Error('Reading storage is unavailable.')); };
 			opening.onsuccess = () => {
 				const db = opening.result; if (expired) { db.close(); return; }
-				if (!db.objectStoreNames.contains('values')) { clearTimeout(timer); db.close(); reject(new Error('Reading storage is unavailable. Open Crate, then share again.')); return; }
+				if (!db.objectStoreNames.contains('values')) { self.clearTimeout(timer); db.close(); reject(new Error('Reading storage is unavailable. Open Crate, then share again.')); return; }
 				const tx = db.transaction('values', 'readwrite'), store = tx.objectStore('values');
 				const get = store.get('share-key'), getId = store.get('share-key-id'); let key: CryptoKey, keyId: string;
 				getId.onsuccess = () => { keyId = typeof getId.result === 'string' ? getId.result : crypto.randomUUID(); if (!getId.result) store.put(keyId, 'share-key-id'); };
 				get.onsuccess = () => { key = get.result as CryptoKey ?? generated; if (!get.result) store.put(key, 'share-key'); };
-				tx.oncomplete = () => { clearTimeout(timer); db.close(); resolve({ key, id: keyId }); };
-				tx.onabort = tx.onerror = () => { clearTimeout(timer); db.close(); reject(new Error('Shared links could not be protected.')); };
+				tx.oncomplete = () => { self.clearTimeout(timer); db.close(); resolve({ key, id: keyId }); };
+				tx.onabort = tx.onerror = () => { self.clearTimeout(timer); db.close(); reject(new Error('Shared links could not be protected.')); };
 			};
 		});
 		const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -42,21 +42,21 @@ export async function receiveReadingShare(request: Request): Promise<Response> {
 		await new Promise<void>((resolve, reject) => {
 			let expired = false;
 			const opening = indexedDB.open('crate-reading-v1');
-			const timer = setTimeout(() => { expired = true; reject(new Error('Reading storage is unavailable. Open Crate, then share again.')); }, 4000);
+			const timer = self.setTimeout(() => { expired = true; reject(new Error('Reading storage is unavailable. Open Crate, then share again.')); }, 4000);
 			opening.onupgradeneeded = () => { if (expired) opening.transaction?.abort(); else opening.result.createObjectStore('values'); };
-			opening.onerror = () => { clearTimeout(timer); reject(new Error('Reading storage is unavailable.')); };
+			opening.onerror = () => { self.clearTimeout(timer); reject(new Error('Reading storage is unavailable.')); };
 			opening.onsuccess = () => {
 				const db = opening.result; if (expired) { db.close(); return; }
-				if (!db.objectStoreNames.contains('values')) { clearTimeout(timer); db.close(); reject(new Error('Reading storage is unavailable. Open Crate, then share again.')); return; }
+				if (!db.objectStoreNames.contains('values')) { self.clearTimeout(timer); db.close(); reject(new Error('Reading storage is unavailable. Open Crate, then share again.')); return; }
 				const tx = db.transaction('values', 'readwrite');
 				const store = tx.objectStore('values');
 				const count = store.count(IDBKeyRange.bound('share:', 'share;'));
 				count.onsuccess = () => { if (count.result >= 200) { tx.abort(); return; }
 				const currentKey = store.get('share-key-id');
 				currentKey.onsuccess = () => { if (currentKey.result !== shareKey.id) tx.abort(); else store.put(protectedShare, `share:${id}`); }; };
-				tx.onabort = () => { clearTimeout(timer); db.close(); reject(new Error('Shared links could not be saved. Open Reading and save or export existing shares first.')); };
-				tx.oncomplete = () => { clearTimeout(timer); db.close(); resolve(); };
-				tx.onerror = () => { clearTimeout(timer); db.close(); reject(new Error('The shared link could not be stored.')); };
+				tx.onabort = () => { self.clearTimeout(timer); db.close(); reject(new Error('Shared links could not be saved. Open Reading and save or export existing shares first.')); };
+				tx.oncomplete = () => { self.clearTimeout(timer); db.close(); resolve(); };
+				tx.onerror = () => { self.clearTimeout(timer); db.close(); reject(new Error('The shared link could not be stored.')); };
 			};
 		});
 		return Response.redirect(`${new URL(request.url).origin}/notifications?section=reading&share=${id}`, 303);

@@ -56,11 +56,11 @@ export function openVersionedDatabase<DB = unknown>(name: string, versions: read
 		const fail = (reason: DatabaseOpenFailure, cause?: unknown) => {
 			if (abandoned) return;
 			abandoned = true;
-			clearTimeout(timer);
+			self.clearTimeout(timer);
 			abortUpgrade();
 			reject(options.fail(reason, cause));
 		};
-		const timer = setTimeout(() => fail('blocked'), OPEN_TIMEOUT_MS);
+		const timer = self.setTimeout(() => fail('blocked'), OPEN_TIMEOUT_MS);
 		let request: IDBOpenDBRequest;
 		try { request = indexedDB.open(name, target); }
 		catch (error) { fail('unavailable', error); return; }
@@ -91,7 +91,7 @@ export function openVersionedDatabase<DB = unknown>(name: string, versions: read
 			try {
 				if (!hasExactStores(database, latest.stores)) { database.close(); fail('unsupported'); return; }
 			} catch (error) { database.close(); fail('unsupported', error); return; }
-			clearTimeout(timer);
+			self.clearTimeout(timer);
 			database.onversionchange = () => { database.close(); options.onClose?.(); };
 			database.onclose = () => options.onClose?.();
 			resolve(wrap(database) as IDBPDatabase<DB>);

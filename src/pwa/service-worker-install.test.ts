@@ -30,9 +30,9 @@ async function install(chunkUrls: string[], previous: string[], failing?: string
 	};
 	const handlers = new Map<string, (event: unknown) => void>();
 	new Script(`${runtime.outputFiles[0]!.text}\ncrateServiceWorker.initialize(self, config);`).runInNewContext({
-		self: { addEventListener: (name: string, handler: (event: unknown) => void) => handlers.set(name, handler),
+		self: { fetch, addEventListener: (name: string, handler: (event: unknown) => void) => handlers.set(name, handler),
 			location: { href: `https://crate.example/notifications/sw.js?v=${scriptVersion}` } },
-		config: { version: 'v2', chunkUrls }, fetch, caches, Response, URL, setTimeout, TextEncoder, TextDecoder,
+		config: { version: 'v2', chunkUrls }, caches, Response, URL, setTimeout, TextEncoder, TextDecoder,
 	});
 	let work!: Promise<unknown>;
 	handlers.get('install')!({ waitUntil: (promise: Promise<unknown>) => { work = promise; } });

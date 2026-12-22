@@ -53,7 +53,7 @@ it('keeps a project the user opened when an earlier request is cleared', async (
 	const { hook, request } = render('Work');
 	act(() => hook.current.handleBackToProjects());
 	act(() => hook.current.finishProjectClose());
-	await act(async () => { await hook.current.handleProjectSelect('Home'); });
+	await act(async () => { hook.current.handleProjectSelect('Home'); });
 	expect(hook.current.selectedProject).toBe('Home');
 	await request(undefined);
 	expect(hook.current.selectedProject).toBe('Home');

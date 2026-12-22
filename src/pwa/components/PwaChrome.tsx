@@ -73,7 +73,7 @@ export function PwaTopNotices({
 	onRetry?: () => void;
 	retrying: boolean;
 	notificationPrompt: NotificationPrompt;
-	onEnableNotifications: () => void;
+	onEnableNotifications: () => Promise<void>;
 	children?: React.ReactNode;
 }) {
 	const reducedMotion = useReducedMotion();
@@ -98,7 +98,7 @@ export function PwaTopNotices({
 									: <>
 										<span className="pwa-notification-prompt__copy">Get alerts when reminders are due</span>
 										<Button className="pwa-inline-button pwa-notification-prompt__enable" type="button"
-											disabled={notificationPrompt === 'pending'} onClick={onEnableNotifications}>
+											disabled={notificationPrompt === 'pending'} onClick={() => { void onEnableNotifications(); }}>
 											Enable
 										</Button>
 									</>}

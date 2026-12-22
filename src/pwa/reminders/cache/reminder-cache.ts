@@ -25,7 +25,7 @@ interface CacheFreshness {
 // logout deletion. No credential is stored in the snapshot. This reads the
 // current credential directly, so a snapshot belongs to whichever session wrote it.
 async function cacheSessionScope(): Promise<string> {
-	const token = typeof localStorage === 'undefined' ? '' : localStorage.getItem(AUTH_TOKEN_KEY) ?? '';
+	const token = typeof window.localStorage === 'undefined' ? '' : window.localStorage.getItem(AUTH_TOKEN_KEY) ?? '';
 	return sha256Hex(token);
 }
 

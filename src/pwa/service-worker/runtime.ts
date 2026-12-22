@@ -63,7 +63,7 @@ export function initialize(scope: ServiceWorkerGlobalScope, config: ServiceWorke
 			const next = async (): Promise<void> => {
 				for (let url = queue.shift(); url !== undefined; url = queue.shift()) {
 					const cached = HASHED_CHUNK.test(url) ? await caches.match(url) : undefined;
-					const response = cached ?? await (url === shellUrl ? fetch(url, { cache: 'reload' }) : fetch(url));
+					const response = cached ?? await (url === shellUrl ? scope.fetch(url, { cache: 'reload' }) : scope.fetch(url));
 					if (!response.ok) {
 						queue.length = 0;
 						throw new Error('Offline asset unavailable: ' + url);
@@ -116,7 +116,7 @@ export function initialize(scope: ServiceWorkerGlobalScope, config: ServiceWorke
 		if (url.pathname === shellUrl) {
 			event.respondWith(caches.open(shellCache).then(cache => cache.match(shellUrl)).then(cached => {
 				if (cached) return cached;
-				return fetch(event.request).then(response => {
+				return scope.fetch(event.request).then(response => {
 					if (response.ok && !url.search) {
 						const cachedResponse = response.clone();
 						event.waitUntil(caches.open(shellCache).then(cache => cache.put(shellUrl, cachedResponse)));
@@ -136,7 +136,7 @@ export function initialize(scope: ServiceWorkerGlobalScope, config: ServiceWorke
 			|| url.pathname === '/notifications/manifest.json') {
 			event.respondWith(caches.match(event.request).then(cached => {
 				if (cached) return cached;
-				return fetch(event.request).then(response => {
+				return scope.fetch(event.request).then(response => {
 					if (response.ok) {
 						const cachedResponse = response.clone();
 						event.waitUntil(caches.open(shellCache).then(cache => cache.put(event.request, cachedResponse)));

@@ -48,13 +48,8 @@ export function PwaThemeProvider({ children }: { children: ReactNode }) {
 		const updateColorScheme = () => setSystemScheme(preferredPwaColorScheme(preference));
 
 		updateColorScheme();
-		if (typeof preference.addEventListener === 'function') {
-			preference.addEventListener('change', updateColorScheme);
-			return () => preference.removeEventListener('change', updateColorScheme);
-		}
-
-		preference.addListener(updateColorScheme);
-		return () => preference.removeListener(updateColorScheme);
+		preference.addEventListener('change', updateColorScheme);
+		return () => preference.removeEventListener('change', updateColorScheme);
 	}, []);
 
 	useLayoutEffect(() => {

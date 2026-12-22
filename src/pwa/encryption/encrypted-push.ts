@@ -4,7 +4,7 @@ import { readVaultKeys } from './encryption-keys';
 
 /** A locked, evicted, or newly rotated device still displays the generic push. */
 export async function decryptPushDisplay(value: unknown): Promise<{ title: string; body: string } | null> {
-	let timer: ReturnType<typeof setTimeout> | undefined;
+	let timer: number | undefined;
 	try {
 		// A stalled read/crypto operation must still reach showNotification. The
 		// losing work is read-only, and its eventual result cannot publish a second push.
@@ -15,8 +15,8 @@ export async function decryptPushDisplay(value: unknown): Promise<{ title: strin
 				if (!keys || keys.notifications.id !== value.keyId) return null;
 				return openNotification(value, keys.notifications, keys.vaultId);
 			})(),
-			new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), 3_000); }),
+			new Promise<null>(resolve => { timer = self.setTimeout(() => resolve(null), 3_000); }),
 		]);
 	} catch { return null; }
-	finally { clearTimeout(timer); }
+	finally { self.clearTimeout(timer); }
 }

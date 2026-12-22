@@ -1,7 +1,7 @@
 import { SESSION_RECOVERY_ISSUE, type ConnectionIssue } from './issues';
 import { readingSession, READING_SESSION_KEY } from '../reading/session/session';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
+import type { Dispatch, RefObject, SetStateAction } from 'react';
 import { invalidatePwaSession } from './session-generation';
 import { clearReminderDrafts } from '../reminders/editor/reminder-drafts';
 import { AUTH_TOKEN_KEY, PWA_AUTH_CHANGED_EVENT, PWA_LOGOUT_KEY, loadStoredConfig } from '../config';
@@ -32,7 +32,7 @@ export async function performPwaLogout({
 		try { return Promise.resolve(operation()); } catch (error) { return Promise.reject(error instanceof Error ? error : new Error(String(error))); }
 	};
 	let unreadableCredential = false;
-	try { if (typeof localStorage !== 'undefined') readingSession(); } catch { unreadableCredential = true; }
+	try { if (typeof window.localStorage !== 'undefined') readingSession(); } catch { unreadableCredential = true; }
 	const cleanup = Promise.allSettled([
 		start(disablePushNotifications),
 		...(revokeAppSession ? [start(() => apiFetch('/auth/session', { method: 'DELETE' }).then(response => {
@@ -57,7 +57,7 @@ export function usePwaSessionLifecycle({
 	apiFetch: ApiFetch;
 	resetView: () => void;
 	disablePushNotifications: () => Promise<void>;
-	handleUnauthorizedRef: MutableRefObject<() => void>;
+	handleUnauthorizedRef: RefObject<() => void>;
 	setAuthToken: Dispatch<SetStateAction<string | null>>;
 	setConfig: Dispatch<SetStateAction<StoredConfig>>;
 	reportError: (issue: ConnectionIssue | null) => void;
