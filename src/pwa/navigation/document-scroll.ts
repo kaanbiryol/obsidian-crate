@@ -36,7 +36,7 @@ export interface DocumentScrollLayout {
 	background: string;
 	/** Ancestors above `boundary`, up to the document element. */
 	outer: HTMLElement[];
-	/** Siblings whose resize hands the scroll back for a fresh handoff. */
+	/** Siblings whose resize, or a new sibling's arrival, hands the scroll back for a fresh handoff. */
 	watched: Set<HTMLElement>;
 	/** Chrome to pin where it is drawn, by parent, outermost first. */
 	levels: { parent: HTMLElement; chrome: Chrome[] }[];
@@ -192,9 +192,17 @@ function applyDocumentScroll(element: HTMLElement, layout: DocumentScrollLayout,
 		if (changed) onLayoutChange();
 	});
 	for (const target of watched) resizes.observe(target);
+	// Chrome that arrives later, such as the tag filter of a slow library, was never measured.
+	const arrivals = new MutationObserver(records => {
+		const arrived = records.flatMap(record => Array.from(record.addedNodes)).some(node => node instanceof HTMLElement
+			&& !watched.has(node) && node.offsetHeight > 0 && getComputedStyle(node).position !== 'fixed');
+		if (arrived) onLayoutChange();
+	});
+	for (const { parent } of levels) arrivals.observe(parent, { childList: true });
 
 	return () => {
 		resizes.disconnect();
+		arrivals.disconnect();
 		const offset = window.scrollY;
 		delete element.dataset.documentScroll;
 		root.classList.remove('pwa-document-scroll');

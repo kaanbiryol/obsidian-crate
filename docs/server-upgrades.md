@@ -1,6 +1,6 @@
 # Server release and upgrade contract
 
-Pre-releases currently use server revision 8 and schema 1, with no registered migrations. See the checked [current contract](current-contract.md). **Delete server and all data** is independent of these upgrade requirements: it destroys the entire selected database and bucket without migrating or interpreting their application data.
+Pre-releases currently use server revision 9 and schema 1, with no registered migrations. See the checked [current contract](current-contract.md). **Delete server and all data** is independent of these upgrade requirements: it destroys the entire selected database and bucket without migrating or interpreting their application data.
 
 ## Independent versions
 

@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { elementScroll, observeElementOffset, observeElementRect, observeWindowOffset, observeWindowRect, useVirtualizer, windowScroll, type Virtualizer } from '@tanstack/react-virtual';
 
 // Rows render this far past each edge of the screen, so a quick scroll or Tab finds them drawn.
@@ -28,7 +29,9 @@ export function useLibraryWindow<T extends HTMLElement>({ count, estimateSize, g
 			setPort(current => current?.list === list && current.document === document ? current : { list, document });
 		};
 		update();
-		const observer = new MutationObserver(update);
+		// Switching writes the offset to the new scroller. Render before anything can scroll it, or
+		// that write returns the list to where the handoff left it.
+		const observer = new MutationObserver(() => flushSync(update));
 		observer.observe(list, { attributes: true, attributeFilter: ['data-document-scroll'] });
 		return () => observer.disconnect();
 	}, []);

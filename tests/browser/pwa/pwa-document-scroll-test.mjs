@@ -56,7 +56,14 @@ async function openApp(userAgent, path, { statusBarInset = 0, reducedMotion = 'r
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.clock.setFixedTime(new Date('2026-09-26T12:00:00Z'));
+  // page.clock also replaces requestAnimationFrame with timers, which run before a scroll's own
+  // event. Browsers never do, and the list then takes the scroll for a layout shift and undoes it.
+  await page.addInitScript(now => {
+    globalThis.Date = class extends Date {
+      constructor(...args) { super(...(args.length ? args : [now])); }
+      static now() { return now; }
+    };
+  }, Date.parse('2026-09-26T12:00:00Z'));
   await page.goto(`${origin}${path}`);
   // Installed iOS apps recover the status bar inset that the shortened layout
   // viewport, and so innerHeight, excludes (ios27.css). Simulate that inset
@@ -254,7 +261,12 @@ try {
   assert.ok(pulled.top - restingRow.top > 40, `the pull moves the rows down (${restingRow.top} -> ${pulled.top})`);
   assert.equal(await rowDrawn(pulled), true, 'the header cover stays over the header while pulling');
   await touch('touchcancel', null);
-  await expect.poll(async () => (await firstRow()).top).toBe(restingRow.top);
+  // WebKit reports the rows at a stale offset between the slide's end and the next frame.
+  await expect.poll(() => tagged.page.evaluate(() => {
+    const row = document.querySelector('.crate-feature-panel[data-active="true"] .crate-reading__list-scroll .crate-reading__open');
+    return document.getAnimations().some(animation => animation.effect.target.contains(row));
+  })).toBe(false);
+  assert.equal((await firstRow()).top, restingRow.top, 'the rows return to rest');
   await tagged.page.evaluate(() => {
     const samples = window.__departingSamples = [];
     const drawn = Object.fromEntries([...document.querySelectorAll('.crate-feature-panel[data-active="true"] .crate-reading__list-scroll [data-reading-id]')].map(row => [row.dataset.readingId, row.getBoundingClientRect().top]));
@@ -273,6 +285,43 @@ try {
   assert.ok(departing[0].offsets.length > 0 && departing[0].offsets.every(offset => Math.abs(offset) <= 1), `the leaving rows fade where they were drawn (${departing[0].offsets})`);
   assert.deepEqual(tagged.errors, []);
   await tagged.context.close();
+
+  // A scroll right after the handoff stays, rather than returning to the handoff's offset.
+  const early = await openApp(IPHONE, '/notifications?section=reading');
+  await early.page.evaluate(() => new Promise(resolve => {
+    const observer = new MutationObserver(() => {
+      // A slow library can hand off once while loading, before there is anything to scroll.
+      if (!document.querySelector('.crate-reading__list-scroll[data-document-scroll="true"] .crate-reading__open')) return;
+      observer.disconnect();
+      const { port1, port2 } = new MessageChannel();
+      port1.onmessage = () => { scrollTo({ top: 600, behavior: 'instant' }); setTimeout(resolve, 200); };
+      port2.postMessage(null);
+    });
+    observer.observe(document, { subtree: true, attributes: true, attributeFilter: ['data-document-scroll'] });
+  }));
+  assert.equal(await documentOffset(early.page), 600, 'a scroll right after the handoff stays');
+  assert.deepEqual(early.errors, []);
+  await early.context.close();
+
+  // Tags that arrive after the handoff, as from a slow server, are pinned under the header too.
+  let releaseLibrary;
+  const library = new Promise(resolve => { releaseLibrary = resolve; });
+  const slow = await openApp(IPHONE, '/notifications?section=reading', { readingItems: async route => {
+    await library;
+    return route.fulfill({ json: { items: articles, issues: [], cursor: null } });
+  } });
+  await expectOwner(slow.page, 'crate-reading__list-scroll');
+  releaseLibrary();
+  const filter = slow.page.locator('.crate-feature-panel[data-active="true"] .crate-reading-tag-filter');
+  await expect(filter).toBeVisible();
+  await expect.poll(() => filter.evaluate(element => getComputedStyle(element).position)).toBe('fixed');
+  await expectOwner(slow.page, 'crate-reading__list-scroll');
+  const filterTop = await filter.evaluate(element => element.getBoundingClientRect().top);
+  await slow.page.evaluate(() => scrollTo({ top: 600, behavior: 'instant' }));
+  assert.equal(await documentOffset(slow.page), 600);
+  assert.equal(await filter.evaluate(element => element.getBoundingClientRect().top), filterTop, 'the tag filter stays in place');
+  assert.deepEqual(slow.errors, []);
+  await slow.context.close();
 
   // Scrolling the document near the end of a paged library reads its next page, showing a
   // spinner meanwhile. The list's own scroll events stop once the document scrolls it.

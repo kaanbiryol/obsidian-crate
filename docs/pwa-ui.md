@@ -240,7 +240,7 @@ project and the Reading library also scroll the document
 ancestors grow to the list, and sibling header, notice and dock chrome is
 pinned where it is drawn with inline fixed offsets, so iOS bounces never move
 it. Screens covered by a pushed layer are hidden, a fixed cover hides rows under
-the header area, and any chrome resize hands the scroll back for a fresh
+the header area, and any chrome resize or arrival hands the scroll back for a fresh
 measurement. Installed iOS apps are taller than the layout viewport the
 document scrolls against (see `ios27.scss`), so the handoff fits the screen to
 `innerHeight`; otherwise a short list scrolls by the status bar inset and stays
