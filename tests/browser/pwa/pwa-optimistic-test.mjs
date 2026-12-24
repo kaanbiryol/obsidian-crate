@@ -2,6 +2,7 @@ import { chromium, webkit, expect } from '@playwright/test';
 import { buildPwaPreviewAssets } from '../support/preview/pwa-preview-assets.mjs';
 import { listenPwaPreviewServer } from '../support/preview/pwa-preview-server.mjs';
 import { previewAuthToken } from '../support/preview/pwa-preview-fixtures.mjs';
+import { collectPageErrors } from '../support/page-errors.mjs';
 
 const assets = await buildPwaPreviewAssets();
 const { server, origin } = await listenPwaPreviewServer({ port: 0, assets });
@@ -39,7 +40,7 @@ async function scenario(browser, verify) {
 		});
 		const page = await context.newPage();
 		page.setDefaultTimeout(15_000);
-		page.on('pageerror', error => pageErrors.push(error.message));
+		collectPageErrors(page, origin, pageErrors);
 		await page.request.post(`${origin}/preview/reset`);
 		await page.goto(`${origin}/notifications?folder=Reminders&tab=inbox`);
 		await expect(card(page, 'Check this article')).toBeVisible();

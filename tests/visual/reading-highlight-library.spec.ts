@@ -47,15 +47,11 @@ for (const engine of [chromium, webkit]) for (const host of ['plugin', 'pwa']) {
 			await page.getByRole('button', { name: 'Highlights', exact: true }).click();
 			await expect(page.getByText('400 highlights')).toBeVisible();
 			const rows = page.locator('.crate-reading-highlights__item'), list = page.locator('.crate-reading__list-scroll');
-			// Scroll to the end, past every loaded page.
-			let height = 0;
-			for (let attempt = 0; attempt < 30; attempt++) {
-				const next = await list.evaluate(element => { element.scrollTop = element.scrollHeight; return element.scrollHeight; });
-				if (next === height) break;
-				height = next;
-				await page.waitForTimeout(100);
-			}
-			await expect(rows.last()).toBeInViewport();
+			// Scroll to the end, past every loaded page. A slow page can take longer than one check to load.
+			await expect(async () => {
+				await list.evaluate(element => { element.scrollTop = element.scrollHeight; });
+				await expect(page.locator('.crate-reading-highlights__item[data-index="399"]')).toBeInViewport({ timeout: 100 });
+			}).toPass({ timeout: 15_000 });
 			expect(await rows.count()).toBeLessThan(50);
 			// Opening a passage from the middle returns to the same place.
 			await list.evaluate(element => { element.scrollTop = element.scrollHeight / 2; });

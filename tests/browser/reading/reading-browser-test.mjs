@@ -11,6 +11,7 @@ import { randomUUID } from 'node:crypto';
 import { swipe } from '../support/browser-touch-swipe.mjs';
 import { checkPwaScreenGestures, checkPwaTextField } from '../pwa/pwa-screen-interaction-checks.mjs';
 import { openWorkerBrowserFixture } from '../support/worker-browser-fixture.mjs';
+import { collectPageErrors } from '../support/page-errors.mjs';
 
 async function checkReaderNavigation(page) {
   const reader = page.locator('.crate-reading-reader');
@@ -332,7 +333,7 @@ async function openReadingBrowserFixture(t, name, engine, contextOptions = {}) {
   browser = await engine.launch({ headless: true });
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, ...contextOptions });
   const page = await context.newPage();
-  page.on('pageerror', error => errors.push(error.message));
+  collectPageErrors(page, fixture.origin, errors);
   await page.addInitScript(() => {
     window.__readingDocument = crypto.randomUUID();
     window.__readingHistorySnapshots = [];
