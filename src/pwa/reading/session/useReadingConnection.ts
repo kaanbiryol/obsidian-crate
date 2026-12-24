@@ -23,6 +23,8 @@ export function useReadingConnection(enabled: boolean, startupReady: boolean, au
 	const [issue, setIssue] = useState<ConnectionIssue | null>(null);
 	const [connectionState, setConnectionState] = useState<ReadingConnectionState>('available');
 	const alive = useRef(true), connectingRef = useRef(false), generation = useRef(0);
+	// The browser reconnected while a connection attempt was running.
+	const reconnected = useRef(false);
 	const run = useCallback(async (action: () => Promise<void>) => {
 		const revision = generation.current;
 		try { await action(); } catch (cause) {
@@ -58,18 +60,22 @@ export function useReadingConnection(enabled: boolean, startupReady: boolean, au
 	const connect = useCallback(async () => {
 		if (!startupReady || !enabled || connectingRef.current || !navigator.onLine || !window.localStorage.getItem(AUTH_TOKEN_KEY)) return;
 		const revision = generation.current;
-		connectingRef.current = true; setConnecting(true);
+		let again = false;
+		connectingRef.current = true; reconnected.current = false; setConnecting(true);
 		try {
 			const next = (await connectReadingFromReminders())?.session;
 			if (!alive.current || revision !== generation.current || !next) return;
 			setIssue(null); setConnectionState('available');
 			await hydrate(next);
 		} catch (cause) {
-			if (alive.current && revision === generation.current) {
+			// An attempt sent before the connection dropped says nothing about it now.
+			again = reconnected.current && alive.current && revision === generation.current;
+			if (!again && alive.current && revision === generation.current) {
 				setConnectionState(readingConnectionState(cause));
 				setIssue(connectionIssue(cause));
 			}
-		} finally { connectingRef.current = false; if (alive.current) setConnecting(false); }
+		} finally { connectingRef.current = false; if (alive.current && !again) setConnecting(false); }
+		if (again) await connectRef.current();
 	}, [startupReady, enabled, hydrate]);
 	const connectRef = useRef(connect);
 	connectRef.current = connect;
@@ -97,7 +103,7 @@ export function useReadingConnection(enabled: boolean, startupReady: boolean, au
 		if (!startupReady || !ready || session || lockedSession) return;
 		const changed = (event: StorageEvent) => { if (event.key === AUTH_TOKEN_KEY || event.key === READING_SESSION_KEY || event.key === null) void connect(); };
 		const retry = () => { void connect(); };
-		const stopResume = onAppResume(retry);
+		const stopResume = onAppResume(reason => { if (reason === 'online') reconnected.current = true; retry(); });
 		window.addEventListener('storage', changed); window.addEventListener(PWA_AUTH_CHANGED_EVENT, retry);
 		retry();
 		return () => {

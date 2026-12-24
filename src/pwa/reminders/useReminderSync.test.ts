@@ -23,9 +23,9 @@ function response(reminders: ReminderRecord[], projects = ['Inbox']) {
 	return new Response(JSON.stringify({ reminders, projects, issues: [] }), { headers: { ETag: 'latest-list' } });
 }
 function harness() {
-	const requests: Array<{ resolve: (value: Response) => void }> = [];
+	const requests: Array<{ resolve: (value: Response) => void; reject: (cause: Error) => void }> = [];
 	const options = {
-		apiFetch: vi.fn<ApiFetch>(() => new Promise<Response>(resolve => { requests.push({ resolve }); })),
+		apiFetch: vi.fn<ApiFetch>(() => new Promise<Response>((resolve, reject) => { requests.push({ resolve, reject }); })),
 		authToken: 'token', authority: {}, bootstrapped: false, prepareSession: async () => {}, onSignedOut: vi.fn(),
 		config: { folderPath: 'Reminders', allDayNotificationTime: null, upcomingDays: 7 }, setSelectedProject: vi.fn(),
 	};
@@ -68,6 +68,25 @@ describe('PWA reminder refresh around local writes', () => {
 		expect(rendered.current.indexingProgress).toBeNull();
 		expect(rendered.current.error).toBeNull();
 		expect(reminderSyncStatus({ ...rendered.current, changes: [], storageError: null }).state).toBe('synced');
+	});
+
+	it('reads again when a refresh sent before the connection dropped fails after it returned', async () => {
+		vi.stubGlobal('navigator', { onLine: true });
+		const { rendered, original, requests, load, settle } = harness();
+		const pending = load();
+		act(() => { window.dispatchEvent(new window.Event('offline')); window.dispatchEvent(new window.Event('online')); });
+		const reconnected = load();
+		expect(requests).toHaveLength(1);
+		await act(async () => { requests[0]!.reject(new Error('Load failed')); });
+		expect(requests).toHaveLength(2);
+		expect(rendered.current.error).toBeNull();
+		await settle(1, response([original]), Promise.all([pending, reconnected]).then(() => {}));
+		expect(reminderSyncStatus({ ...rendered.current, changes: [], storageError: null }).state).toBe('synced');
+		// Without another connection change, a failure is reported rather than retried.
+		const failing = load();
+		await act(async () => { requests[2]!.reject(new Error('Load failed')); await failing; });
+		expect(requests).toHaveLength(3);
+		expect(rendered.current.error).not.toBeNull();
 	});
 
 	it.each([200, 304])('stays offline when HTTP %s answers a refresh sent before the browser went offline', async status => {

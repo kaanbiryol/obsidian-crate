@@ -169,7 +169,7 @@ export function useReminderSync({
 		return takeStartupResponse(startup, key, path, headers, apiFetch);
 	}, [apiFetch]);
 
-	const loadReminders = useCallback((options: { silent?: boolean; maxAgeMs?: number } = {}) => {
+	const loadReminders = useCallback((options: { silent?: boolean; maxAgeMs?: number } = {}): Promise<void> => {
 		if (!authToken || !enabledRef.current) return Promise.resolve();
 		if (cursor.isFresh(options.maxAgeMs)) return Promise.resolve();
 
@@ -230,6 +230,12 @@ export function useReminderSync({
 				if (!readApplies()) return;
 				const cached = needsDiskFallback(cursor.lastCheckedAt) ? await loadCachedReminderSnapshot(config.folderPath) : undefined;
 				if (!readApplies()) return;
+				// A reconnect joins a read sent before the connection dropped, so its failure says
+				// nothing about the connection now. Read again rather than leave an error showing.
+				if (connectivity !== connectivityRef.current && navigator.onLine) {
+					activeReadRef.current = null;
+					return await loadReminders(options);
+				}
 				const outcome = decideReminderListFailure(loadError, { lastCheckedAt: cursor.lastCheckedAt, cached });
 				if (outcome.kind === 'hydrate-cache') hydrateCachedSnapshot(outcome.cached);
 				dispatch({ type: 'read-failed', outcome: outcome.kind, message: outcome.message });
